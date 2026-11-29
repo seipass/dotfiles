@@ -1062,7 +1062,7 @@ PanelWindow {
                                         delegate: Rectangle {
                                             id: qiChip
                                             required property var modelData
-                                            readonly property bool selected: root.cfg && root.cfg.quotaInterval === modelData.value
+                                            readonly property bool selected: !!(root.cfg && Number(root.cfg.quotaInterval) === modelData.value)
                                             height: 30; radius: qiChipMouse.pressed ? 8 : (selected ? 9 : 15); width: qiTxt.implicitWidth + 22
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant

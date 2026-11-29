@@ -10,18 +10,19 @@ PanelWindow {
     required property bool available
     required property var quota
     property string preferredProvider: "auto"
+    property int quotaInterval: 60
     signal refreshRequested()
+    signal providerSelected(string providerId)
+    signal intervalSelected(int seconds)
 
     readonly property var providers: (quota && Array.isArray(quota.providers)) ? quota.providers : []
     readonly property var installedProviders: providers.filter(p => p.installed)
-    property string manualProviderId: ""
+    readonly property var providerChoices: providers.length > 0
+        ? [{ id: "auto", name: "Auto", installed: true }, ...providers]
+        : []
 
     readonly property var activeProvider: {
         if (!providers.length) return null;
-        if (manualProviderId) {
-            const m = providers.find(p => p.id === manualProviderId);
-            if (m) return m;
-        }
         if (preferredProvider && preferredProvider !== "auto") {
             const pref = providers.find(p => p.id === preferredProvider);
             if (pref) return pref;
@@ -36,7 +37,6 @@ PanelWindow {
     property bool opened: false
     visible: available
     onAvailableChanged: if (!available) opened = false
-    onPreferredProviderChanged: manualProviderId = ""
     anchors { top: true; right: true; bottom: true; left: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -85,7 +85,7 @@ PanelWindow {
                 width: 16
                 height: 16
                 anchors.verticalCenter: parent.verticalCenter
-                providerId: root.activeProvider ? root.activeProvider.id : "auto"
+                providerId: root.activeProvider ? root.activeProvider.id : (root.preferredProvider || "auto")
                 tint: root.opened ? LivePalette.color.primary : LivePalette.color.onSurface
             }
 
@@ -174,7 +174,7 @@ PanelWindow {
                 ProviderIcon {
                     Layout.preferredWidth: 18
                     Layout.preferredHeight: 18
-                    providerId: root.activeProvider ? root.activeProvider.id : "auto"
+                    providerId: root.activeProvider ? root.activeProvider.id : (root.preferredProvider || "auto")
                     tint: LivePalette.color.primary
                 }
 
@@ -227,14 +227,16 @@ PanelWindow {
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
-                visible: root.providers.length > 0
+                visible: root.providerChoices.length > 0
 
                 Repeater {
-                    model: root.providers
+                    model: root.providerChoices
                     delegate: Rectangle {
                         id: provChip
                         required property var modelData
-                        readonly property bool selected: root.activeProvider && root.activeProvider.id === modelData.id
+                        readonly property bool selected: modelData.id === "auto"
+                            ? (!root.preferredProvider || root.preferredProvider === "auto")
+                            : (root.preferredProvider === modelData.id)
                         height: 28
                         radius: provMouse.pressed ? 8 : (selected ? 10 : 14)
                         width: provChipRow.implicitWidth + 18
@@ -281,7 +283,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.manualProviderId = provChip.modelData.id
+                            onClicked: root.providerSelected(provChip.modelData.id)
                         }
                     }
                 }
@@ -470,6 +472,75 @@ PanelWindow {
                         font.family: uiFont.name
                         font.pixelSize: 11
                         color: LivePalette.color.onSurfaceVariant
+                    }
+                }
+            }
+
+            // Refresh Interval Switcher (M3 Filter Chips)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Text {
+                    text: "Interval"
+                    font.family: uiFont.name
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: LivePalette.color.onSurfaceVariant
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Row {
+                    spacing: 4
+                    Repeater {
+                        model: [
+                            { label: "30s", value: 30 },
+                            { label: "1m",  value: 60 },
+                            { label: "5m",  value: 300 },
+                            { label: "15m", value: 900 }
+                        ]
+                        delegate: Rectangle {
+                            id: intChip
+                            required property var modelData
+                            readonly property bool selected: Number(root.quotaInterval) === modelData.value
+                            height: 24
+                            width: intTxt.implicitWidth + 14
+                            radius: intMouse.pressed ? 7 : (selected ? 8 : 12)
+                            color: selected ? LivePalette.color.primaryContainer : "transparent"
+                            border.width: selected ? 0 : 1
+                            border.color: LivePalette.color.outlineVariant
+                            scale: intMouse.pressed ? 0.92 : 1.0
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: LivePalette.color.onSurface
+                                opacity: intMouse.pressed ? 0.12 : intMouse.containsMouse ? 0.08 : 0
+                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                            }
+
+                            Text {
+                                id: intTxt
+                                anchors.centerIn: parent
+                                text: intChip.modelData.label
+                                font.family: uiFont.name
+                                font.pixelSize: 10
+                                font.weight: intChip.selected ? Font.DemiBold : Font.Medium
+                                color: intChip.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            }
+
+                            MouseArea {
+                                id: intMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.intervalSelected(intChip.modelData.value)
+                            }
+                        }
                     }
                 }
             }

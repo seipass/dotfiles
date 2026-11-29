@@ -57,7 +57,16 @@ PanelWindow {
         available: !root.fullscreenActive
         quota: root.shellState?.codexQuota ?? ({})
         preferredProvider: root.shellState?.quotaProvider ?? "auto"
+        quotaInterval: root.shellState?.quotaInterval ?? 60
         onRefreshRequested: if (root.shellState) root.shellState.refreshQuota()
+        onProviderSelected: providerId => {
+            if (root.shellState?.settingsController)
+                root.shellState.settingsController.setQuotaProvider(providerId);
+        }
+        onIntervalSelected: seconds => {
+            if (root.shellState?.settingsController)
+                root.shellState.settingsController.setQuotaInterval(seconds);
+        }
     }
     PanelWindow {
         screen: root.screen

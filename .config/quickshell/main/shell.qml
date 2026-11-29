@@ -13,6 +13,7 @@ ShellRoot {
     FontLoader { id: mainFont; source: "fonts/GoogleSansFlex.ttf" }
     property var codexQuota: ({})
     property alias quotaProvider: settings.quotaProvider
+    property alias quotaInterval: settings.quotaInterval
     function refreshQuota() {
         if (!quotaReader.running) quotaReader.running = true;
     }

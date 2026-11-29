@@ -162,7 +162,7 @@ sudo pacman -S --needed \
   networkmanager network-manager-applet bluez-utils \
   qt6ct qt6-declarative qt6-svg qt6-5compat \
   xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-  python python-dbus glib2 curl grim slurp flameshot htop dolphin wofi \
+  python python-dbus glib2 curl grim ffmpeg wayland-protocols gcc htop dolphin wofi \
   breeze-icons adwaita-icon-theme noto-fonts-cjk noto-fonts-emoji
 ```
 
@@ -218,7 +218,8 @@ Defined in [`.config/hypr/hyprland.lua`](.config/hypr/hyprland.lua):
 | `Super + .` | Open Emoji Picker |
 | `Super + V` | Toggle Cursor-Side Clipboard History (Text & Images) |
 | `Super + Shift + V` | Toggle active window floating |
-| `Super + Shift + S` | Screenshot active pointer monitor with Flameshot (`flameshot-screen.py`) |
+| `Super + Shift + S` | Native HaDE Screenshot Studio (`CaptureOverlay.qml`: region, window snap, annotations, blur) |
+| `Super + Shift + R` | Toggle native Wayland screen recording (VA-API / x264 MP4 + system/mic audio) |
 | `Super + F` | Toggle fullscreen |
 | `Super + Q` / `Super + C` | Close active window |
 | `Super + E` | Open file manager (`dolphin`) |
@@ -255,13 +256,15 @@ To build your own left-slot **Dynamic Island** widget, read [`ISLAND-EXTENSIONS.
 ```text
 .
 ├── .config/
+│   ├── environment.d/         # Qt6, Wayland, cursor & IME session env
 │   ├── fcitx5/conf/classicui.conf
 │   ├── gtk-3.0/               # gtk.css, settings.ini, shell-palette.css
 │   ├── gtk-4.0/               # gtk.css, settings.ini, shell-palette.css
-│   ├── hypr/                  # hyprland.lua, flameshot-screen.py, generated-accent
+│   ├── hypr/                  # hyprland.lua, generated-accent
+│   ├── kdeglobals             # Material You KDE/Dolphin color scheme
 │   ├── kitty/                 # kitty.conf, shell-palette.conf
-│   ├── qt6ct/                 # qt6ct.conf, colors/shell-live.conf
-│   ├── quickshell/main/       # M3 QML components, Dynamic Island & Python helpers
+│   ├── qt6ct/                 # qt6ct.conf, colors/shell-live.conf, qss/shell-live.qss
+│   ├── quickshell/main/       # M3 QML components, Polkit agent, capture & helpers
 │   ├── user-dirs.dirs
 │   └── user-dirs.locale
 ├── .local/share/

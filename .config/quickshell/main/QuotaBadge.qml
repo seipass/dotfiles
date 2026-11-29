@@ -35,6 +35,7 @@ PanelWindow {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     property bool opened: false
+    readonly property real badgeWidth: badge.width
     visible: available
     onAvailableChanged: if (!available) opened = false
     anchors { top: true; right: true; bottom: true; left: true }

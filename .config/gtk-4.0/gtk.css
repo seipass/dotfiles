@@ -1,1 +1,31 @@
 @import url("shell-palette.css");
+
+/* HaDE Material 3 Expressive GTK4 & libadwaita polish */
+popover > contents,
+popover.menu > contents {
+    border-radius: 18px;
+    border: none;
+    padding: 6px;
+}
+
+popover.menu modelbutton {
+    border-radius: 10px;
+}
+
+window.messagedialog .response-area button,
+dialog .dialog-action-area button {
+    border-radius: 9999px;
+}
+
+scrollbar trough {
+    background-color: transparent;
+}
+
+scrollbar slider {
+    border-radius: 9999px;
+}
+
+tooltip.background {
+    border: none;
+    border-radius: 12px;
+}

@@ -53,6 +53,7 @@ PanelWindow {
         alertsOnly: true
     }
     QuotaBadge {
+        id: quotaBadge
         screen: root.screen
         available: !root.fullscreenActive
         quota: root.shellState?.codexQuota ?? ({})
@@ -66,6 +67,77 @@ PanelWindow {
         onIntervalSelected: seconds => {
             if (root.shellState?.settingsController)
                 root.shellState.settingsController.setQuotaInterval(seconds);
+        }
+    }
+    PanelWindow {
+        id: recHudWindow
+        readonly property bool activeRec: !!(root.shellState?.recordingActive)
+        screen: root.screen
+        visible: !root.fullscreenActive && (activeRec || recPill.opacity > 0.01)
+        anchors { top: true; right: true }
+        margins { top: 4; right: quotaBadge.badgeWidth + 62 }
+        implicitWidth: recRow.implicitWidth + 24
+        implicitHeight: 32
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        color: "transparent"
+        focusable: false
+
+        Rectangle {
+            id: recPill
+            anchors.fill: parent
+            radius: recMouse.pressed ? 10 : 16
+            color: LivePalette.color.errorContainer
+            opacity: recHudWindow.activeRec ? 1.0 : 0.0
+            scale: recMouse.pressed ? 0.92 : (recHudWindow.activeRec ? (recMouse.containsMouse ? 1.04 : 1.0) : 0.85)
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+
+            Row {
+                id: recRow
+                anchors.centerIn: parent
+                spacing: 7
+
+                Rectangle {
+                    width: 8; height: 8; radius: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: LivePalette.color.error
+                    opacity: pulseOn ? 1.0 : 0.35
+                    property bool pulseOn: true
+                    Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.InOutSine } }
+                    Timer {
+                        interval: 550
+                        running: recHudWindow.activeRec
+                        repeat: true
+                        onTriggered: parent.pulseOn = !parent.pulseOn
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property int secs: root.shellState?.recordingSeconds ?? 0
+                    text: "REC " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")
+                    font.family: Theme.font.mono
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                    color: LivePalette.color.error
+                }
+
+                Rectangle {
+                    width: 10; height: 10; radius: 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: LivePalette.color.onSurface
+                }
+            }
+
+            MouseArea {
+                id: recMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: if (root.shellState) root.shellState.stopRecording()
+            }
         }
     }
     PanelWindow {

@@ -1,1 +1,271 @@
 @import url("shell-palette.css");
+
+/* HaDE Material 3 Expressive GTK3 surface & widget polish */
+window,
+dialog,
+.background {
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
+}
+
+headerbar,
+.titlebar {
+    background-color: @headerbar_bg_color;
+    background-image: none;
+    color: @headerbar_fg_color;
+    border-bottom: 1px solid alpha(@borders, 0.35);
+    box-shadow: none;
+    min-height: 44px;
+}
+
+headerbar:backdrop,
+.titlebar:backdrop {
+    background-color: @headerbar_backdrop_color;
+    color: @theme_unfocused_fg_color;
+}
+
+headerbar button,
+.titlebar button {
+    border-radius: 9999px;
+}
+
+headerbar button.titlebutton,
+.titlebar button.titlebutton {
+    min-width: 26px;
+    min-height: 26px;
+    padding: 4px;
+    border-radius: 9999px;
+}
+
+button {
+    background-image: none;
+    background-color: @card_bg_color;
+    color: @theme_fg_color;
+    border: 1px solid alpha(@borders, 0.35);
+    border-radius: 12px;
+    box-shadow: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+button:hover {
+    background-color: @popover_bg_color;
+    border-color: alpha(@accent_color, 0.45);
+}
+
+button:checked,
+button:active {
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
+    border-color: transparent;
+}
+
+button.suggested-action {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+    border-color: transparent;
+}
+
+button.suggested-action:hover {
+    background-color: shade(@accent_bg_color, 1.08);
+}
+
+button.destructive-action {
+    background-color: @destructive_bg_color;
+    color: @destructive_fg_color;
+    border-color: transparent;
+}
+
+button.flat,
+button.flat:backdrop {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+button.flat:hover {
+    background-color: alpha(@theme_fg_color, 0.08);
+}
+
+button.flat:checked {
+    background-color: @theme_selected_bg_color;
+    color: @accent_color;
+}
+
+entry,
+spinbutton:not(.vertical) {
+    background-image: none;
+    background-color: @content_view_bg;
+    color: @theme_text_color;
+    border: 1px solid alpha(@borders, 0.6);
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+entry:focus,
+spinbutton:not(.vertical):focus-within {
+    border-color: @accent_color;
+    box-shadow: 0 0 0 1px alpha(@accent_color, 0.5);
+}
+
+popover,
+popover.background,
+menu,
+.menu,
+.context-menu {
+    background-color: @popover_bg_color;
+    color: @popover_fg_color;
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+menu,
+.menu,
+.context-menu {
+    padding: 6px;
+}
+
+menuitem,
+modelbutton {
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin: 1px 0;
+}
+
+list,
+treeview.view {
+    background-color: @content_view_bg;
+    color: @theme_text_color;
+    border-radius: 14px;
+}
+
+list {
+    padding: 4px;
+}
+
+list row {
+    border-radius: 10px;
+}
+
+menuitem:hover,
+modelbutton:hover,
+row:selected,
+treeview.view:selected,
+treeview.view:selected:focus {
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
+}
+
+notebook > header {
+    background-color: @theme_bg_color;
+    border-color: alpha(@borders, 0.35);
+}
+
+notebook > header tab {
+    border-radius: 10px;
+    border: none;
+    margin: 4px 2px;
+    padding: 6px 14px;
+}
+
+notebook > header tab:checked {
+    background-color: @theme_selected_bg_color;
+    color: @accent_color;
+    box-shadow: none;
+}
+
+switch {
+    background-color: @card_bg_color;
+    border: 1px solid @borders;
+    border-radius: 9999px;
+}
+
+switch:checked {
+    background-color: @accent_bg_color;
+    border-color: @accent_bg_color;
+}
+
+switch slider {
+    border-radius: 9999px;
+    background-image: none;
+    background-color: @theme_fg_color;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px;
+}
+
+switch:checked slider {
+    background-color: @accent_fg_color;
+}
+
+checkbutton check,
+radiobutton radio {
+    background-image: none;
+    background-color: @content_view_bg;
+    border: 1.5px solid @borders;
+}
+
+checkbutton check {
+    border-radius: 5px;
+}
+
+checkbutton check:checked,
+radiobutton radio:checked {
+    background-color: @accent_bg_color;
+    border-color: @accent_bg_color;
+    color: @accent_fg_color;
+}
+
+scale trough,
+progressbar trough {
+    background-color: @popover_bg_color;
+    border: none;
+    border-radius: 9999px;
+    min-height: 6px;
+}
+
+scale highlight,
+progressbar progress {
+    background-color: @accent_bg_color;
+    border: none;
+    border-radius: 9999px;
+}
+
+scale slider {
+    background-image: none;
+    background-color: @accent_bg_color;
+    border: none;
+    border-radius: 9999px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+scrollbar,
+scrollbar trough {
+    background-color: transparent;
+    border: none;
+}
+
+scrollbar slider {
+    background-color: alpha(@borders, 0.85);
+    border-radius: 9999px;
+    min-width: 6px;
+    min-height: 6px;
+}
+
+scrollbar slider:hover {
+    background-color: @accent_color;
+}
+
+tooltip,
+tooltip.background {
+    background-color: @popover_bg_color;
+    color: @popover_fg_color;
+    border: none;
+    border-radius: 12px;
+}
+
+.sidebar,
+placessidebar,
+filechooser placessidebar {
+    background-color: @content_view_bg;
+    border-right: 1px solid alpha(@borders, 0.25);
+}

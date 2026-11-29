@@ -1,6 +1,9 @@
 @define-color accent_bg_color #b6c8e2;
 @define-color accent_fg_color #1b2636;
 @define-color accent_color #b6c8e2;
+@define-color destructive_bg_color #93000a;
+@define-color destructive_fg_color #ffb4ab;
+@define-color destructive_color #ffb4ab;
 @define-color window_bg_color #11151a;
 @define-color window_fg_color #e1e5ea;
 @define-color view_bg_color #1c2027;
@@ -21,5 +24,29 @@
 @define-color sidebar_backdrop_color #11151a;
 @define-color secondary_sidebar_bg_color #1c2027;
 @define-color secondary_sidebar_fg_color #e1e5ea;
+@define-color thumbnail_bg_color #272c35;
 @define-color shade_color rgba(0, 0, 0, 0.36);
 @define-color scrollbar_outline_color #404854;
+:root {
+    --accent-bg-color: #b6c8e2;
+    --accent-fg-color: #1b2636;
+    --accent-color: #b6c8e2;
+    --window-bg-color: #11151a;
+    --window-fg-color: #e1e5ea;
+    --view-bg-color: #1c2027;
+    --view-fg-color: #e1e5ea;
+    --headerbar-bg-color: #11151a;
+    --headerbar-fg-color: #e1e5ea;
+    --headerbar-backdrop-color: #11151a;
+    --card-bg-color: #1c2027;
+    --card-fg-color: #e1e5ea;
+    --dialog-bg-color: #1c2027;
+    --dialog-fg-color: #e1e5ea;
+    --popover-bg-color: #272c35;
+    --popover-fg-color: #e1e5ea;
+    --sidebar-bg-color: #1c2027;
+    --sidebar-fg-color: #e1e5ea;
+    --sidebar-backdrop-color: #11151a;
+    --secondary-sidebar-bg-color: #1c2027;
+    --secondary-sidebar-fg-color: #e1e5ea;
+}

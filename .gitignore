@@ -9,10 +9,11 @@ __pycache__/
 *.orig
 *~
 
-# Runtime / machine-local generated shell state
+# Runtime / machine-local generated shell state & compiled helper
 .config/quickshell/main/dashboard.ini
 .config/quickshell/main/taskbar.ini
 .config/quickshell/main/daily-tools.ini
+.config/quickshell/main/hade-screenrec
 
 # Proprietary font (installed locally outside repo; repo uses OFL Doto)
 **/Ndot55-Regular.otf

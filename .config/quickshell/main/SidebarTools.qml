@@ -27,10 +27,7 @@ PanelWindow {
     property string currentSsid: ""
 
     property bool capturePending: false
-    property bool captureWithoutEditor: false
-    property bool captureText: false
-    property bool translateText: false
-    property bool imageSearch: false
+    property string captureMode: "screenshot"
 
     readonly property var cfg: root.shellState ? root.shellState.settingsController : null
     readonly property var activePlayer: Mpris.players.values.find(p => p.isPlaying)
@@ -46,7 +43,7 @@ PanelWindow {
         case "Wallpapers": return "Desktop backgrounds across displays";
         case "Top Bar": return "Dynamic Island, AI Usage & Earthquake";
         case "Bar & Weather": return "Rail toggles, clock & weather location";
-        case "Capture": return "Screenshot, OCR & visual search";
+        case "Capture": return "Screenshot, recording, OCR & search";
         case "Windows": return "Workspaces & active windows";
         case "Daily Tools": return "Focus timer, stopwatch & notes";
         case "Clipboard": return "Recent copied text snippets";
@@ -73,13 +70,10 @@ PanelWindow {
         return result;
     }
 
-    function triggerCapture(withoutEditor, withText, translate, imgSearch) {
+    function triggerCapture(mode) {
         if (capturePending) return;
+        captureMode = mode || "screenshot";
         capturePending = true;
-        captureWithoutEditor = withoutEditor;
-        captureText = withText;
-        translateText = translate;
-        imageSearch = imgSearch;
         closeTools();
         captureDelay.restart();
     }
@@ -167,13 +161,7 @@ PanelWindow {
         interval: 270
         onTriggered: {
             root.capturePending = false;
-            const path = root.captureWithoutEditor
-                ? "/.config/quickshell/main/capture-region.py" : "/.config/hypr/flameshot-screen.py";
-            const args = ["python3", Quickshell.env("HOME") + path];
-            if (root.captureText) args.push(root.translateText ? "--translate" : "--ocr");
-            if (root.imageSearch) args.push("--image-search");
-            root.imageSearch = false;
-            Quickshell.execDetached(args);
+            if (root.shellState) root.shellState.openCapture(root.captureMode);
         }
     }
 
@@ -325,7 +313,7 @@ PanelWindow {
                 text: "The text recognized in the area you select will be sent to Google Translate. The screenshot is not uploaded."
                 wrapMode: Text.Wrap
             }
-            onAccepted: root.triggerCapture(true, true, true, false)
+            onAccepted: root.triggerCapture("translate")
         }
 
         Control {
@@ -1331,11 +1319,60 @@ PanelWindow {
                             visible: root.detailPage === "Capture"
                             spacing: 8
 
-                            ToolCard { Layout.fillWidth: true; iconName: "camera-photo-symbolic"; title: "Screenshot (Editor)"; subtitle: "Capture & annotate with Flameshot"; enabled: !root.capturePending; onClicked: root.triggerCapture(false, false, false, false) }
-                            ToolCard { Layout.fillWidth: true; iconName: "document-save-symbolic"; title: "Save Region"; subtitle: "Select an area and save immediately"; enabled: !root.capturePending; onClicked: root.triggerCapture(true, false, false, false) }
-                            ToolCard { Layout.fillWidth: true; iconName: "edit-find-symbolic"; title: "Read Screen Text (OCR)"; subtitle: "Extract text from a selected area"; enabled: !root.capturePending; onClicked: root.triggerCapture(true, true, false, false) }
-                            ToolCard { Layout.fillWidth: true; iconName: "preferences-desktop-locale-symbolic"; title: "Translate Screen Text"; subtitle: "Recognize text & open Google Translate"; enabled: !root.capturePending; onClicked: translationConsent.open() }
-                            ToolCard { Layout.fillWidth: true; iconName: "system-search-symbolic"; title: "Image Search"; subtitle: "Visual search a screen region"; enabled: !root.capturePending; onClicked: root.triggerCapture(true, false, false, true) }
+                            ToolCard {
+                                Layout.fillWidth: true
+                                iconName: "camera-photo-symbolic"
+                                title: "Screenshot Studio"
+                                subtitle: "Capture, annotate, pixelate or copy"
+                                enabled: !root.capturePending
+                                onClicked: root.triggerCapture("screenshot")
+                            }
+                            ToolCard {
+                                Layout.fillWidth: true
+                                iconName: (root.shellState?.recordingActive) ? "media-playback-stop-symbolic" : "media-record-symbolic"
+                                title: (root.shellState?.recordingActive) ? "Stop Recording" : "Screen Recording"
+                                subtitle: (root.shellState?.recordingActive)
+                                    ? ("Recording " + Math.floor((root.shellState?.recordingSeconds ?? 0) / 60) + ":" + String((root.shellState?.recordingSeconds ?? 0) % 60).padStart(2, "0") + " · Click to stop")
+                                    : "Record region, window or monitor (MP4)"
+                                active: !!(root.shellState?.recordingActive)
+                                enabled: !root.capturePending
+                                onClicked: {
+                                    if (root.shellState?.recordingActive) root.shellState.stopRecording();
+                                    else root.triggerCapture("record");
+                                }
+                            }
+                            ToolCard {
+                                Layout.fillWidth: true
+                                iconName: "document-save-symbolic"
+                                title: "Quick Save Region"
+                                subtitle: "Select an area to save & copy immediately"
+                                enabled: !root.capturePending
+                                onClicked: root.triggerCapture("quicksave")
+                            }
+                            ToolCard {
+                                Layout.fillWidth: true
+                                iconName: "edit-find-symbolic"
+                                title: "Read Screen Text (OCR)"
+                                subtitle: "Extract text from a selected area"
+                                enabled: !root.capturePending
+                                onClicked: root.triggerCapture("ocr")
+                            }
+                            ToolCard {
+                                Layout.fillWidth: true
+                                iconName: "preferences-desktop-locale-symbolic"
+                                title: "Translate Screen Text"
+                                subtitle: "Recognize text & open Google Translate"
+                                enabled: !root.capturePending
+                                onClicked: translationConsent.open()
+                            }
+                            ToolCard {
+                                Layout.fillWidth: true
+                                iconName: "system-search-symbolic"
+                                title: "Image Search"
+                                subtitle: "Visual search a screen region"
+                                enabled: !root.capturePending
+                                onClicked: root.triggerCapture("search")
+                            }
                             Item { Layout.fillHeight: true }
                         }
 

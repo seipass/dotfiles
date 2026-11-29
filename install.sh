@@ -78,14 +78,17 @@ echo "==> Installing dotfiles from $REPO_DIR"
 [[ $DRY_RUN -eq 1 ]] && echo "==> Dry-run mode enabled (no files will be modified)"
 
 CONFIG_TARGETS=(
+    ".config/environment.d"
     ".config/fcitx5"
     ".config/gtk-3.0"
     ".config/gtk-4.0"
     ".config/hypr"
+    ".config/kdeglobals"
     ".config/kitty"
     ".config/qt6ct"
     ".config/user-dirs.dirs"
     ".config/user-dirs.locale"
+    ".gtkrc-2.0"
 )
 
 for target in "${CONFIG_TARGETS[@]}"; do
@@ -99,7 +102,7 @@ run mkdir -p "$QS_DST"
 for item in "$QS_SRC"/*; do
     name="$(basename -- "$item")"
     case "$name" in
-        dashboard.ini|taskbar.ini|daily-tools.ini|__pycache__) continue ;;
+        dashboard.ini|taskbar.ini|daily-tools.ini|hade-screenrec|__pycache__) continue ;;
     esac
     deploy_item ".config/quickshell/main/$name"
 done
@@ -132,11 +135,14 @@ elif [[ -f "$QT6CT_DST" ]]; then
     echo "Note: --link used; apply-palette.py --sync-desktop will resolve @HOME@ in qt6ct.conf when palette sync runs."
 fi
 
-# Ensure helper scripts are executable
+# Ensure helper scripts are executable & build native Wayland screen recorder
 if [[ $DRY_RUN -eq 0 ]]; then
-    find "$QS_DST" "$HOME/.config/hypr" -maxdepth 1 -type f -name '*.py' -exec chmod +x {} + 2>/dev/null || true
+    find "$QS_DST" "$HOME/.config/hypr" -maxdepth 1 -type f \( -name '*.py' -o -name '*.sh' \) -exec chmod +x {} + 2>/dev/null || true
+    if [[ -x "$QS_DST/build-screenrec.sh" ]] && command -v gcc >/dev/null 2>&1 && command -v wayland-scanner >/dev/null 2>&1; then
+        "$QS_DST/build-screenrec.sh" "$QS_DST/hade-screenrec" >/dev/null 2>&1 || true
+    fi
 else
-    echo "[dry-run] chmod +x Python helper scripts in $QS_DST and $HOME/.config/hypr"
+    echo "[dry-run] chmod +x helper scripts and build hade-screenrec"
 fi
 
 # Initialize live palette tokens (Qt6, GTK3/4, Kitty, Hyprland, Fcitx5)

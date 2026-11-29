@@ -180,6 +180,20 @@ ShellRoot {
         shellState: root
     }
 
+    PolkitDialog {
+        id: polkitDialog
+    }
+
+    CaptureOverlay {
+        id: captureOverlay
+        shellState: root
+    }
+    readonly property bool recordingActive: captureOverlay.recordingActive
+    readonly property int recordingSeconds: captureOverlay.recordingSeconds
+    function openCapture(mode) { captureOverlay.open(mode); }
+    function toggleRecording() { captureOverlay.toggleRecord(); }
+    function stopRecording() { captureOverlay.stopRecording(); }
+
     TaskbarController { id: sharedTaskbar }
     IpcHandler {
         target: "taskbarStatus"

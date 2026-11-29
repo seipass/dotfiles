@@ -377,6 +377,11 @@ class WaylandClipboardDaemon:
             if path.is_file():
                 try:
                     data = path.read_bytes()
+                    ext = next((e for m, e in IMAGE_MIMES if m == mime), ".png")
+                    digest = hashlib.sha256(data).hexdigest()[:16]
+                    cached = CACHE_DIR / f"{digest}{ext}"
+                    if not cached.exists():
+                        cached.write_bytes(data)
                     self.set_selection_data(data, [mime])
                 except OSError:
                     pass

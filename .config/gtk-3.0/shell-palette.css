@@ -1,5 +1,5 @@
 @define-color accent_bg_color #b6c8e2;
-@define-color accent_fg_color #1b2636;
+@define-color accent_fg_color #1c2636;
 @define-color accent_color #b6c8e2;
 @define-color destructive_bg_color #93000a;
 @define-color destructive_fg_color #ffb4ab;
@@ -17,7 +17,7 @@
 @define-color theme_fg_color #e1e5ea;
 @define-color theme_base_color #1c2027;
 @define-color theme_text_color #e1e5ea;
-@define-color theme_selected_bg_color #374c6c;
+@define-color theme_selected_bg_color #374d6c;
 @define-color theme_selected_fg_color #e1e5ea;
 @define-color insensitive_bg_color #11151a;
 @define-color insensitive_fg_color #bbc3ce;
@@ -26,7 +26,7 @@
 @define-color theme_unfocused_fg_color #bbc3ce;
 @define-color theme_unfocused_base_color #1c2027;
 @define-color theme_unfocused_text_color #e1e5ea;
-@define-color theme_unfocused_selected_bg_color #374c6c;
+@define-color theme_unfocused_selected_bg_color #374d6c;
 @define-color theme_unfocused_selected_fg_color #e1e5ea;
 @define-color borders #404854;
 @define-color unfocused_borders #404854;
@@ -40,5 +40,5 @@
 @define-color card_fg_color #e1e5ea;
 @define-color dialog_bg_color #1c2027;
 @define-color dialog_fg_color #e1e5ea;
-@define-color popover_bg_color #272c35;
+@define-color popover_bg_color #272d35;
 @define-color popover_fg_color #e1e5ea;

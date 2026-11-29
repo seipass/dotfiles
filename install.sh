@@ -107,12 +107,18 @@ for item in "$QS_SRC"/*; do
     deploy_item ".config/quickshell/main/$name"
 done
 
-# Deploy Fcitx5 themes
+# Deploy Fcitx5 & KDE color-scheme themes
 FCITX_THEMES_SRC="$REPO_DIR/.local/share/fcitx5/themes"
 if [[ -d "$FCITX_THEMES_SRC" ]]; then
     for theme_dir in "$FCITX_THEMES_SRC"/*; do
         [[ -d "$theme_dir" ]] || continue
         deploy_item ".local/share/fcitx5/themes/$(basename -- "$theme_dir")"
+    done
+fi
+if [[ -d "$REPO_DIR/.local/share/color-schemes" ]]; then
+    for scheme in "$REPO_DIR/.local/share/color-schemes"/*.colors; do
+        [[ -f "$scheme" ]] || continue
+        deploy_item ".local/share/color-schemes/$(basename -- "$scheme")"
     done
 fi
 

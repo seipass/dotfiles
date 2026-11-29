@@ -20,7 +20,7 @@ IntensityEffect=0
 
 [Colors:Button]
 BackgroundAlternate=28,32,39
-BackgroundNormal=39,44,53
+BackgroundNormal=39,45,53
 DecorationFocus=182,200,226
 DecorationHover=182,200,226
 ForegroundActive=182,200,226
@@ -61,8 +61,8 @@ ForegroundPositive=166,208,160
 ForegroundVisited=187,195,206
 
 [Colors:Selection]
-BackgroundAlternate=55,76,108
-BackgroundNormal=55,76,108
+BackgroundAlternate=55,77,108
+BackgroundNormal=55,77,108
 DecorationFocus=182,200,226
 DecorationHover=182,200,226
 ForegroundActive=225,229,234
@@ -75,8 +75,8 @@ ForegroundPositive=166,208,160
 ForegroundVisited=187,195,206
 
 [Colors:Tooltip]
-BackgroundAlternate=39,44,53
-BackgroundNormal=39,44,53
+BackgroundAlternate=39,45,53
+BackgroundNormal=39,45,53
 DecorationFocus=182,200,226
 DecorationHover=182,200,226
 ForegroundActive=182,200,226
@@ -129,3 +129,6 @@ Theme=breeze-dark
 LookAndFeelPackage=org.kde.breezedark.desktop
 SingleClick=true
 widgetStyle=Fusion
+
+[UiSettings]
+ColorScheme=ShellLive

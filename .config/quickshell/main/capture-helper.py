@@ -10,6 +10,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 from urllib.parse import urlencode
 
 CACHE_DIR = Path.home() / ".cache" / "quickshell" / "clipboard"
@@ -59,9 +60,13 @@ def get_layout(freeze=False):
         if spec:
             active_ws.add(spec)
 
+    session_token = ""
     if freeze and monitors:
+        session_token = str(time.time_ns())
+        cmd_cleanup()
+
         def snap(mon):
-            p = FREEZE_DIR / f"hade-cap-{mon['name']}.png"
+            p = FREEZE_DIR / f"hade-cap-{mon['name']}-{session_token}.png"
             subprocess.run(["grim", "-o", mon["name"], str(p)], check=True, timeout=4)
             return mon["name"], str(p)
 
@@ -102,6 +107,7 @@ def get_layout(freeze=False):
         "windows": windows,
         "focusedMonitor": focused_mon or (monitors[0]["name"] if monitors else ""),
         "hasTesseract": bool(shutil.which("tesseract")),
+        "sessionToken": session_token,
     }
 
 
@@ -175,8 +181,9 @@ def cmd_finalize_shot(args):
     print(json.dumps(res))
 
 
-def cmd_cleanup():
-    for p in FREEZE_DIR.glob("hade-cap-*.png"):
+def cmd_cleanup(token=""):
+    pattern = f"hade-cap-*-{token}.png" if token else "hade-cap-*.png"
+    for p in FREEZE_DIR.glob(pattern):
         try:
             p.unlink()
         except OSError:
@@ -197,7 +204,7 @@ if __name__ == "__main__":
     elif action == "finalize-shot":
         cmd_finalize_shot(sys.argv[2:])
     elif action == "cleanup":
-        cmd_cleanup()
+        cmd_cleanup(sys.argv[2] if len(sys.argv) > 2 else "")
     elif action == "record-path":
         cmd_record_path()
     else:

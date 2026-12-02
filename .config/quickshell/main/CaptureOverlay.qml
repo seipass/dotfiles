@@ -16,6 +16,7 @@ Scope {
     property string activeMonitor: ""
     property var monitors: []
     property var windows: []
+    property string sessionToken: ""
     property bool hasTesseract: false
 
     // Shared active selection in local monitor coordinates
@@ -78,11 +79,19 @@ Scope {
 
     function closeOverlay() {
         if (!active) return;
+        const tokenToClean = root.sessionToken;
         active = false;
         hasSelection = false;
         strokes = [];
         redactRects = [];
         currentStroke = null;
+        monitors = [];
+        windows = [];
+        sessionToken = "";
+        const script = Quickshell.env("HOME") + "/.config/quickshell/main/capture-helper.py";
+        cleanupProc.command = tokenToClean
+            ? ["python3", script, "cleanup", tokenToClean]
+            : ["python3", script, "cleanup"];
         cleanupProc.running = true;
     }
 
@@ -167,6 +176,7 @@ Scope {
                     const info = JSON.parse(this.text.trim());
                     root.monitors = info.monitors || [];
                     root.windows = info.windows || [];
+                    root.sessionToken = info.sessionToken || "";
                     root.activeMonitor = info.focusedMonitor || (root.monitors.length ? root.monitors[0].name : "");
                     root.hasTesseract = !!info.hasTesseract;
                     root.active = root.monitors.length > 0;
@@ -411,7 +421,7 @@ Scope {
                 Image {
                     anchors.fill: parent
                     visible: root.mode !== "record" && !!(overlayWin.monInfo && overlayWin.monInfo.freezePath)
-                    source: (overlayWin.monInfo && overlayWin.monInfo.freezePath) ? ("file://" + overlayWin.monInfo.freezePath) : ""
+                    source: (root.active && overlayWin.monInfo && overlayWin.monInfo.freezePath) ? ("file://" + overlayWin.monInfo.freezePath) : ""
                     cache: false
                     smooth: false
                     fillMode: Image.Stretch
@@ -692,7 +702,7 @@ Scope {
                         y: -root.selY
                         width: overlayWin.width
                         height: overlayWin.height
-                        source: (overlayWin.monInfo && overlayWin.monInfo.freezePath) ? ("file://" + overlayWin.monInfo.freezePath) : ""
+                        source: (root.active && overlayWin.monInfo && overlayWin.monInfo.freezePath) ? ("file://" + overlayWin.monInfo.freezePath) : ""
                         cache: false
                         smooth: false
                     }
@@ -713,7 +723,7 @@ Scope {
                                 y: -(root.selY + parent.y)
                                 width: overlayWin.width
                                 height: overlayWin.height
-                                source: (overlayWin.monInfo && overlayWin.monInfo.freezePath) ? ("file://" + overlayWin.monInfo.freezePath) : ""
+                                source: (root.active && overlayWin.monInfo && overlayWin.monInfo.freezePath) ? ("file://" + overlayWin.monInfo.freezePath) : ""
                                 sourceSize: Qt.size(Math.max(16, Math.round(overlayWin.width / 14)), Math.max(16, Math.round(overlayWin.height / 14)))
                                 smooth: false
                                 mipmap: false

@@ -288,9 +288,9 @@ ColumnLayout {
         visible: (root.info.monitors || []).length > 0
 
         Text {
-            Layout.leftMargin: 4
+            Layout.leftMargin: 6
             text: "Displays"
-            color: LivePalette.color.onSurfaceVariant
+            color: LivePalette.color.primary
             font.family: root.fontFamily
             font.pixelSize: 13
             font.weight: Font.DemiBold
@@ -349,7 +349,7 @@ ColumnLayout {
         }
     }
 
-    // System Specifications
+    // System Specifications (Android M3 Expressive Segmented Cards)
     Repeater {
         model: root.info.sections || []
         delegate: ColumnLayout {
@@ -359,80 +359,32 @@ ColumnLayout {
             spacing: 8
 
             Text {
-                Layout.leftMargin: 4
+                Layout.leftMargin: 6
                 text: sectionItem.modelData.title || ""
-                color: LivePalette.color.onSurfaceVariant
+                color: LivePalette.color.primary
                 font.family: root.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
             }
 
-            Rectangle {
+            ColumnLayout {
                 Layout.fillWidth: true
-                radius: 20
-                color: LivePalette.color.surfaceContainer
-                implicitHeight: rowsCol.implicitHeight + 12
+                spacing: 3
 
-                ColumnLayout {
-                    id: rowsCol
-                    anchors.fill: parent
-                    anchors.margins: 6
-                    spacing: 2
-
-                    Repeater {
-                        model: sectionItem.modelData.rows
-                        delegate: Rectangle {
-                            id: rowBtn
-                            required property var modelData
-                            Layout.fillWidth: true
-                            implicitHeight: Math.max(38, rowContent.implicitHeight + 14)
-                            radius: rowHover.pressed ? 11 : 14
-                            color: rowHover.pressed
-                                ? Qt.alpha(LivePalette.color.onSurface, 0.10)
-                                : (rowHover.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent")
-                            scale: rowHover.pressed ? 0.985 : 1.0
-
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-
-                            MouseArea {
-                                id: rowHover
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.copyToClipboard(rowBtn.modelData[1], rowBtn.modelData[0] + " copied")
-                            }
-
-                            RowLayout {
-                                id: rowContent
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 16
-
-                                Text {
-                                    Layout.preferredWidth: Math.min(150, Math.max(96, rowContent.width * 0.28))
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: rowBtn.modelData[0]
-                                    color: LivePalette.color.onSurfaceVariant
-                                    font.family: root.fontFamily
-                                    font.pixelSize: 13
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: rowBtn.modelData[1] || "Unavailable"
-                                    color: LivePalette.color.onSurface
-                                    font.family: root.fontFamily
-                                    font.pixelSize: 13
-                                    wrapMode: Text.Wrap
-                                    textFormat: Text.PlainText
-                                }
-                            }
-                        }
+                Repeater {
+                    model: sectionItem.modelData.rows || []
+                    delegate: SettingsCard {
+                        required property var modelData
+                        required property int index
+                        readonly property int totalCount: (sectionItem.modelData.rows || []).length
+                        Layout.fillWidth: true
+                        fontFamily: root.fontFamily
+                        position: totalCount === 1 ? "single"
+                            : index === 0 ? "top"
+                            : index === totalCount - 1 ? "bottom" : "middle"
+                        title: modelData[0]
+                        subtitle: modelData[1] || "Unavailable"
+                        onClicked: root.copyToClipboard(modelData[1], modelData[0] + " copied")
                     }
                 }
             }

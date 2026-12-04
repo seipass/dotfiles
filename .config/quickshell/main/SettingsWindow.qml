@@ -404,22 +404,25 @@ Window {
         anchors.fill: parent
         spacing: 0
 
-        // ================= Sidebar (M3 Navigation Drawer / Rail) =================
+        // ================= Sidebar (Android M3 Expressive Navigation Pane) =================
         Rectangle {
-            Layout.preferredWidth: root.isCompact ? 80 : 248
+            Layout.preferredWidth: root.isCompact ? 82 : 272
             Layout.fillHeight: true
-            color: LivePalette.color.surfaceContainer
+            color: LivePalette.color.surface
 
             Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: root.isCompact ? 12 : 16
-                spacing: 6
+                anchors.leftMargin: root.isCompact ? 10 : 16
+                anchors.rightMargin: root.isCompact ? 10 : 12
+                anchors.topMargin: 22
+                anchors.bottomMargin: 16
+                spacing: 8
 
                 RowLayout {
-                    Layout.topMargin: 6
-                    Layout.bottomMargin: 16
+                    Layout.leftMargin: root.isCompact ? 0 : 12
+                    Layout.bottomMargin: 12
                     Layout.alignment: root.isCompact ? Qt.AlignHCenter : Qt.AlignLeft
                     spacing: 12
 
@@ -438,22 +441,13 @@ Window {
                         }
                     }
 
-                    ColumnLayout {
+                    Text {
                         visible: !root.isCompact
-                        spacing: 1
-                        Text {
-                            font.family: root.uiFont
-                            text: "System"
-                            color: LivePalette.color.onSurface
-                            font.pixelSize: 18
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            font.family: root.uiFont
-                            text: "Hardware & OS Settings"
-                            color: LivePalette.color.onSurfaceVariant
-                            font.pixelSize: 11
-                        }
+                        font.family: root.uiFont
+                        text: "Settings"
+                        color: LivePalette.color.onSurface
+                        font.pixelSize: 22
+                        font.weight: Font.Bold
                     }
                 }
 
@@ -465,7 +459,7 @@ Window {
                     Rectangle {
                         id: navHighlight
                         readonly property Item cur: navRepeater.itemAt(root.safePage)
-                        readonly property real pillH: root.isCompact ? 32 : (cur ? cur.height : 48)
+                        readonly property real pillH: root.isCompact ? 34 : (cur ? cur.height : 60)
                         readonly property real targetTop: cur ? (cur.y + (cur.height - pillH) / 2) : 0
                         readonly property real targetBot: targetTop + pillH
                         property real headTop: targetTop
@@ -482,26 +476,48 @@ Window {
                         width: root.isCompact ? 56 : navRailBox.width
                         y: Math.min(headTop, tailTop)
                         height: Math.max(0, Math.max(headBot, tailBot) - y)
-                        radius: root.isCompact ? 16 : height / 2
+                        radius: root.isCompact ? 17 : 28
                         visible: !!cur
                         color: LivePalette.color.primaryContainer
-                        Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                        Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                        Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                     }
 
                     Column {
                         id: navCol
                         width: parent.width
-                        spacing: 6
+                        spacing: 4
 
                         Repeater {
                             id: navRepeater
                             model: [
-                                { name: "Network",         icon: "network-wireless-symbolic" },
-                                { name: "Bluetooth",       icon: "bluetooth-symbolic" },
-                                { name: "Sound & Display", icon: "audio-volume-high-symbolic" },
-                                { name: "Maintenance",     icon: "utilities-system-monitor-symbolic" },
-                                { name: "About",           icon: "computer-symbolic" }
+                                {
+                                    name: "Network & internet",
+                                    sub: root.parsedWifiNetworks.find(n => n.inUse)?.ssid || "Wi-Fi & connections",
+                                    icon: "network-wireless-symbolic"
+                                },
+                                {
+                                    name: "Connected devices",
+                                    sub: !root.bluetoothStatus ? "Bluetooth"
+                                        : !root.bluetoothPowered ? "Bluetooth off"
+                                        : root.connectedBluetooth.length > 0 ? root.connectedBluetooth.length + " connected" : "Bluetooth on",
+                                    icon: "bluetooth-symbolic"
+                                },
+                                {
+                                    name: "Sound & display",
+                                    sub: root.volumeMuted ? "Muted" : "Volume " + root.volumePercent + "%",
+                                    icon: "audio-volume-high-symbolic"
+                                },
+                                {
+                                    name: "System",
+                                    sub: "Updates, logs & shell",
+                                    icon: "utilities-system-monitor-symbolic"
+                                },
+                                {
+                                    name: "About device",
+                                    sub: "Hardware & Arch Linux",
+                                    icon: "computer-symbolic"
+                                }
                             ]
                             delegate: Item {
                                 id: nav
@@ -509,44 +525,71 @@ Window {
                                 required property var modelData
                                 readonly property bool selected: root.safePage === nav.index
                                 width: navCol.width
-                                height: root.isCompact ? 52 : 48
-                                scale: navMouse.pressed ? 0.95 : 1.0
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                height: root.isCompact ? 54 : 60
+                                scale: navMouse.pressed ? 0.97 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                 Rectangle {
                                     visible: !root.isCompact
                                     anchors.fill: parent
-                                    radius: height / 2
+                                    radius: 28
                                     color: "transparent"
 
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: parent.radius
                                         color: LivePalette.color.onSurface
-                                        opacity: navMouse.pressed ? 0.12 : navMouse.containsMouse ? 0.08 : 0
+                                        opacity: navMouse.pressed ? 0.12 : navMouse.containsMouse ? 0.06 : 0
                                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
                                     }
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 16
-                                        anchors.rightMargin: 16
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 14
                                         spacing: 12
 
-                                        SymbolIcon {
-                                            implicitWidth: 18
-                                            implicitHeight: 18
-                                            iconName: nav.modelData.icon
-                                            tint: nav.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                        Rectangle {
+                                            Layout.preferredWidth: 38
+                                            Layout.preferredHeight: 38
+                                            radius: 19
+                                            color: nav.selected
+                                                ? LivePalette.color.primary
+                                                : LivePalette.color.surfaceContainerHigh
+                                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                            SymbolIcon {
+                                                anchors.centerIn: parent
+                                                implicitWidth: 18
+                                                implicitHeight: 18
+                                                iconName: nav.modelData.icon
+                                                tint: nav.selected ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
+                                            }
                                         }
 
-                                        Text {
+                                        ColumnLayout {
                                             Layout.fillWidth: true
-                                            font.family: root.uiFont
-                                            text: nav.modelData.name
-                                            color: nav.selected ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant
-                                            font.pixelSize: 14
-                                            font.weight: nav.selected ? Font.DemiBold : Font.Medium
+                                            spacing: 1
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                font.family: root.uiFont
+                                                text: nav.modelData.name
+                                                color: LivePalette.color.onSurface
+                                                font.pixelSize: 14
+                                                font.weight: nav.selected ? Font.DemiBold : Font.Medium
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                font.family: root.uiFont
+                                                text: nav.modelData.sub
+                                                color: nav.selected ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant
+                                                opacity: nav.selected ? 0.82 : 1.0
+                                                font.pixelSize: 12
+                                                elide: Text.ElideRight
+                                            }
                                         }
                                     }
                                 }
@@ -559,15 +602,15 @@ Window {
                                     Rectangle {
                                         Layout.alignment: Qt.AlignHCenter
                                         width: 56
-                                        height: 32
-                                        radius: 16
+                                        height: 34
+                                        radius: 17
                                         color: "transparent"
 
                                         Rectangle {
                                             anchors.fill: parent
                                             radius: parent.radius
                                             color: LivePalette.color.onSurface
-                                            opacity: navMouse.pressed ? 0.12 : navMouse.containsMouse ? 0.08 : 0
+                                            opacity: navMouse.pressed ? 0.12 : navMouse.containsMouse ? 0.06 : 0
                                             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
                                         }
 
@@ -597,7 +640,7 @@ Window {
             }
         }
 
-        // ================= Content Area =================
+        // ================= Detail Content Area =================
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -606,7 +649,7 @@ Window {
                 id: pageScroll
                 anchors.fill: parent
                 clip: true
-                contentHeight: pageContent.implicitHeight + 80
+                contentHeight: pageContent.implicitHeight + 64
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { active: true; policy: ScrollBar.AsNeeded }
 
@@ -617,34 +660,38 @@ Window {
 
                 ColumnLayout {
                     id: pageContent
-                    x: root.isCompact ? 20 : 36
+                    readonly property real maxW: Math.min(760, pageScroll.width - (root.isCompact ? 32 : 64))
+                    x: Math.round((pageScroll.width - maxW) / 2)
                     y: 0
-                    width: pageScroll.width - (root.isCompact ? 40 : 72)
+                    width: maxW
                     spacing: 20
 
-                    Item { height: root.isCompact ? 16 : 26 }
+                    Item { height: root.isCompact ? 12 : 20 }
 
-                    // Page Header
+                    // Android M3 Expressive Large Page Title
                     ColumnLayout {
+                        Layout.fillWidth: true
                         spacing: 4
+
                         Text {
-                            font.family: Theme.font.display
-                            text: ["Network", "Bluetooth", "Sound & Display", "Maintenance", "About"][root.safePage]
+                            font.family: root.uiFont
+                            text: ["Network & internet", "Connected devices", "Sound & display", "System", "About device"][root.safePage]
                             color: LivePalette.color.onSurface
-                            font.pixelSize: root.isCompact ? 22 : 26
+                            font.pixelSize: root.isCompact ? 26 : 32
+                            font.weight: Font.Bold
                         }
                         Text {
                             font.family: root.uiFont
                             Layout.fillWidth: true
                             text: [
-                                "Manage Wi-Fi networks, saved connections, and NetworkManager profiles.",
-                                "Control Bluetooth power, connect paired peripherals, or pair new devices.",
-                                "Adjust PipeWire audio volume and monitor backlight / DDC/CI brightness.",
-                                "Inspect session logs, check Arch package updates, and manage shell services.",
-                                "Hardware, kernel, display, and operating system specifications."
+                                "Wi-Fi networks, saved profiles, and connection settings",
+                                "Bluetooth power, paired peripherals, and pairing",
+                                "PipeWire audio output and monitor brightness",
+                                "System monitor, session logs, updates, and shell",
+                                "Hardware, displays, kernel, and OS details"
                             ][root.safePage]
                             color: LivePalette.color.onSurfaceVariant
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             wrapMode: Text.Wrap
                         }
                     }
@@ -653,59 +700,43 @@ Window {
                     ColumnLayout {
                         visible: root.safePage === 0
                         Layout.fillWidth: true
-                        spacing: 16
+                        spacing: 18
 
-                        Rectangle {
+                        // Quick Join & Actions Card
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            radius: 24
-                            color: LivePalette.color.surfaceContainer
-                            implicitHeight: netCtrlCol.implicitHeight + 36
+                            spacing: 3
 
-                            ColumnLayout {
-                                id: netCtrlCol
-                                anchors.fill: parent
-                                anchors.margins: 18
-                                spacing: 14
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 10
-                                    SettingsActionButton {
-                                        primary: true
-                                        iconName: "view-refresh-symbolic"
-                                        text: wifiScan.running ? "Scanning…" : "Scan Wi-Fi"
-                                        enabled: !wifiScan.running
-                                        onClicked: { wifiScan.running = true; savedWifi.running = true; }
-                                    }
-                                    SettingsActionButton {
-                                        iconName: "preferences-system-network-symbolic"
-                                        text: "Connection Editor"
-                                        onClicked: Quickshell.execDetached(["nm-connection-editor"])
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                topLeftRadius: 22; topRightRadius: 22
+                                bottomLeftRadius: 6; bottomRightRadius: 6
+                                color: LivePalette.color.surfaceContainer
+                                implicitHeight: joinRow.implicitHeight + 24
 
                                 RowLayout {
-                                    Layout.fillWidth: true
+                                    id: joinRow
+                                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 16; rightMargin: 16 }
                                     spacing: 10
+
                                     TextField {
                                         id: newSsid
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 48
+                                        Layout.preferredHeight: 44
                                         font.family: root.uiFont
-                                        font.pixelSize: 13
-                                        placeholderText: "Join hidden or new SSID…"
+                                        font.pixelSize: 14
+                                        placeholderText: "Add network by SSID…"
                                         color: LivePalette.color.onSurface
                                         placeholderTextColor: LivePalette.color.onSurfaceVariant
                                         leftPadding: 16
                                         background: Rectangle {
-                                            radius: 16
+                                            radius: 22
                                             color: LivePalette.color.surfaceContainerHigh
-                                            border.width: newSsid.activeFocus ? 2 : 1
-                                            border.color: newSsid.activeFocus ? LivePalette.color.primary : LivePalette.color.outlineVariant
-                                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                                            border.width: newSsid.activeFocus ? 2 : 0
+                                            border.color: LivePalette.color.primary
                                         }
                                     }
+
                                     SettingsActionButton {
                                         text: "Join"
                                         primary: true
@@ -713,17 +744,40 @@ Window {
                                         onClicked: root.connectToSsid(newSsid.text)
                                     }
                                 }
-
-                                Text {
-                                    visible: !!root.wifiError
-                                    Layout.fillWidth: true
-                                    text: root.wifiError
-                                    color: LivePalette.color.error
-                                    font.family: root.uiFont
-                                    font.pixelSize: 12
-                                    wrapMode: Text.Wrap
-                                }
                             }
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "middle"
+                                fontFamily: root.uiFont
+                                iconName: "view-refresh-symbolic"
+                                title: wifiScan.running ? "Scanning for networks…" : "Scan for Wi-Fi networks"
+                                subtitle: "Refresh nearby access points and saved profiles"
+                                busy: wifiScan.running
+                                showChevron: true
+                                onClicked: { wifiScan.running = true; savedWifi.running = true; }
+                            }
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "bottom"
+                                fontFamily: root.uiFont
+                                iconName: "preferences-system-network-symbolic"
+                                title: "Network connection editor"
+                                subtitle: "Manage VPN, Ethernet, and advanced NM profiles"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["nm-connection-editor"])
+                            }
+                        }
+
+                        Text {
+                            visible: !!root.wifiError
+                            Layout.fillWidth: true
+                            text: root.wifiError
+                            color: LivePalette.color.error
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            wrapMode: Text.Wrap
                         }
 
                         ColumnLayout {
@@ -731,33 +785,46 @@ Window {
                             spacing: 8
 
                             Text {
-                                text: "AVAILABLE WI-FI NETWORKS"
+                                Layout.leftMargin: 6
+                                text: "Available networks"
                                 font.family: root.uiFont
-                                font.pixelSize: 11
+                                font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                font.letterSpacing: 1.2
-                                color: LivePalette.color.onSurfaceVariant
+                                color: LivePalette.color.primary
                             }
 
-                            Repeater {
-                                model: root.parsedWifiNetworks
-                                delegate: ToolCard {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    iconName: modelData.signal >= 65 ? "network-wireless-signal-excellent-symbolic"
-                                            : modelData.signal >= 40 ? "network-wireless-signal-good-symbolic"
-                                            : "network-wireless-signal-weak-symbolic"
-                                    title: modelData.ssid
-                                    subtitle: (modelData.security || "Open") + " · Signal " + modelData.signal + "%"
-                                    badge: modelData.inUse ? "Connected" : "Connect"
-                                    active: modelData.inUse
-                                    busy: connectWifi.running
-                                    onClicked: if (!modelData.inUse) root.connectToSsid(modelData.ssid)
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+
+                                Repeater {
+                                    model: root.parsedWifiNetworks
+                                    delegate: SettingsCard {
+                                        required property var modelData
+                                        required property int index
+                                        readonly property int totalCount: root.parsedWifiNetworks.length
+                                        Layout.fillWidth: true
+                                        fontFamily: root.uiFont
+                                        position: totalCount === 1 ? "single"
+                                            : index === 0 ? "top"
+                                            : index === totalCount - 1 ? "bottom" : "middle"
+                                        iconName: modelData.signal >= 65 ? "network-wireless-signal-excellent-symbolic"
+                                                : modelData.signal >= 40 ? "network-wireless-signal-good-symbolic"
+                                                : "network-wireless-signal-weak-symbolic"
+                                        title: modelData.ssid
+                                        subtitle: (modelData.security || "Open") + " · Signal " + modelData.signal + "%"
+                                        badge: modelData.inUse ? "Connected" : ""
+                                        showChevron: !modelData.inUse
+                                        active: modelData.inUse
+                                        busy: connectWifi.running
+                                        onClicked: if (!modelData.inUse) root.connectToSsid(modelData.ssid)
+                                    }
                                 }
                             }
 
                             Text {
                                 visible: root.parsedWifiNetworks.length === 0
+                                Layout.leftMargin: 6
                                 text: wifiScan.running ? "Scanning nearby Wi-Fi networks…" : "No Wi-Fi networks found."
                                 font.family: root.uiFont
                                 font.pixelSize: 13
@@ -770,40 +837,118 @@ Window {
                     ColumnLayout {
                         visible: root.safePage === 1
                         Layout.fillWidth: true
-                        spacing: 16
+                        spacing: 18
 
-                        ToggleRow {
+                        // Android M3 Expressive Hero Master Switch Banner
+                        Rectangle {
+                            id: btHero
                             Layout.fillWidth: true
-                            iconName: "bluetooth-symbolic"
-                            title: "Bluetooth"
-                            subtitle: bluetooth.running ? "Checking controller…"
-                                    : !root.bluetoothStatus ? "No Bluetooth controller found"
-                                    : root.bluetoothPowered ? "Controller powered on" : "Turned off"
-                            checked: root.bluetoothPowered
-                            enabled: !!root.bluetoothStatus && !bluetooth.running && !bluetoothPower.running
-                            onToggled: {
-                                bluetoothPower.enable = !root.bluetoothPowered;
-                                bluetoothPower.running = true;
+                            implicitHeight: 72
+                            radius: btHeroMouse.pressed ? 20 : 28
+                            color: root.bluetoothPowered ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
+                            opacity: (!!root.bluetoothStatus && !bluetooth.running && !bluetoothPower.running) ? 1.0 : 0.6
+                            scale: btHeroMouse.pressed ? 0.985 : 1.0
+                            Behavior on radius { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 22; rightMargin: 20 }
+                                spacing: 14
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Use Bluetooth"
+                                        font.family: root.uiFont
+                                        font.pixelSize: 16
+                                        font.weight: Font.Medium
+                                        color: LivePalette.color.onSurface
+                                    }
+                                    Text {
+                                        text: bluetooth.running ? "Checking controller…"
+                                            : !root.bluetoothStatus ? "No Bluetooth adapter found"
+                                            : root.bluetoothPowered ? "Visible to paired devices" : "Off"
+                                        font.family: root.uiFont
+                                        font.pixelSize: 12
+                                        color: LivePalette.color.onSurfaceVariant
+                                    }
+                                }
+
+                                // Android 16 M3 Expressive Switch
+                                Rectangle {
+                                    width: 52
+                                    height: 32
+                                    radius: 16
+                                    color: root.bluetoothPowered ? LivePalette.color.primary : LivePalette.color.surfaceContainer
+                                    border.width: root.bluetoothPowered ? 0 : 2
+                                    border.color: LivePalette.color.outlineVariant
+                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                    Rectangle {
+                                        readonly property real thumbSize: btHeroMouse.pressed ? 26 : (root.bluetoothPowered ? 24 : 16)
+                                        width: thumbSize
+                                        height: thumbSize
+                                        radius: thumbSize / 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: root.bluetoothPowered ? (parent.width - width - 4) : (btHeroMouse.pressed ? 3 : 8)
+                                        color: root.bluetoothPowered ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
+                                        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
+                                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                        Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                        SymbolIcon {
+                                            anchors.centerIn: parent
+                                            visible: root.bluetoothPowered
+                                            implicitWidth: 14
+                                            implicitHeight: 14
+                                            iconName: "object-select-symbolic"
+                                            tint: LivePalette.color.primary
+                                        }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: btHeroMouse
+                                anchors.fill: parent
+                                enabled: !!root.bluetoothStatus && !bluetooth.running && !bluetoothPower.running
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    bluetoothPower.enable = !root.bluetoothPowered;
+                                    bluetoothPower.running = true;
+                                }
                             }
                         }
 
-                        RowLayout {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 10
-                            SettingsActionButton {
-                                iconName: "view-refresh-symbolic"
-                                text: "Refresh"
-                                enabled: !bluetooth.running
-                                onClicked: { bluetooth.running = true; pairedDevices.running = true; connectedDevices.running = true; }
-                            }
-                            SettingsActionButton {
-                                primary: true
+                            spacing: 3
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "top"
+                                fontFamily: root.uiFont
                                 iconName: "list-add-symbolic"
-                                text: "Pair New Device"
+                                title: "Pair new device"
+                                subtitle: "Open interactive Bluetooth pairing assistant"
+                                showChevron: true
                                 onClicked: Quickshell.execDetached(["kitty", "--title", "Bluetooth pairing",
                                     "bluetoothctl", "--agent", "KeyboardDisplay"])
                             }
-                            Item { Layout.fillWidth: true }
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "bottom"
+                                fontFamily: root.uiFont
+                                iconName: "view-refresh-symbolic"
+                                title: "Refresh devices"
+                                subtitle: "Re-read controller state and paired peripherals"
+                                busy: bluetooth.running
+                                showChevron: true
+                                onClicked: { bluetooth.running = true; pairedDevices.running = true; connectedDevices.running = true; }
+                            }
                         }
 
                         Text {
@@ -812,7 +957,7 @@ Window {
                             text: root.bluetoothError
                             color: LivePalette.color.error
                             font.family: root.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             wrapMode: Text.Wrap
                         }
 
@@ -821,39 +966,52 @@ Window {
                             spacing: 8
 
                             Text {
-                                text: "PAIRED DEVICES"
+                                Layout.leftMargin: 6
+                                text: "Saved devices"
                                 font.family: root.uiFont
-                                font.pixelSize: 11
+                                font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                font.letterSpacing: 1.2
-                                color: LivePalette.color.onSurfaceVariant
+                                color: LivePalette.color.primary
                             }
 
-                            Repeater {
-                                model: root.bluetoothDevices
-                                delegate: ToolCard {
-                                    required property var modelData
-                                    readonly property bool isConnected: root.isBluetoothConnected(modelData[1])
-                                    readonly property bool isWorking: connectBluetooth.running && connectBluetooth.address === modelData[1]
-                                    Layout.fillWidth: true
-                                    iconName: "bluetooth-symbolic"
-                                    title: modelData[2]
-                                    subtitle: isConnected ? "Connected · Click to disconnect" : modelData[1]
-                                    badge: isWorking ? (connectBluetooth.action === "disconnect" ? "Disconnecting…" : "Connecting…")
-                                         : isConnected ? "Connected" : "Connect"
-                                    active: isConnected
-                                    busy: connectBluetooth.running
-                                    onClicked: {
-                                        root.bluetoothError = "";
-                                        connectBluetooth.address = modelData[1];
-                                        connectBluetooth.action = isConnected ? "disconnect" : "connect";
-                                        connectBluetooth.running = true;
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+
+                                Repeater {
+                                    model: root.bluetoothDevices
+                                    delegate: SettingsCard {
+                                        required property var modelData
+                                        required property int index
+                                        readonly property int totalCount: root.bluetoothDevices.length
+                                        readonly property bool isConnected: root.isBluetoothConnected(modelData[1])
+                                        readonly property bool isWorking: connectBluetooth.running && connectBluetooth.address === modelData[1]
+                                        Layout.fillWidth: true
+                                        fontFamily: root.uiFont
+                                        position: totalCount === 1 ? "single"
+                                            : index === 0 ? "top"
+                                            : index === totalCount - 1 ? "bottom" : "middle"
+                                        iconName: "bluetooth-symbolic"
+                                        title: modelData[2]
+                                        subtitle: isConnected ? "Connected · Tap to disconnect" : modelData[1]
+                                        badge: isWorking ? (connectBluetooth.action === "disconnect" ? "Disconnecting…" : "Connecting…")
+                                             : isConnected ? "Connected" : ""
+                                        showChevron: !isConnected && !isWorking
+                                        active: isConnected
+                                        busy: connectBluetooth.running
+                                        onClicked: {
+                                            root.bluetoothError = "";
+                                            connectBluetooth.address = modelData[1];
+                                            connectBluetooth.action = isConnected ? "disconnect" : "connect";
+                                            connectBluetooth.running = true;
+                                        }
                                     }
                                 }
                             }
 
                             Text {
                                 visible: root.bluetoothDevices.length === 0
+                                Layout.leftMargin: 6
                                 text: "No paired devices yet."
                                 font.family: root.uiFont
                                 font.pixelSize: 13
@@ -866,139 +1024,179 @@ Window {
                     ColumnLayout {
                         visible: root.safePage === 2
                         Layout.fillWidth: true
-                        spacing: 16
+                        spacing: 18
 
-                        // Audio Card
-                        Rectangle {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            radius: 24
-                            color: LivePalette.color.surfaceContainer
-                            implicitHeight: audioCardCol.implicitHeight + 36
+                            spacing: 8
+
+                            Text {
+                                Layout.leftMargin: 6
+                                text: "Sound"
+                                font.family: root.uiFont
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: LivePalette.color.primary
+                            }
 
                             ColumnLayout {
-                                id: audioCardCol
-                                anchors.fill: parent
-                                anchors.margins: 18
-                                spacing: 14
+                                Layout.fillWidth: true
+                                spacing: 3
 
-                                RowLayout {
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    spacing: 12
-                                    Rectangle {
-                                        width: 40; height: 40; radius: 20
-                                        color: LivePalette.color.primaryContainer
-                                        SymbolIcon {
-                                            anchors.centerIn: parent
-                                            implicitWidth: 20; implicitHeight: 20
-                                            iconName: root.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                                            tint: LivePalette.color.primary
-                                        }
-                                    }
+                                    topLeftRadius: 22; topRightRadius: 22
+                                    bottomLeftRadius: 6; bottomRightRadius: 6
+                                    color: LivePalette.color.surfaceContainer
+                                    implicitHeight: audioCardCol.implicitHeight + 32
+
                                     ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 2
-                                        Text {
-                                            font.family: root.uiFont
-                                            text: "Master Volume"
-                                            color: LivePalette.color.onSurface
-                                            font.pixelSize: 14
-                                            font.weight: Font.DemiBold
+                                        id: audioCardCol
+                                        anchors { fill: parent; margins: 16 }
+                                        spacing: 12
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 14
+
+                                            Rectangle {
+                                                width: 40; height: 40; radius: 20
+                                                color: LivePalette.color.primaryContainer
+                                                SymbolIcon {
+                                                    anchors.centerIn: parent
+                                                    implicitWidth: 20; implicitHeight: 20
+                                                    iconName: root.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                                                    tint: LivePalette.color.primary
+                                                }
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    font.family: root.uiFont
+                                                    text: "Media volume"
+                                                    color: LivePalette.color.onSurface
+                                                    font.pixelSize: 15
+                                                    font.weight: Font.Medium
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    font.family: root.uiFont
+                                                    text: root.volumeMuted ? "Muted" : root.volumePercent + "%"
+                                                    color: LivePalette.color.onSurfaceVariant
+                                                    font.pixelSize: 13
+                                                }
+                                            }
+                                            Item { Layout.fillWidth: true }
+                                            SettingsActionButton {
+                                                text: root.volumeMuted ? "Unmute" : "Mute"
+                                                onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+                                            }
                                         }
-                                        Text {
-                                            font.family: root.uiFont
-                                            text: root.volumeMuted ? "Muted" : root.volumePercent + "% output level"
-                                            color: LivePalette.color.onSurfaceVariant
-                                            font.pixelSize: 12
+
+                                        BarSlider {
+                                            Layout.fillWidth: true
+                                            from: 0; to: 100
+                                            value: root.volumePercent
+                                            enabled: root.volumeAvailable
+                                            onMoved: Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", (value / 100).toFixed(2)])
                                         }
-                                    }
-                                    SettingsActionButton {
-                                        text: root.volumeMuted ? "Unmute" : "Mute"
-                                        onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-                                    }
-                                    SettingsActionButton {
-                                        primary: true
-                                        iconName: "audio-volume-high-symbolic"
-                                        text: "Mixer"
-                                        onClicked: Quickshell.execDetached(["pavucontrol"])
                                     }
                                 }
 
-                                BarSlider {
+                                SettingsCard {
                                     Layout.fillWidth: true
-                                    from: 0; to: 100
-                                    value: root.volumePercent
-                                    enabled: root.volumeAvailable
-                                    onMoved: Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", (value / 100).toFixed(2)])
+                                    position: "bottom"
+                                    fontFamily: root.uiFont
+                                    iconName: "multimedia-volume-control-symbolic"
+                                    title: "PipeWire audio mixer"
+                                    subtitle: "Configure output devices, input microphones, and per-app levels"
+                                    showChevron: true
+                                    onClicked: Quickshell.execDetached(["pavucontrol"])
                                 }
                             }
                         }
 
-                        // Display Brightness Card
-                        Rectangle {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            radius: 24
-                            color: LivePalette.color.surfaceContainer
-                            implicitHeight: dispCardCol.implicitHeight + 36
+                            spacing: 8
 
-                            ColumnLayout {
-                                id: dispCardCol
-                                anchors.fill: parent
-                                anchors.margins: 18
-                                spacing: 14
+                            Text {
+                                Layout.leftMargin: 6
+                                text: "Display"
+                                font.family: root.uiFont
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: LivePalette.color.primary
+                            }
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 12
-                                    Rectangle {
-                                        width: 40; height: 40; radius: 20
-                                        color: LivePalette.color.primaryContainer
-                                        SymbolIcon {
-                                            anchors.centerIn: parent
-                                            implicitWidth: 20; implicitHeight: 20
-                                            iconName: "display-brightness-symbolic"
-                                            tint: LivePalette.color.primary
-                                        }
-                                    }
-                                    ColumnLayout {
+                            Rectangle {
+                                Layout.fillWidth: true
+                                radius: 22
+                                color: LivePalette.color.surfaceContainer
+                                implicitHeight: dispCardCol.implicitHeight + 32
+
+                                ColumnLayout {
+                                    id: dispCardCol
+                                    anchors { fill: parent; margins: 16 }
+                                    spacing: 14
+
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 2
-                                        Text {
-                                            font.family: root.uiFont
-                                            text: "Display Brightness (" + (root.screen?.name ?? "Monitor") + ")"
-                                            color: LivePalette.color.onSurface
-                                            font.pixelSize: 14
-                                            font.weight: Font.DemiBold
+                                        spacing: 14
+
+                                        Rectangle {
+                                            width: 40; height: 40; radius: 20
+                                            color: LivePalette.color.primaryContainer
+                                            SymbolIcon {
+                                                anchors.centerIn: parent
+                                                implicitWidth: 20; implicitHeight: 20
+                                                iconName: "display-brightness-symbolic"
+                                                tint: LivePalette.color.primary
+                                            }
                                         }
-                                        Text {
-                                            font.family: root.uiFont
-                                            text: readBrightness.running && root.brightness < 0 ? "Checking DDC/CI & backlight…"
-                                                : root.brightness >= 0 ? root.brightness + "%" : "Unavailable on this display"
-                                            color: LivePalette.color.onSurfaceVariant
-                                            font.pixelSize: 12
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text {
+                                                font.family: root.uiFont
+                                                text: "Brightness level (" + (root.screen?.name ?? "Monitor") + ")"
+                                                color: LivePalette.color.onSurface
+                                                font.pixelSize: 15
+                                                font.weight: Font.Medium
+                                            }
+                                            Text {
+                                                font.family: root.uiFont
+                                                text: readBrightness.running && root.brightness < 0 ? "Checking DDC/CI & backlight…"
+                                                    : root.brightness >= 0 ? root.brightness + "%" : "Unavailable on this display"
+                                                color: LivePalette.color.onSurfaceVariant
+                                                font.pixelSize: 13
+                                            }
                                         }
                                     }
-                                }
 
-                                BarSlider {
-                                    visible: root.brightness >= 0
-                                    Layout.fillWidth: true
-                                    from: 1; to: 100
-                                    value: Math.max(1, root.brightness)
-                                    onMoved: root.requestBrightness(value)
-                                }
+                                    BarSlider {
+                                        visible: root.brightness >= 0
+                                        Layout.fillWidth: true
+                                        from: 1; to: 100
+                                        value: Math.max(1, root.brightness)
+                                        onMoved: root.requestBrightness(value)
+                                    }
 
-                                RowLayout {
-                                    visible: root.brightness >= 0
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Repeater {
-                                        model: [25, 50, 75, 100]
-                                        delegate: SettingsActionButton {
-                                            required property int modelData
-                                            Layout.fillWidth: true
-                                            primary: Math.abs(root.brightness - modelData) <= 2
-                                            text: modelData + "%"
-                                            onClicked: root.requestBrightness(modelData)
+                                    RowLayout {
+                                        visible: root.brightness >= 0
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Repeater {
+                                            model: [25, 50, 75, 100]
+                                            delegate: SettingsActionButton {
+                                                required property int modelData
+                                                Layout.fillWidth: true
+                                                primary: Math.abs(root.brightness - modelData) <= 2
+                                                text: modelData + "%"
+                                                onClicked: root.requestBrightness(modelData)
+                                            }
                                         }
                                     }
                                 }
@@ -1006,41 +1204,67 @@ Window {
                         }
                     }
 
-                    // ================= PAGE 3: MAINTENANCE =================
+                    // ================= PAGE 3: MAINTENANCE / SYSTEM =================
                     ColumnLayout {
                         visible: root.safePage === 3
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
 
-                        ToolCard {
-                            Layout.fillWidth: true
-                            iconName: "utilities-system-monitor-symbolic"
-                            title: "Task Manager (htop)"
-                            subtitle: "Monitor live CPU, memory, and running processes"
-                            onClicked: Quickshell.execDetached(["kitty", "-e", "htop"])
+                        Text {
+                            Layout.leftMargin: 6
+                            text: "System tools"
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            color: LivePalette.color.primary
                         }
-                        ToolCard {
+
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            iconName: "dialog-warning-symbolic"
-                            title: "Session Errors (journalctl)"
-                            subtitle: "Inspect recent user session warnings and errors"
-                            onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "Session errors",
-                                "journalctl", "--user", "-b", "-p", "warning", "-n", "80", "--no-pager"])
-                        }
-                        ToolCard {
-                            Layout.fillWidth: true
-                            iconName: "software-update-available-symbolic"
-                            title: "Check System Updates"
-                            subtitle: "List pending Arch Linux package updates"
-                            onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "Check system updates", "sh", "-c",
-                                "if command -v checkupdates >/dev/null; then checkupdates; else echo 'Install pacman-contrib to check for updates.'; fi"])
-                        }
-                        ToolCard {
-                            Layout.fillWidth: true
-                            iconName: "view-refresh-symbolic"
-                            title: "Reload Quickshell"
-                            subtitle: "Restart the shell instance if needed"
-                            onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "exec", "qs -c main"])
+                            spacing: 3
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "top"
+                                fontFamily: root.uiFont
+                                iconName: "utilities-system-monitor-symbolic"
+                                title: "Task Manager (htop)"
+                                subtitle: "Monitor live CPU, memory, and running processes"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["kitty", "-e", "htop"])
+                            }
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "middle"
+                                fontFamily: root.uiFont
+                                iconName: "dialog-warning-symbolic"
+                                title: "Session errors (journalctl)"
+                                subtitle: "Inspect recent user session warnings and errors"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "Session errors",
+                                    "journalctl", "--user", "-b", "-p", "warning", "-n", "80", "--no-pager"])
+                            }
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "middle"
+                                fontFamily: root.uiFont
+                                iconName: "software-update-available-symbolic"
+                                title: "Check system updates"
+                                subtitle: "List pending Arch Linux package updates"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "Check system updates", "sh", "-c",
+                                    "if command -v checkupdates >/dev/null; then checkupdates; else echo 'Install pacman-contrib to check for updates.'; fi"])
+                            }
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                position: "bottom"
+                                fontFamily: root.uiFont
+                                iconName: "view-refresh-symbolic"
+                                title: "Reload Quickshell"
+                                subtitle: "Restart the shell instance if needed"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "exec", "qs -c main"])
+                            }
                         }
                     }
 
@@ -1051,7 +1275,7 @@ Window {
                         fontFamily: root.uiFont
                     }
 
-                    Item { height: 20 }
+                    Item { height: 24 }
                 }
             }
         }

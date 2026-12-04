@@ -17,12 +17,10 @@ Menu {
     implicitWidth: 232
 
     enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-        NumberAnimation { property: "scale"; from: 0.90; to: 1.0; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
+        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 120; easing.type: Easing.OutCubic }
     }
     exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
-        NumberAnimation { property: "scale"; from: 1.0; to: 0.94; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 90; easing.type: Easing.OutCubic }
     }
 
     // M3 Borderless Elevated Menu Container

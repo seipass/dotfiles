@@ -16,7 +16,6 @@ PanelWindow {
     property bool contentShown: false
     property var pendingHandle: null
     property real contentSlideX: 0
-    property int menuSeq: 0
     readonly property real joinRadius: 20
     readonly property real outerRadius: 22
     readonly property real curve: 0.55228475
@@ -46,54 +45,42 @@ PanelWindow {
             menuHandle = handle;
             contentShown = true;
             contentSlideX = 0;
-            menuSeq++;
         }
         shown = true;
     }
     function closeMenu() {
         if (!shown) return;
         switchTimer.stop();
-        navTimer.stop();
         pendingHandle = null;
         shown = false;
         closing = true;
         closeTimer.restart();
     }
-    property var navTargetHandle: null
-    property int navTargetDir: 0
     function openSubmenu(entry) {
         const path = menuPath.slice();
         path.push(entry);
         menuPath = path;
-        navTargetHandle = entry;
-        navTargetDir = 1;
-        contentShown = false;
-        contentSlideX = -14;
-        navTimer.restart();
+        menuHandle = entry;
+        contentSlideX = 14;
+        Qt.callLater(() => { contentSlideX = 0; });
     }
     function goBack() {
         const path = menuPath.slice();
         if (path.length < 2) return;
         path.pop();
         menuPath = path;
-        navTargetHandle = path[path.length - 1];
-        navTargetDir = -1;
-        contentShown = false;
-        contentSlideX = 14;
-        navTimer.restart();
+        menuHandle = path[path.length - 1];
+        contentSlideX = -14;
+        Qt.callLater(() => { contentSlideX = 0; });
     }
     visible: shown || closing
     implicitWidth: 340
     implicitHeight: Math.min(menuLayout.implicitHeight + 32 + joinRadius * 2, screen ? screen.height : 1080)
-    Behavior on implicitHeight {
-        enabled: root.shown && !root.closing
-        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
-    }
     margins.left: Theme.shape.railReservation
     margins.top: Math.max(0, Math.min(targetY - implicitHeight / 2, (screen ? screen.height : 1080) - implicitHeight))
     Behavior on margins.top {
         enabled: root.shown
-        NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
     anchors { left: true; top: true }
     color: "transparent"
@@ -103,7 +90,7 @@ PanelWindow {
 
     Timer {
         id: closeTimer
-        interval: Theme.motion.fast
+        interval: 115
         onTriggered: {
             root.closing = false;
             root.menuHandle = null;
@@ -112,7 +99,7 @@ PanelWindow {
     }
     Timer {
         id: switchTimer
-        interval: Theme.motion.fast
+        interval: 75
         onTriggered: {
             if (!root.pendingHandle || !root.shown) return;
             root.menuPath = [root.pendingHandle];
@@ -120,44 +107,29 @@ PanelWindow {
             root.pendingHandle = null;
             root.contentSlideX = 0;
             root.contentShown = true;
-            root.menuSeq++;
-        }
-    }
-    Timer {
-        id: navTimer
-        interval: 90
-        onTriggered: {
-            if (!root.shown) return;
-            root.menuHandle = root.navTargetHandle;
-            root.contentSlideX = root.navTargetDir * 18;
-            root.navTargetHandle = null;
-            root.contentShown = true;
-            root.menuSeq++;
-            Qt.callLater(() => { root.contentSlideX = 0; });
         }
     }
     QsMenuOpener { id: opener; menu: root.menuHandle }
     Item {
         anchors.fill: parent
         opacity: root.shown ? 1 : 0
-        scale: root.shown ? 1.0 : 0.88
+        scale: root.shown ? 1.0 : 0.94
         transformOrigin: Item.Left
         transform: Translate {
-            x: root.shown ? 0 : -14
+            x: root.shown ? 0 : -8
             Behavior on x {
                 NumberAnimation {
-                    duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+                    duration: root.shown ? 160 : 100
+                    easing.type: Easing.OutCubic
                 }
             }
         }
-        Behavior on opacity { NumberAnimation { duration: root.shown ? Theme.motion.fast : Theme.motion.exit; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: root.shown ? 110 : 95; easing.type: Easing.OutCubic } }
         Behavior on scale {
             NumberAnimation {
-                duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
+                duration: root.shown ? 170 : 100
                 easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+                easing.overshoot: root.shown ? 0.65 : 0
             }
         }
         HoverHandler { id: hover }
@@ -202,10 +174,10 @@ PanelWindow {
             transformOrigin: Item.Left
             transform: Translate {
                 x: root.contentSlideX
-                Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             }
-            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+            Behavior on opacity { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

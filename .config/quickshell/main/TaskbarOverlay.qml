@@ -19,7 +19,6 @@ PanelWindow {
     property bool menuOpen: false
     property bool closing: false
     property bool allowMoveAnim: false
-    property int menuSeq: 0
 
     readonly property bool shown: tipVisible || menuOpen
     readonly property var entry: root.controller && root.activeId
@@ -67,7 +66,6 @@ PanelWindow {
         anchorY = centerY;
         tipVisible = false;
         menuOpen = true;
-        menuSeq++;
         Qt.callLater(() => {
             allowMoveAnim = true;
             card.forceActiveFocus();
@@ -99,24 +97,16 @@ PanelWindow {
         return Math.max(8, Math.min(sh - implicitHeight - 8, root.anchorY - (root.menuOpen ? 28 : implicitHeight / 2)));
     }
     Behavior on margins.top {
-        enabled: root.allowMoveAnim
-        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+        enabled: root.allowMoveAnim && !root.menuOpen
+        NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
     }
 
     implicitWidth: root.menuOpen ? 288 : Math.min(264, Math.max(140, cardLayout.implicitWidth + 24))
     implicitHeight: cardLayout.implicitHeight + (root.menuOpen ? 24 : 18)
-    Behavior on implicitWidth {
-        enabled: root.allowMoveAnim
-        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
-    }
-    Behavior on implicitHeight {
-        enabled: root.allowMoveAnim
-        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
-    }
 
     Timer {
         id: closeTimer
-        interval: Theme.motion.exit + 20
+        interval: 115
         onTriggered: {
             root.closing = false;
             if (!root.shown) root.activeId = "";
@@ -135,33 +125,31 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
-        clip: true
         radius: root.menuOpen ? 24 : 16
         color: LivePalette.color.surfaceContainer
         focus: root.menuOpen
         opacity: root.shown ? 1 : 0
-        scale: root.shown ? 1.0 : 0.88
+        scale: root.shown ? 1.0 : 0.94
         transformOrigin: Item.Left
         transform: Translate {
-            x: root.shown ? 0 : -14
+            x: root.shown ? 0 : -8
             Behavior on x {
                 NumberAnimation {
-                    duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+                    duration: root.shown ? 160 : 100
+                    easing.type: Easing.OutCubic
                 }
             }
         }
 
         Keys.onEscapePressed: root.closeMenu()
 
-        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-        Behavior on opacity { NumberAnimation { duration: root.shown ? Theme.motion.fast : Theme.motion.exit; easing.type: Easing.OutCubic } }
+        Behavior on radius { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: root.shown ? 110 : 95; easing.type: Easing.OutCubic } }
         Behavior on scale {
             NumberAnimation {
-                duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
+                duration: root.shown ? 170 : 100
                 easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+                easing.overshoot: root.shown ? 0.65 : 0
             }
         }
 
@@ -313,39 +301,17 @@ PanelWindow {
                         delegate: Rectangle {
                             id: winRow
                             required property var modelData
-                            required property int index
-                            property bool revealed: false
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
                             radius: winMouse.pressed ? 9 : 12
                             color: modelData.activated
                                 ? Qt.alpha(LivePalette.color.primaryContainer, winMouse.containsMouse ? 0.95 : 0.72)
                                 : "transparent"
-                            opacity: revealed ? 1 : 0
                             scale: winMouse.pressed ? 0.97 : 1.0
-                            transform: Translate {
-                                y: winRow.revealed ? 0 : 8
-                                Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                            }
 
-                            Timer {
-                                id: winRevealTimer
-                                interval: Math.min(winRow.index, 5) * 24
-                                onTriggered: winRow.revealed = true
-                            }
-                            Connections {
-                                target: root
-                                function onMenuSeqChanged() {
-                                    winRow.revealed = false;
-                                    if (root.menuOpen) winRevealTimer.restart();
-                                }
-                            }
-                            Component.onCompleted: if (root.menuOpen) winRevealTimer.restart()
-
-                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                            Behavior on radius { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: 90 } }
 
                             Rectangle {
                                 anchors.fill: parent
@@ -475,10 +441,8 @@ PanelWindow {
                     delegate: Rectangle {
                         id: actionBtn
                         required property var modelData
-                        required property int index
                         readonly property bool enabledState: !!modelData.enabled
                         readonly property bool destructive: !!modelData.destructive
-                        property bool revealed: false
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: 42
@@ -486,31 +450,12 @@ PanelWindow {
                         color: destructive
                             ? Qt.alpha(LivePalette.color.errorContainer, actionMouse.containsMouse ? 0.85 : 0.42)
                             : LivePalette.color.surfaceContainerHigh
-                        opacity: revealed ? (enabledState ? 1.0 : 0.55) : 0
-                        scale: enabledState && actionMouse.pressed ? 0.965 : 1.0
-                        transform: Translate {
-                            y: actionBtn.revealed ? 0 : 10
-                            Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                        }
+                        opacity: enabledState ? 1.0 : 0.55
+                        scale: enabledState && actionMouse.pressed ? 0.97 : 1.0
 
-                        Timer {
-                            id: actRevealTimer
-                            interval: Math.min(root.entryWindows.length, 5) * 18 + Math.min(actionBtn.index, 4) * 28
-                            onTriggered: actionBtn.revealed = true
-                        }
-                        Connections {
-                            target: root
-                            function onMenuSeqChanged() {
-                                actionBtn.revealed = false;
-                                if (root.menuOpen) actRevealTimer.restart();
-                            }
-                        }
-                        Component.onCompleted: if (root.menuOpen) actRevealTimer.restart()
-
-                        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                        Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+                        Behavior on radius { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 90 } }
 
                         Rectangle {
                             anchors.fill: parent

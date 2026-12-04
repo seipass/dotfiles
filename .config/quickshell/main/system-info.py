@@ -242,7 +242,7 @@ summary = {
 # Categorized Detail Tables
 sections = [
     {
-        "title": "Environment & Rice Stack",
+        "title": "System",
         "icon": "computer-symbolic",
         "rows": [
             ["Operating System", f"{os_pretty} ({arch})"],
@@ -256,7 +256,7 @@ sections = [
         ],
     },
     {
-        "title": "Hardware Specifications",
+        "title": "Hardware",
         "icon": "preferences-system-devices-symbolic",
         "rows": [
             ["Processor", f"{cpu_name} ({cpu_cores} Threads)"],

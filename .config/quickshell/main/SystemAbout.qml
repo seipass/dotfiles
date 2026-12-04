@@ -8,35 +8,11 @@ import "Theme.js" as Theme
 ColumnLayout {
     id: root
     required property string fontFamily
-    property var info: ({ summary: {}, fetchRows: [], monitors: [], sections: [] })
+    property var info: ({ summary: {}, monitors: [], sections: [] })
     property bool failed: false
     property string copiedBadge: ""
 
-    readonly property string monoFont: Theme.font.mono
-    readonly property string displayFont: Theme.font.display
-    readonly property bool isNarrow: width < 560
-
-    readonly property string archAscii:
-        "       /\\        \n" +
-        "      /  \\       \n" +
-        "     /\\   \\      \n" +
-        "    /      \\     \n" +
-        "   /   ,,   \\    \n" +
-        "  /   |  |  -\\   \n" +
-        " /_-''    ''-_\\  "
-
-    readonly property var paletteSwatches: [
-        { key: "primary", label: "primary", hex: String(LivePalette.color.primary) },
-        { key: "primaryContainer", label: "pri-cont", hex: String(LivePalette.color.primaryContainer) },
-        { key: "onPrimary", label: "on-pri", hex: String(LivePalette.color.onPrimary) },
-        { key: "surface", label: "surface", hex: String(LivePalette.color.surface) },
-        { key: "surfaceContainer", label: "surf-mid", hex: String(LivePalette.color.surfaceContainer) },
-        { key: "surfaceContainerHigh", label: "surf-hi", hex: String(LivePalette.color.surfaceContainerHigh) },
-        { key: "onSurface", label: "fg", hex: String(LivePalette.color.onSurface) },
-        { key: "onSurfaceVariant", label: "fg-dim", hex: String(LivePalette.color.onSurfaceVariant) },
-        { key: "outlineVariant", label: "outline", hex: String(LivePalette.color.outlineVariant) },
-        { key: "error", label: "error", hex: String(LivePalette.color.error) }
-    ]
+    readonly property bool isNarrow: width < 540
 
     spacing: 16
 
@@ -49,7 +25,7 @@ ColumnLayout {
 
     Timer {
         id: copiedTimer
-        interval: 1800
+        interval: 1600
         onTriggered: root.copiedBadge = ""
     }
 
@@ -62,8 +38,7 @@ ColumnLayout {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const parsed = JSON.parse(text);
-                    root.info = parsed;
+                    root.info = JSON.parse(text);
                     root.failed = false;
                 } catch (_) {
                     root.failed = true;
@@ -73,734 +48,300 @@ ColumnLayout {
         onExited: code => { if (code !== 0) root.failed = true; }
     }
 
-    // ================= 1. Unix Porn Fastfetch Hero Card =================
+    // Device Header Card
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: fetchCardCol.implicitHeight + 36
-        radius: 26
+        implicitHeight: headerRow.implicitHeight + 32
+        radius: 24
         color: LivePalette.color.surfaceContainer
-        clip: true
 
-        // Subtle ambient corner glow
-        Rectangle {
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: Math.min(parent.width * 0.65, 360)
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.alpha(LivePalette.color.primary, 0.14) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        ColumnLayout {
-            id: fetchCardCol
+        RowLayout {
+            id: headerRow
             anchors.fill: parent
-            anchors.margins: 18
-            spacing: 16
+            anchors.margins: 16
+            spacing: 14
 
-            // Terminal Chrome Header Bar
-            RowLayout {
+            Rectangle {
+                Layout.preferredWidth: 52
+                Layout.preferredHeight: 52
+                radius: 16
+                color: LivePalette.color.primaryContainer
+
+                SymbolIcon {
+                    anchors.centerIn: parent
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    iconName: "computer-symbolic"
+                    tint: LivePalette.color.primary
+                }
+            }
+
+            ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 3
 
-                // Minimal tonal terminal dots
-                Row {
-                    spacing: 6
-                    Repeater {
-                        model: [
-                            LivePalette.color.error,
-                            LivePalette.color.primary,
-                            LivePalette.color.onSurfaceVariant
-                        ]
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: Qt.alpha(modelData, 0.85)
-                        }
-                    }
+                Text {
+                    Layout.fillWidth: true
+                    text: (root.info.summary && root.info.summary.hostname) || "Desktop"
+                    color: LivePalette.color.onSurface
+                    font.family: root.fontFamily
+                    font.pixelSize: 20
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
                 }
 
                 Text {
-                    Layout.leftMargin: 6
-                    text: ((root.info.summary && root.info.summary.userAtHost) || "user@arch") + "  —  fastfetch"
-                    color: LivePalette.color.onSurfaceVariant
-                    font.family: root.monoFont
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
                     Layout.fillWidth: true
+                    text: {
+                        const s = root.info.summary || {};
+                        const parts = [s.osPretty, s.arch, s.hyprland].filter(Boolean);
+                        return parts.length ? parts.join(" · ") : "Linux";
+                    }
+                    color: LivePalette.color.onSurfaceVariant
+                    font.family: root.fontFamily
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
                 }
+            }
 
-                // Copied feedback pill
-                Rectangle {
-                    visible: opacity > 0.01
-                    opacity: root.copiedBadge !== "" ? 1.0 : 0.0
-                    scale: root.copiedBadge !== "" ? 1.0 : 0.72
-                    radius: 999
-                    color: LivePalette.color.primaryContainer
-                    implicitWidth: copiedLbl.implicitWidth + 18
-                    implicitHeight: 26
-                    Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+            Rectangle {
+                visible: opacity > 0.01
+                opacity: root.copiedBadge !== "" ? 1.0 : 0.0
+                scale: root.copiedBadge !== "" ? 1.0 : 0.85
+                radius: 999
+                color: LivePalette.color.primaryContainer
+                implicitWidth: copiedLbl.implicitWidth + 18
+                implicitHeight: 30
+                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+
+                Text {
+                    id: copiedLbl
+                    anchors.centerIn: parent
+                    text: root.copiedBadge
+                    color: LivePalette.color.primary
+                    font.family: root.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
+            }
+
+            Button {
+                id: copyBtn
+                implicitHeight: 34
+                implicitWidth: copyRow.implicitWidth + 22
+                hoverEnabled: true
+                background: Rectangle {
+                    radius: copyBtn.down ? 10 : 17
+                    color: copyBtn.down
+                        ? LivePalette.color.primaryContainer
+                        : (copyBtn.hovered ? Qt.alpha(LivePalette.color.onSurface, 0.08) : LivePalette.color.surfaceContainerHigh)
+                    scale: copyBtn.down ? 0.94 : 1.0
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-
+                }
+                contentItem: Row {
+                    id: copyRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    SymbolIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitWidth: 14
+                        implicitHeight: 14
+                        iconName: "edit-copy-symbolic"
+                        tint: LivePalette.color.primary
+                    }
                     Text {
-                        id: copiedLbl
-                        anchors.centerIn: parent
-                        text: root.copiedBadge
-                        color: LivePalette.color.primary
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Copy"
+                        color: LivePalette.color.onSurface
+                        font.family: root.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
                     }
                 }
+                onClicked: {
+                    const txt = root.info.summary && root.info.summary.fetchText;
+                    if (txt) root.copyToClipboard(txt, "Copied");
+                }
+            }
 
-                // Copy Fetch Pill Button
-                Button {
-                    id: copyFetchBtn
-                    implicitHeight: 30
-                    implicitWidth: copyFetchRow.implicitWidth + 20
-                    hoverEnabled: true
-                    background: Rectangle {
-                        radius: copyFetchBtn.down ? 10 : 999
-                        color: copyFetchBtn.down ? Qt.alpha(LivePalette.color.primary, 0.28) :
-                               copyFetchBtn.hovered ? Qt.alpha(LivePalette.color.primary, 0.2) :
-                               LivePalette.color.surfaceContainerHigh
-                        scale: copyFetchBtn.down ? 0.93 : (copyFetchBtn.hovered ? 1.03 : 1.0)
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Button {
+                id: refreshBtn
+                implicitWidth: 34
+                implicitHeight: 34
+                hoverEnabled: true
+                background: Rectangle {
+                    radius: refreshBtn.down ? 10 : 17
+                    color: refreshBtn.down
+                        ? LivePalette.color.primaryContainer
+                        : (refreshBtn.hovered ? LivePalette.color.surfaceContainerHigh : "transparent")
+                    scale: refreshBtn.down ? 0.90 : 1.0
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                }
+                contentItem: SymbolIcon {
+                    anchors.centerIn: parent
+                    implicitWidth: 16
+                    implicitHeight: 16
+                    iconName: "view-refresh-symbolic"
+                    tint: refreshBtn.hovered ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                }
+                onClicked: collector.running = true
+            }
+        }
+    }
+
+    // Quick Hardware Summary Tiles
+    GridLayout {
+        Layout.fillWidth: true
+        columns: root.isNarrow ? 1 : 3
+        columnSpacing: 10
+        rowSpacing: 10
+
+        Repeater {
+            model: {
+                const s = root.info.summary || {};
+                return [
+                    {
+                        icon: "utilities-system-monitor-symbolic",
+                        label: "Processor",
+                        value: s.cpuShort || "—",
+                        detail: s.cpuTemp ? (s.cpuCores || "") + " · " + s.cpuTemp : (s.cpuCores || "")
+                    },
+                    {
+                        icon: "drive-harddisk-symbolic",
+                        label: "Memory",
+                        value: s.memory || "—",
+                        detail: s.memPct !== undefined ? s.memPct + "% used" : ""
+                    },
+                    {
+                        icon: "folder-symbolic",
+                        label: "Storage",
+                        value: s.storage || "—",
+                        detail: s.nvmeTemp ? (s.diskPct || 0) + "% used · " + s.nvmeTemp : ((s.diskPct || 0) + "% used")
                     }
-                    contentItem: Row {
-                        id: copyFetchRow
-                        anchors.centerIn: parent
+                ];
+            }
+
+            delegate: Rectangle {
+                id: tile
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: tileCol.implicitHeight + 24
+                radius: 18
+                color: LivePalette.color.surfaceContainer
+
+                ColumnLayout {
+                    id: tileCol
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 4
+
+                    RowLayout {
                         spacing: 6
                         SymbolIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            implicitWidth: 13
-                            implicitHeight: 13
-                            iconName: "edit-copy-symbolic"
+                            implicitWidth: 14
+                            implicitHeight: 14
+                            iconName: tile.modelData.icon
                             tint: LivePalette.color.primary
                         }
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Copy fetch"
-                            color: LivePalette.color.onSurface
-                            font.family: root.monoFont
-                            font.pixelSize: 11
+                            text: tile.modelData.label
+                            color: LivePalette.color.onSurfaceVariant
+                            font.family: root.fontFamily
+                            font.pixelSize: 12
                             font.weight: Font.Medium
                         }
                     }
-                    onClicked: {
-                        const txt = root.info.summary && root.info.summary.fetchText;
-                        if (txt) root.copyToClipboard(txt, "Fetch copied");
-                    }
-                }
 
-                // Refresh Button
-                Button {
-                    id: heroRefreshBtn
-                    implicitWidth: 30
-                    implicitHeight: 30
-                    hoverEnabled: true
-                    background: Rectangle {
-                        radius: heroRefreshBtn.down ? 9 : 999
-                        color: heroRefreshBtn.down ? Qt.alpha(LivePalette.color.onSurface, 0.14) :
-                               heroRefreshBtn.hovered ? LivePalette.color.surfaceContainerHigh : "transparent"
-                        scale: heroRefreshBtn.down ? 0.88 : (heroRefreshBtn.hovered ? 1.06 : 1.0)
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    }
-                    contentItem: SymbolIcon {
-                        anchors.centerIn: parent
-                        implicitWidth: 15
-                        implicitHeight: 15
-                        iconName: "view-refresh-symbolic"
-                        tint: heroRefreshBtn.hovered ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                    }
-                    onClicked: collector.running = true
-                }
-            }
-
-            // Hairline separator
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: Qt.alpha(LivePalette.color.onSurface, 0.06)
-            }
-
-            // Main Fetch Body: ASCII Art + Spec Table
-            GridLayout {
-                Layout.fillWidth: true
-                columns: root.isNarrow ? 1 : 2
-                columnSpacing: 22
-                rowSpacing: 14
-
-                // Left: Arch ASCII Art Container
-                Rectangle {
-                    Layout.alignment: root.isNarrow ? Qt.AlignHCenter : Qt.AlignVCenter
-                    Layout.preferredWidth: root.isNarrow ? Math.min(parent.width, 260) : 196
-                    Layout.preferredHeight: 172
-                    radius: 20
-                    color: Qt.alpha(LivePalette.color.surface, 0.55)
-
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: 8
-
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: root.archAscii
-                            color: LivePalette.color.primary
-                            font.family: root.monoFont
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            lineHeight: 1.05
-                            textFormat: Text.PlainText
-                        }
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            radius: 999
-                            color: LivePalette.color.primaryContainer
-                            implicitWidth: distroTag.implicitWidth + 16
-                            implicitHeight: 22
-
-                            Text {
-                                id: distroTag
-                                anchors.centerIn: parent
-                                text: ((root.info.summary && root.info.summary.osId) || "arch").toUpperCase() + " · " + ((root.info.summary && root.info.summary.arch) || "x86_64")
-                                color: LivePalette.color.primary
-                                font.family: root.monoFont
-                                font.pixelSize: 10
-                                font.weight: Font.Bold
-                            }
-                        }
-                    }
-                }
-
-                // Right: Ndot Header + Fastfetch Monospace Key-Value List
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    // user@host in Ndot 55
-                    RowLayout {
+                    Text {
                         Layout.fillWidth: true
-                        spacing: 0
-
-                        Text {
-                            text: (root.info.summary && root.info.summary.user) || "user"
-                            color: LivePalette.color.primary
-                            font.family: root.displayFont
-                            font.pixelSize: 22
-                        }
-                        Text {
-                            text: "@"
-                            color: LivePalette.color.onSurfaceVariant
-                            font.family: root.displayFont
-                            font.pixelSize: 22
-                        }
-                        Text {
-                            text: (root.info.summary && root.info.summary.hostname) || "desktop"
-                            color: LivePalette.color.onSurface
-                            font.family: root.displayFont
-                            font.pixelSize: 22
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
+                        text: tile.modelData.value
+                        color: LivePalette.color.onSurface
+                        font.family: root.fontFamily
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
                     }
 
-                    // Dashed accent rule
-                    Rectangle {
+                    Text {
                         Layout.fillWidth: true
-                        height: 2
-                        radius: 1
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: LivePalette.color.primary }
-                            GradientStop { position: 0.55; color: Qt.alpha(LivePalette.color.primary, 0.25) }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
-                    }
-
-                    // Fastfetch rows
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Repeater {
-                            model: root.info.fetchRows || []
-                            delegate: RowLayout {
-                                id: fetchRowItem
-                                required property var modelData
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                Text {
-                                    Layout.preferredWidth: 56
-                                    text: fetchRowItem.modelData[0]
-                                    color: LivePalette.color.primary
-                                    font.family: root.monoFont
-                                    font.pixelSize: 12
-                                    font.weight: Font.Bold
-                                }
-
-                                Text {
-                                    text: "▸"
-                                    color: Qt.alpha(LivePalette.color.onSurfaceVariant, 0.45)
-                                    font.family: root.monoFont
-                                    font.pixelSize: 11
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: fetchRowItem.modelData[1] || "—"
-                                    color: LivePalette.color.onSurface
-                                    font.family: root.monoFont
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
-                                    textFormat: Text.PlainText
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Live Material You Palette Swatch Strip (click to copy hex)
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: swatchCol.implicitHeight + 18
-                radius: 18
-                color: Qt.alpha(LivePalette.color.surface, 0.55)
-
-                ColumnLayout {
-                    id: swatchCol
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 8
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Text {
-                            text: "LIVE PALETTE"
-                            color: LivePalette.color.onSurfaceVariant
-                            font.family: root.monoFont
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1.2
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            id: hoveredSwatchHint
-                            text: "click a swatch to copy hex"
-                            color: Qt.alpha(LivePalette.color.onSurfaceVariant, 0.75)
-                            font.family: root.monoFont
-                            font.pixelSize: 10
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        Repeater {
-                            model: root.paletteSwatches
-                            delegate: Rectangle {
-                                id: swatchBlock
-                                required property var modelData
-                                Layout.fillWidth: true
-                                height: swatchHover.containsMouse ? 28 : 24
-                                radius: 8
-                                color: modelData.hex
-                                border.width: 1
-                                border.color: swatchHover.containsMouse
-                                    ? LivePalette.color.onSurface
-                                    : Qt.alpha(LivePalette.color.onSurface, 0.12)
-
-                                scale: swatchHover.pressed ? 0.90 : 1.0
-                                Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-
-                                MouseArea {
-                                    id: swatchHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: hoveredSwatchHint.text = swatchBlock.modelData.label + "  " + swatchBlock.modelData.hex.toUpperCase()
-                                    onExited: hoveredSwatchHint.text = "click a swatch to copy hex"
-                                    onClicked: root.copyToClipboard(swatchBlock.modelData.hex, "Copied " + swatchBlock.modelData.hex.toUpperCase())
-                                }
-                            }
-                        }
+                        visible: text !== ""
+                        text: tile.modelData.detail
+                        color: LivePalette.color.onSurfaceVariant
+                        font.family: root.fontFamily
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
                     }
                 }
             }
         }
     }
 
-    // ================= 2. Live Telemetry Bento Meters =================
-    Flow {
-        Layout.fillWidth: true
-        spacing: 12
-
-        readonly property int colCount: width > 560 ? 3 : width > 360 ? 2 : 1
-        readonly property real tileWidth: Math.floor((width - (colCount - 1) * spacing) / colCount)
-
-        // CPU Meter Card
-        Rectangle {
-            width: parent.tileWidth
-            height: 112
-            radius: 22
-            color: LivePalette.color.surfaceContainer
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 8
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: LivePalette.color.primaryContainer
-                        SymbolIcon {
-                            anchors.centerIn: parent
-                            implicitWidth: 15
-                            implicitHeight: 15
-                            iconName: "utilities-system-monitor-symbolic"
-                            tint: LivePalette.color.primary
-                        }
-                    }
-
-                    Text {
-                        text: "CPU"
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        Layout.fillWidth: true
-                    }
-
-                    Rectangle {
-                        visible: Boolean(root.info.summary && root.info.summary.cpuTemp)
-                        radius: 999
-                        color: LivePalette.color.surfaceContainerHigh
-                        implicitWidth: cpuTempTxt.implicitWidth + 12
-                        implicitHeight: 20
-                        Text {
-                            id: cpuTempTxt
-                            anchors.centerIn: parent
-                            text: (root.info.summary && root.info.summary.cpuTemp) || ""
-                            color: LivePalette.color.primary
-                            font.family: root.monoFont
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
-                        }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text {
-                        text: ((root.info.summary && root.info.summary.cpuLoadPct) || 0) + "%"
-                        color: LivePalette.color.onSurface
-                        font.family: root.displayFont
-                        font.pixelSize: 22
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: "load " + ((root.info.summary && root.info.summary.cpuLoad) || "—")
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                    }
-                }
-
-                // M3 Expressive Progress Bar
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 8
-                    radius: 4
-                    color: LivePalette.color.surfaceContainerHigh
-                    clip: true
-
-                    Rectangle {
-                        height: parent.height
-                        radius: 4
-                        width: Math.max(8, parent.width * Math.min(1, ((root.info.summary && root.info.summary.cpuLoadPct) || 0) / 100))
-                        color: LivePalette.color.primary
-                        Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                    }
-                }
-            }
-        }
-
-        // Memory Meter Card
-        Rectangle {
-            width: parent.tileWidth
-            height: 112
-            radius: 22
-            color: LivePalette.color.surfaceContainer
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 8
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: LivePalette.color.primaryContainer
-                        SymbolIcon {
-                            anchors.centerIn: parent
-                            implicitWidth: 15
-                            implicitHeight: 15
-                            iconName: "drive-harddisk-symbolic"
-                            tint: LivePalette.color.primary
-                        }
-                    }
-
-                    Text {
-                        text: "RAM"
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        Layout.fillWidth: true
-                    }
-
-                    Text {
-                        text: (root.info.summary && root.info.summary.memory) || "—"
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 10
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text {
-                        text: ((root.info.summary && root.info.summary.memPct) || 0) + "%"
-                        color: LivePalette.color.onSurface
-                        font.family: root.displayFont
-                        font.pixelSize: 22
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: "used"
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 8
-                    radius: 4
-                    color: LivePalette.color.surfaceContainerHigh
-                    clip: true
-
-                    Rectangle {
-                        height: parent.height
-                        radius: 4
-                        width: Math.max(8, parent.width * Math.min(1, ((root.info.summary && root.info.summary.memPct) || 0) / 100))
-                        color: LivePalette.color.primary
-                        Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                    }
-                }
-            }
-        }
-
-        // Storage Meter Card
-        Rectangle {
-            width: parent.tileWidth
-            height: 112
-            radius: 22
-            color: LivePalette.color.surfaceContainer
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 8
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: LivePalette.color.primaryContainer
-                        SymbolIcon {
-                            anchors.centerIn: parent
-                            implicitWidth: 15
-                            implicitHeight: 15
-                            iconName: "folder-symbolic"
-                            tint: LivePalette.color.primary
-                        }
-                    }
-
-                    Text {
-                        text: "ROOT /"
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        Layout.fillWidth: true
-                    }
-
-                    Rectangle {
-                        visible: Boolean(root.info.summary && root.info.summary.nvmeTemp)
-                        radius: 999
-                        color: LivePalette.color.surfaceContainerHigh
-                        implicitWidth: nvmeTempTxt.implicitWidth + 12
-                        implicitHeight: 20
-                        Text {
-                            id: nvmeTempTxt
-                            anchors.centerIn: parent
-                            text: (root.info.summary && root.info.summary.nvmeTemp) || ""
-                            color: LivePalette.color.primary
-                            font.family: root.monoFont
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
-                        }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text {
-                        text: ((root.info.summary && root.info.summary.diskPct) || 0) + "%"
-                        color: LivePalette.color.onSurface
-                        font.family: root.displayFont
-                        font.pixelSize: 22
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: (root.info.summary && root.info.summary.storage) || "—"
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.monoFont
-                        font.pixelSize: 11
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 8
-                    radius: 4
-                    color: LivePalette.color.surfaceContainerHigh
-                    clip: true
-
-                    Rectangle {
-                        height: parent.height
-                        radius: 4
-                        width: Math.max(8, parent.width * Math.min(1, ((root.info.summary && root.info.summary.diskPct) || 0) / 100))
-                        color: LivePalette.color.primary
-                        Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                    }
-                }
-            }
-        }
-    }
-
-    // ================= 3. Connected Displays Topology Strip =================
+    // Displays
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         visible: (root.info.monitors || []).length > 0
 
-        RowLayout {
-            spacing: 8
+        Text {
             Layout.leftMargin: 4
-            SymbolIcon {
-                implicitWidth: 15
-                implicitHeight: 15
-                iconName: "video-display-symbolic"
-                tint: LivePalette.color.primary
-            }
-            Text {
-                text: "DISPLAYS"
-                color: LivePalette.color.onSurfaceVariant
-                font.family: root.monoFont
-                font.pixelSize: 11
-                font.weight: Font.Bold
-                font.letterSpacing: 1.2
-            }
+            text: "Displays"
+            color: LivePalette.color.onSurfaceVariant
+            font.family: root.fontFamily
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
         }
 
-        Flow {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 10
-            readonly property int monCount: Math.max(1, (root.info.monitors || []).length)
-            readonly property int cols: width > 520 ? Math.min(3, monCount) : width > 320 ? Math.min(2, monCount) : 1
-            readonly property real cardW: Math.floor((width - (cols - 1) * spacing) / cols)
+            columns: root.isNarrow ? 1 : Math.min(3, Math.max(1, (root.info.monitors || []).length))
+            columnSpacing: 10
+            rowSpacing: 10
 
             Repeater {
                 model: root.info.monitors || []
                 delegate: Rectangle {
                     id: monCard
                     required property var modelData
-                    width: parent.cardW
-                    height: 76
-                    radius: 20
-                    color: modelData.focused
-                        ? LivePalette.color.primaryContainer
-                        : LivePalette.color.surfaceContainer
+                    Layout.fillWidth: true
+                    implicitHeight: monCol.implicitHeight + 24
+                    radius: 18
+                    color: modelData.focused ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
 
                     ColumnLayout {
+                        id: monCol
                         anchors.fill: parent
                         anchors.margins: 12
-                        spacing: 4
+                        spacing: 3
 
                         RowLayout {
                             Layout.fillWidth: true
                             Text {
+                                Layout.fillWidth: true
                                 text: monCard.modelData.name
                                 color: monCard.modelData.focused ? LivePalette.color.primary : LivePalette.color.onSurface
-                                font.family: root.displayFont
-                                font.pixelSize: 16
-                                Layout.fillWidth: true
+                                font.family: root.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
                             }
-                            Rectangle {
-                                radius: 999
-                                color: monCard.modelData.focused
-                                    ? Qt.alpha(LivePalette.color.primary, 0.22)
-                                    : LivePalette.color.surfaceContainerHigh
-                                implicitWidth: hzTxt.implicitWidth + 12
-                                implicitHeight: 20
-                                Text {
-                                    id: hzTxt
-                                    anchors.centerIn: parent
-                                    text: monCard.modelData.refresh
-                                    color: LivePalette.color.primary
-                                    font.family: root.monoFont
-                                    font.pixelSize: 10
-                                    font.weight: Font.Bold
-                                }
+                            Text {
+                                text: monCard.modelData.refresh
+                                color: monCard.modelData.focused ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                font.family: root.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
                             }
                         }
 
                         Text {
-                            text: monCard.modelData.res + "  ·  " + monCard.modelData.scale
+                            text: monCard.modelData.res + " · " + monCard.modelData.scale
                             color: LivePalette.color.onSurfaceVariant
-                            font.family: root.monoFont
-                            font.pixelSize: 11
+                            font.family: root.fontFamily
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -808,111 +349,88 @@ ColumnLayout {
         }
     }
 
-    // ================= 4. Detailed Spec Cards (Click row to copy) =================
+    // System Specifications
     Repeater {
         model: root.info.sections || []
         delegate: ColumnLayout {
             id: sectionItem
             required property var modelData
-            required property int index
             Layout.fillWidth: true
             spacing: 8
 
-            RowLayout {
-                spacing: 8
+            Text {
                 Layout.leftMargin: 4
-                SymbolIcon {
-                    implicitWidth: 15
-                    implicitHeight: 15
-                    iconName: sectionItem.modelData.icon || "preferences-system-symbolic"
-                    tint: LivePalette.color.primary
-                }
-                Text {
-                    text: (sectionItem.modelData.title || "").toUpperCase()
-                    color: LivePalette.color.onSurfaceVariant
-                    font.family: root.monoFont
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.2
-                }
+                text: sectionItem.modelData.title || ""
+                color: LivePalette.color.onSurfaceVariant
+                font.family: root.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
             }
 
             Rectangle {
                 Layout.fillWidth: true
-                radius: 22
+                radius: 20
                 color: LivePalette.color.surfaceContainer
-                implicitHeight: rowsCol.implicitHeight + 16
+                implicitHeight: rowsCol.implicitHeight + 12
 
                 ColumnLayout {
                     id: rowsCol
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 0
+                    anchors.margins: 6
+                    spacing: 2
 
                     Repeater {
                         model: sectionItem.modelData.rows
-                        delegate: ColumnLayout {
-                            id: rowDelegate
+                        delegate: Rectangle {
+                            id: rowBtn
                             required property var modelData
-                            required property int index
                             Layout.fillWidth: true
-                            spacing: 0
+                            implicitHeight: Math.max(38, rowContent.implicitHeight + 14)
+                            radius: rowHover.pressed ? 11 : 14
+                            color: rowHover.pressed
+                                ? Qt.alpha(LivePalette.color.onSurface, 0.10)
+                                : (rowHover.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent")
+                            scale: rowHover.pressed ? 0.985 : 1.0
 
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: Math.max(40, rowContent.implicitHeight + 14)
-                                radius: rowHover.pressed ? 16 : 12
-                                color: rowHover.containsMouse ? Qt.alpha(LivePalette.color.onSurface, 0.05) : "transparent"
-                                scale: rowHover.pressed ? 0.985 : 1.0
-                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
 
-                                MouseArea {
-                                    id: rowHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.copyToClipboard(rowDelegate.modelData[1], rowDelegate.modelData[0] + " copied")
-                                }
-
-                                RowLayout {
-                                    id: rowContent
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 14
-                                    spacing: 16
-
-                                    Text {
-                                        Layout.preferredWidth: Math.min(156, Math.max(100, rowContent.width * 0.30))
-                                        Layout.alignment: Qt.AlignVCenter
-                                        text: rowDelegate.modelData[0]
-                                        color: LivePalette.color.onSurfaceVariant
-                                        font.family: root.monoFont
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        Layout.alignment: Qt.AlignVCenter
-                                        text: rowDelegate.modelData[1] || "Unavailable"
-                                        color: LivePalette.color.onSurface
-                                        font.family: root.monoFont
-                                        font.pixelSize: 12
-                                        wrapMode: Text.Wrap
-                                        textFormat: Text.PlainText
-                                    }
-                                }
+                            MouseArea {
+                                id: rowHover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.copyToClipboard(rowBtn.modelData[1], rowBtn.modelData[0] + " copied")
                             }
 
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 14
-                                Layout.rightMargin: 14
-                                height: 1
-                                visible: rowDelegate.index < (sectionItem.modelData.rows.length - 1)
-                                color: Qt.alpha(LivePalette.color.onSurface, 0.05)
+                            RowLayout {
+                                id: rowContent
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 16
+
+                                Text {
+                                    Layout.preferredWidth: Math.min(150, Math.max(96, rowContent.width * 0.28))
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: rowBtn.modelData[0]
+                                    color: LivePalette.color.onSurfaceVariant
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: rowBtn.modelData[1] || "Unavailable"
+                                    color: LivePalette.color.onSurface
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 13
+                                    wrapMode: Text.Wrap
+                                    textFormat: Text.PlainText
+                                }
                             }
                         }
                     }

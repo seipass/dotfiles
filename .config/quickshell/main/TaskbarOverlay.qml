@@ -33,6 +33,9 @@ PanelWindow {
     readonly property bool isPinned: !!(root.controller && entry && root.controller.isPinned(entry.id))
     readonly property bool canPin: !!(entry && entry.desktop)
     readonly property bool canLaunchNew: !!(entry && entry.desktop)
+    readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
+
+    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
 
     function showTooltip(id, centerY) {
         if (menuOpen || !id) return;
@@ -91,19 +94,19 @@ PanelWindow {
     margins.left: Theme.shape.railReservation + 8
     margins.top: {
         const sh = root.screen ? root.screen.height : 1080;
-        return Math.max(8, Math.min(sh - implicitHeight - 8, root.anchorY - (root.menuOpen ? 24 : implicitHeight / 2)));
+        return Math.max(8, Math.min(sh - implicitHeight - 8, root.anchorY - (root.menuOpen ? 28 : implicitHeight / 2)));
     }
     Behavior on margins.top {
         enabled: root.allowMoveAnim
         NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
     }
 
-    implicitWidth: root.menuOpen ? 268 : Math.min(256, Math.max(132, cardLayout.implicitWidth + 24))
-    implicitHeight: cardLayout.implicitHeight + (root.menuOpen ? 20 : 16)
+    implicitWidth: root.menuOpen ? 288 : Math.min(264, Math.max(140, cardLayout.implicitWidth + 24))
+    implicitHeight: cardLayout.implicitHeight + (root.menuOpen ? 24 : 18)
 
     Timer {
         id: closeTimer
-        interval: Theme.motion.fast + 20
+        interval: Theme.motion.exit + 20
         onTriggered: {
             root.closing = false;
             if (!root.shown) root.activeId = "";
@@ -122,79 +125,103 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: root.menuOpen ? 20 : 14
-        color: LivePalette.color.surfaceContainerHigh
-        border.width: 1
-        border.color: Qt.alpha(LivePalette.color.outlineVariant, 0.45)
+        radius: root.menuOpen ? 24 : 16
+        color: LivePalette.color.surfaceContainer
         focus: root.menuOpen
         opacity: root.shown ? 1 : 0
-        scale: root.shown ? 1.0 : 0.94
+        scale: root.shown ? 1.0 : 0.92
         transformOrigin: Item.Left
 
         Keys.onEscapePressed: root.closeMenu()
 
         Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+        Behavior on opacity { NumberAnimation { duration: root.shown ? Theme.motion.fast : Theme.motion.exit; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
+                easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
+                easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+            }
+        }
 
         ColumnLayout {
             id: cardLayout
             anchors {
                 left: parent.left; right: parent.right; top: parent.top
-                leftMargin: root.menuOpen ? 10 : 12
-                rightMargin: root.menuOpen ? 10 : 12
-                topMargin: root.menuOpen ? 10 : 8
+                leftMargin: root.menuOpen ? 12 : 12
+                rightMargin: root.menuOpen ? 12 : 12
+                topMargin: root.menuOpen ? 12 : 9
             }
-            spacing: root.menuOpen ? 4 : 3
+            spacing: root.menuOpen ? 8 : 4
 
-            // Header: app name + window count / monitor summary
+            // Header: app icon badge + app title & running status
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: root.menuOpen ? 4 : 0
-                Layout.rightMargin: root.menuOpen ? 4 : 0
-                Layout.bottomMargin: root.menuOpen ? 2 : 0
-                spacing: 8
+                Layout.leftMargin: root.menuOpen ? 2 : 0
+                Layout.rightMargin: root.menuOpen ? 2 : 0
+                spacing: 10
 
-                IconImage {
+                Rectangle {
                     visible: root.menuOpen && !!root.entry
-                    implicitSize: 18
-                    source: root.entry
-                        ? Quickshell.iconPath(root.entry.desktop ? root.entry.desktop.icon : root.entry.appId, "application-x-executable")
-                        : ""
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    radius: 12
+                    color: LivePalette.color.surfaceContainerHigh
+
+                    IconImage {
+                        anchors.centerIn: parent
+                        implicitSize: 22
+                        source: root.entry
+                            ? Quickshell.iconPath(root.entry.desktop ? root.entry.desktop.icon : root.entry.appId, "application-x-executable")
+                            : ""
+                    }
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 1
+                    spacing: 2
 
                     Text {
                         Layout.fillWidth: true
                         text: root.appTitle
                         textFormat: Text.PlainText
                         color: LivePalette.color.onSurface
-                        font.pixelSize: 13
+                        font.family: root.uiFontFamily
+                        font.pixelSize: root.menuOpen ? 14 : 13
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: {
-                            const count = root.entryWindows.length;
-                            if (count === 0) return root.isPinned ? "固定済み · 未起動" : "未起動";
-                            const onHere = root.monitor
-                                ? root.entryWindows.filter(w => w.monitor?.name === root.monitor.name).length
-                                : count;
-                            if (!root.currentMonitorOnly && root.monitor && onHere === 0) {
-                                const mons = [...new Set(root.entryWindows.map(w => w.monitor?.name).filter(Boolean))];
-                                return count + " ウィンドウ · " + (mons.join(", ") || "別モニター");
-                            }
-                            return count === 1 ? "実行中 (1 ウィンドウ)" : "実行中 (" + count + " ウィンドウ)";
+                        spacing: 5
+
+                        Rectangle {
+                            visible: root.entryWindows.length > 0
+                            width: 6; height: 6; radius: 3
+                            color: LivePalette.color.primary
                         }
-                        textFormat: Text.PlainText
-                        color: LivePalette.color.onSurfaceVariant
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: {
+                                const count = root.entryWindows.length;
+                                if (count === 0) return root.isPinned ? "ピン留め済み · 未起動" : "未起動";
+                                const onHere = root.monitor
+                                    ? root.entryWindows.filter(w => w.monitor?.name === root.monitor.name).length
+                                    : count;
+                                if (!root.currentMonitorOnly && root.monitor && onHere === 0) {
+                                    const mons = [...new Set(root.entryWindows.map(w => w.monitor?.name).filter(Boolean))];
+                                    return count + " ウィンドウ · " + (mons.join(", ") || "別モニター");
+                                }
+                                return count === 1 ? "実行中 · 1 ウィンドウ" : "実行中 · " + count + " ウィンドウ";
+                            }
+                            textFormat: Text.PlainText
+                            color: LivePalette.color.onSurfaceVariant
+                            font.family: root.uiFontFamily
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                        }
                     }
                 }
             }
@@ -203,7 +230,7 @@ PanelWindow {
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: !root.menuOpen && root.entryWindows.length > 0
-                spacing: 2
+                spacing: 3
 
                 Repeater {
                     model: !root.menuOpen ? root.entryWindows.slice(0, 3) : []
@@ -221,6 +248,7 @@ PanelWindow {
                             text: modelData.title || root.appTitle
                             textFormat: Text.PlainText
                             color: modelData.activated ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant
+                            font.family: root.uiFontFamily
                             font.pixelSize: 11
                             font.weight: modelData.activated ? Font.Medium : Font.Normal
                             elide: Text.ElideRight
@@ -231,6 +259,7 @@ PanelWindow {
                             text: monName
                             textFormat: Text.PlainText
                             color: LivePalette.color.primary
+                            font.family: root.uiFontFamily
                             font.pixelSize: 10
                             font.weight: Font.Medium
                         }
@@ -240,232 +269,251 @@ PanelWindow {
                     visible: root.entryWindows.length > 3
                     text: "他 +" + (root.entryWindows.length - 3) + " ウィンドウ"
                     color: LivePalette.color.onSurfaceVariant
+                    font.family: root.uiFontFamily
                     font.pixelSize: 10
                 }
             }
 
-            // Menu mode: separator + interactive window rows + actions
+            // Menu mode: grouped active window cards
             Rectangle {
-                visible: root.menuOpen
-                Layout.fillWidth: true
-                Layout.topMargin: 2
-                Layout.bottomMargin: 2
-                height: 1
-                color: Qt.alpha(LivePalette.color.outlineVariant, 0.45)
-            }
-
-            ColumnLayout {
                 Layout.fillWidth: true
                 visible: root.menuOpen && root.entryWindows.length > 0
-                spacing: 2
+                implicitHeight: winListCol.implicitHeight + 8
+                radius: 16
+                color: LivePalette.color.surfaceContainerHigh
+
+                ColumnLayout {
+                    id: winListCol
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 }
+                    spacing: 2
+
+                    Repeater {
+                        model: root.menuOpen ? root.entryWindows.slice(0, 6) : []
+                        delegate: Rectangle {
+                            id: winRow
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 36
+                            radius: winMouse.pressed ? 9 : 12
+                            color: modelData.activated
+                                ? Qt.alpha(LivePalette.color.primaryContainer, winMouse.containsMouse ? 0.95 : 0.72)
+                                : "transparent"
+                            scale: winMouse.pressed ? 0.97 : 1.0
+
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                visible: !winRow.modelData.activated
+                                color: LivePalette.color.onSurface
+                                opacity: winMouse.pressed ? 0.12 : (winMouse.containsMouse ? 0.08 : 0)
+                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 5
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 3
+                                    height: winRow.modelData.activated ? 16 : 6
+                                    radius: 1.5
+                                    color: winRow.modelData.activated ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                    Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: winRow.modelData.title || root.appTitle
+                                    textFormat: Text.PlainText
+                                    color: LivePalette.color.onSurface
+                                    font.family: root.uiFontFamily
+                                    font.pixelSize: 12
+                                    font.weight: winRow.modelData.activated ? Font.DemiBold : Font.Normal
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    readonly property string monName: winRow.modelData.monitor?.name ?? ""
+                                    visible: !root.currentMonitorOnly && !!root.monitor && !!monName && monName !== root.monitor.name
+                                    implicitWidth: monLabel.implicitWidth + 10
+                                    implicitHeight: 18
+                                    radius: 9
+                                    color: Qt.alpha(LivePalette.color.surface, 0.65)
+
+                                    Text {
+                                        id: monLabel
+                                        anchors.centerIn: parent
+                                        text: parent.monName
+                                        textFormat: Text.PlainText
+                                        color: LivePalette.color.onSurfaceVariant
+                                        font.family: root.uiFontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.Medium
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 26
+                                    Layout.preferredHeight: 26
+                                    radius: closeWinMouse.pressed ? 8 : 13
+                                    color: closeWinMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
+                                    scale: closeWinMouse.pressed ? 0.88 : 1.0
+                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                    SymbolIcon {
+                                        anchors.centerIn: parent
+                                        implicitWidth: 14
+                                        implicitHeight: 14
+                                        iconName: "window-close-symbolic"
+                                        tint: closeWinMouse.containsMouse ? LivePalette.color.error : LivePalette.color.onSurfaceVariant
+                                    }
+                                    MouseArea {
+                                        id: closeWinMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: function(ev) {
+                                            ev.accepted = true;
+                                            if (root.controller) root.controller.closeWindow(winRow.modelData);
+                                            if (root.entryWindows.length <= 1) root.closeMenu();
+                                        }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: winMouse
+                                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right; rightMargin: 34 }
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.controller) root.controller.focusWindow(winRow.modelData);
+                                    root.closeMenu();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Menu mode: expressive action pills
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: root.menuOpen
+                spacing: 6
 
                 Repeater {
-                    model: root.menuOpen ? root.entryWindows.slice(0, 6) : []
+                    model: root.menuOpen ? [
+                        ...(root.canLaunchNew ? [{ id: "new", icon: "window-new-symbolic", label: "新しいウィンドウを開く", destructive: false, enabled: true }] : []),
+                        {
+                            id: "pin",
+                            icon: root.isPinned ? "list-remove-symbolic" : "view-pin-symbolic",
+                            label: !root.canPin ? "固定不可 (.desktop 未検出)" : (root.isPinned ? "固定を解除" : "タスクバーに固定"),
+                            destructive: false,
+                            enabled: root.canPin
+                        },
+                        ...(root.entryWindows.length > 0 ? [{
+                            id: "close",
+                            icon: "window-close-symbolic",
+                            label: root.entryWindows.length > 1 ? "すべて終了 (" + root.entryWindows.length + ")" : "終了",
+                            destructive: true,
+                            enabled: true
+                        }] : [])
+                    ] : []
+
                     delegate: Rectangle {
-                        id: winRow
+                        id: actionBtn
                         required property var modelData
+                        readonly property bool enabledState: !!modelData.enabled
+                        readonly property bool destructive: !!modelData.destructive
+
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 34
-                        radius: 17
-                        color: winMouse.containsMouse
-                            ? LivePalette.color.primaryContainer
-                            : (modelData.activated ? Qt.alpha(LivePalette.color.primaryContainer, 0.45) : "transparent")
-                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                        Layout.preferredHeight: 42
+                        radius: enabledState && actionMouse.pressed ? 12 : 16
+                        color: destructive
+                            ? Qt.alpha(LivePalette.color.errorContainer, actionMouse.containsMouse ? 0.85 : 0.42)
+                            : LivePalette.color.surfaceContainerHigh
+                        opacity: enabledState ? 1.0 : 0.55
+                        scale: enabledState && actionMouse.pressed ? 0.97 : 1.0
+
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            visible: !actionBtn.destructive && actionBtn.enabledState
+                            color: LivePalette.color.onSurface
+                            opacity: actionMouse.pressed ? 0.14 : (actionMouse.containsMouse ? 0.08 : 0)
+                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                        }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10; anchors.rightMargin: 6
-                            spacing: 8
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 12
+                            spacing: 10
 
                             Rectangle {
-                                width: 6; height: 6; radius: 3
-                                color: winRow.modelData.activated ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                radius: 9
+                                color: actionBtn.destructive
+                                    ? Qt.alpha(LivePalette.color.error, 0.16)
+                                    : (actionBtn.enabledState ? Qt.alpha(LivePalette.color.primaryContainer, 0.78) : "transparent")
+
+                                SymbolIcon {
+                                    anchors.centerIn: parent
+                                    implicitWidth: 16
+                                    implicitHeight: 16
+                                    iconName: actionBtn.modelData.icon
+                                    tint: actionBtn.destructive
+                                        ? LivePalette.color.error
+                                        : (actionBtn.enabledState ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant)
+                                }
                             }
 
                             Text {
                                 Layout.fillWidth: true
-                                text: winRow.modelData.title || root.appTitle
+                                text: actionBtn.modelData.label
                                 textFormat: Text.PlainText
-                                color: LivePalette.color.onSurface
-                                font.pixelSize: 12
-                                font.weight: winRow.modelData.activated ? Font.DemiBold : Font.Normal
+                                color: actionBtn.destructive
+                                    ? LivePalette.color.error
+                                    : (actionBtn.enabledState ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant)
+                                font.family: root.uiFontFamily
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
                                 elide: Text.ElideRight
-                            }
-
-                            Text {
-                                readonly property string monName: winRow.modelData.monitor?.name ?? ""
-                                visible: !root.currentMonitorOnly && !!root.monitor && !!monName && monName !== root.monitor.name
-                                text: monName
-                                textFormat: Text.PlainText
-                                color: LivePalette.color.onSurfaceVariant
-                                font.pixelSize: 10
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 24
-                                Layout.preferredHeight: 24
-                                radius: 12
-                                color: closeWinMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
-                                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                SymbolIcon {
-                                    anchors.centerIn: parent
-                                    implicitWidth: 14
-                                    implicitHeight: 14
-                                    iconName: "window-close-symbolic"
-                                    tint: closeWinMouse.containsMouse ? LivePalette.color.error : LivePalette.color.onSurfaceVariant
-                                }
-                                MouseArea {
-                                    id: closeWinMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: function(ev) {
-                                        ev.accepted = true;
-                                        if (root.controller) root.controller.closeWindow(winRow.modelData);
-                                        if (root.entryWindows.length <= 1) root.closeMenu();
-                                    }
-                                }
                             }
                         }
 
                         MouseArea {
-                            id: winMouse
-                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right; rightMargin: 32 }
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            id: actionMouse
+                            anchors.fill: parent
+                            hoverEnabled: actionBtn.enabledState
+                            enabled: actionBtn.enabledState
+                            cursorShape: actionBtn.enabledState ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: {
-                                if (root.controller) root.controller.focusWindow(winRow.modelData);
+                                const act = actionBtn.modelData.id;
+                                if (act === "new" && root.controller && root.entry) {
+                                    root.controller.launchNew(root.entry);
+                                } else if (act === "pin" && root.controller && root.entry) {
+                                    root.controller.togglePin(root.entry.id);
+                                } else if (act === "close" && root.controller && root.entry) {
+                                    root.controller.closeWindows(root.entry, root.monitor, root.currentMonitorOnly);
+                                }
                                 root.closeMenu();
                             }
                         }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 2
-                    Layout.bottomMargin: 2
-                    height: 1
-                    color: Qt.alpha(LivePalette.color.outlineVariant, 0.45)
-                }
-            }
-
-            // Action: New Window
-            Rectangle {
-                visible: root.menuOpen && root.canLaunchNew
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38
-                radius: 19
-                color: newWinMouse.containsMouse ? LivePalette.color.primaryContainer : "transparent"
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12; anchors.rightMargin: 12
-                    spacing: 10
-                    SymbolIcon {
-                        implicitWidth: 16; implicitHeight: 16
-                        iconName: "window-new-symbolic"
-                        tint: LivePalette.color.primary
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: "新しいウィンドウを開く"
-                        color: LivePalette.color.onSurface
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                    }
-                }
-                MouseArea {
-                    id: newWinMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.controller && root.entry) root.controller.launchNew(root.entry);
-                        root.closeMenu();
-                    }
-                }
-            }
-
-            // Action: Pin / Unpin
-            Rectangle {
-                visible: root.menuOpen
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38
-                radius: 19
-                color: root.canPin && pinMouse.containsMouse ? LivePalette.color.primaryContainer : "transparent"
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12; anchors.rightMargin: 12
-                    spacing: 10
-                    SymbolIcon {
-                        implicitWidth: 16; implicitHeight: 16
-                        iconName: root.isPinned ? "list-remove-symbolic" : "view-pin-symbolic"
-                        tint: root.canPin ? LivePalette.color.primary : LivePalette.color.outlineVariant
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: !root.canPin ? "固定不可 (.desktop 未検出)"
-                            : (root.isPinned ? "固定を解除" : "タスクバーに固定")
-                        color: root.canPin ? LivePalette.color.onSurface : LivePalette.color.outlineVariant
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                        elide: Text.ElideRight
-                    }
-                }
-                MouseArea {
-                    id: pinMouse
-                    anchors.fill: parent
-                    hoverEnabled: root.canPin
-                    enabled: root.canPin
-                    cursorShape: root.canPin ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: {
-                        if (root.controller && root.entry) root.controller.togglePin(root.entry.id);
-                        root.closeMenu();
-                    }
-                }
-            }
-
-            // Action: Close All Windows
-            Rectangle {
-                visible: root.menuOpen && root.entryWindows.length > 0
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38
-                radius: 19
-                color: closeAllMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12; anchors.rightMargin: 12
-                    spacing: 10
-                    SymbolIcon {
-                        implicitWidth: 16; implicitHeight: 16
-                        iconName: "window-close-symbolic"
-                        tint: LivePalette.color.error
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.entryWindows.length > 1 ? "すべて終了 (" + root.entryWindows.length + ")" : "終了"
-                        color: LivePalette.color.error
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                    }
-                }
-                MouseArea {
-                    id: closeAllMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.controller && root.entry) {
-                            root.controller.closeWindows(root.entry, root.monitor, root.currentMonitorOnly);
-                        }
-                        root.closeMenu();
                     }
                 }
             }

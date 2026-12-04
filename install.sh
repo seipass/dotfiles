@@ -102,7 +102,7 @@ run mkdir -p "$QS_DST"
 for item in "$QS_SRC"/*; do
     name="$(basename -- "$item")"
     case "$name" in
-        dashboard.ini|taskbar.ini|daily-tools.ini|hade-screenrec|__pycache__) continue ;;
+        dashboard.ini|taskbar.ini|daily-tools.ini|desktop-layout.json|hade-screenrec|__pycache__) continue ;;
     esac
     deploy_item ".config/quickshell/main/$name"
 done

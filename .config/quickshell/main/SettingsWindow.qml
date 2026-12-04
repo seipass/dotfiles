@@ -20,6 +20,7 @@ Window {
     property alias weatherCity: saved.weatherCity
     property alias wallpaper: saved.wallpaper
     property alias desktopClock: saved.desktopClock
+    property alias desktopIcons: saved.desktopIcons
     property alias showTray: saved.showTray
     property alias showTaskbar: saved.showTaskbar
     property alias taskbarCurrentMonitorOnly: saved.taskbarCurrentMonitorOnly
@@ -369,6 +370,7 @@ Window {
         property string weatherCity: ""
         property string wallpaper: ""
         property bool desktopClock: false
+        property bool desktopIcons: true
         property bool showTray: true
         property bool showTaskbar: true
         property bool taskbarCurrentMonitorOnly: false

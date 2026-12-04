@@ -13,6 +13,7 @@ __pycache__/
 .config/quickshell/main/dashboard.ini
 .config/quickshell/main/taskbar.ini
 .config/quickshell/main/daily-tools.ini
+.config/quickshell/main/desktop-layout.json
 .config/quickshell/main/hade-screenrec
 
 # Proprietary font (installed locally outside repo; repo uses OFL Doto)

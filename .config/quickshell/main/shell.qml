@@ -134,6 +134,8 @@ ShellRoot {
     readonly property alias settingsController: settings
     readonly property bool desktopClock: settings.desktopClock
     function setDesktopClock(enabled) { settings.desktopClock = enabled; }
+    readonly property bool desktopIcons: settings.desktopIcons
+    function setDesktopIcons(enabled) { settings.desktopIcons = enabled; }
     property alias showTray: settings.showTray
     property alias showTaskbar: settings.showTaskbar
     property alias taskbarCurrentMonitorOnly: settings.taskbarCurrentMonitorOnly
@@ -215,6 +217,16 @@ ShellRoot {
             imagePath: settings.wallpaper
             showClock: settings.desktopClock
             clockDate: clock.date
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        DesktopIcons {
+            required property var modelData
+            screen: modelData
+            shellState: root
+            enabled: settings.desktopIcons
         }
     }
 

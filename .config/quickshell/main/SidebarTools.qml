@@ -766,6 +766,15 @@ PanelWindow {
                                     }
                                 }
 
+                                ToggleRow {
+                                    Layout.fillWidth: true
+                                    iconName: "user-desktop-symbolic"
+                                    title: "Desktop Files"
+                                    subtitle: "Show ~/Desktop icons & shortcuts"
+                                    checked: root.shellState?.desktopIcons ?? false
+                                    onToggled: if (root.shellState) root.shellState.setDesktopIcons(!root.shellState.desktopIcons)
+                                }
+
                                 // TOOLS & SYSTEM Section
                                 Text {
                                     Layout.fillWidth: true
@@ -1144,6 +1153,14 @@ PanelWindow {
                                     subtitle: "Show large clock on wallpaper"
                                     checked: root.shellState?.desktopClock ?? false
                                     onToggled: if (root.shellState) root.shellState.setDesktopClock(!root.shellState.desktopClock)
+                                }
+                                ToggleRow {
+                                    Layout.fillWidth: true
+                                    iconName: "user-desktop-symbolic"
+                                    title: "Desktop Files"
+                                    subtitle: "Show files & shortcuts from ~/Desktop"
+                                    checked: root.shellState?.desktopIcons ?? false
+                                    onToggled: if (root.shellState) root.shellState.setDesktopIcons(!root.shellState.desktopIcons)
                                 }
 
                                 Text {

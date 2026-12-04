@@ -14,7 +14,16 @@ Menu {
     signal newWindowRequested()
     popupType: Popup.Window
     padding: 8
-    implicitWidth: 224
+    implicitWidth: 232
+
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "scale"; from: 0.90; to: 1.0; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
+    }
+    exit: Transition {
+        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "scale"; from: 1.0; to: 0.94; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
+    }
 
     // M3 Borderless Elevated Menu Container
     background: Rectangle {
@@ -38,6 +47,8 @@ Menu {
                 implicitHeight: 16
                 iconName: "window-new-symbolic"
                 tint: LivePalette.color.primary
+                scale: newWindowItem.highlighted ? 1.1 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
             }
             Text {
                 Layout.fillWidth: true
@@ -49,8 +60,11 @@ Menu {
             }
         }
         background: Rectangle {
-            radius: height / 2
+            radius: newWindowItem.pressed ? 10 : height / 2
+            scale: newWindowItem.pressed ? 0.96 : 1.0
             color: newWindowItem.highlighted ? LivePalette.color.primaryContainer : "transparent"
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
         }
         onTriggered: root.newWindowRequested()
@@ -71,6 +85,8 @@ Menu {
                 implicitHeight: 16
                 iconName: root.pinned ? "list-remove-symbolic" : "view-pin-symbolic"
                 tint: pinItem.enabled ? LivePalette.color.primary : LivePalette.color.outlineVariant
+                scale: pinItem.highlighted ? 1.1 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
             }
             Text {
                 Layout.fillWidth: true
@@ -83,8 +99,11 @@ Menu {
             }
         }
         background: Rectangle {
-            radius: height / 2
+            radius: pinItem.pressed ? 10 : height / 2
+            scale: pinItem.pressed ? 0.96 : 1.0
             color: pinItem.highlighted ? LivePalette.color.primaryContainer : "transparent"
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
         }
         onTriggered: root.toggleRequested()
@@ -106,6 +125,8 @@ Menu {
                 implicitHeight: 16
                 iconName: "window-close-symbolic"
                 tint: LivePalette.color.error
+                scale: closeItem.highlighted ? 1.1 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
             }
             Text {
                 Layout.fillWidth: true
@@ -117,8 +138,11 @@ Menu {
             }
         }
         background: Rectangle {
-            radius: height / 2
+            radius: closeItem.pressed ? 10 : height / 2
+            scale: closeItem.pressed ? 0.96 : 1.0
             color: closeItem.highlighted ? LivePalette.color.errorContainer : "transparent"
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
         }
         onTriggered: root.closeRequested()

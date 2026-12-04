@@ -19,6 +19,7 @@ PanelWindow {
     property bool menuOpen: false
     property bool closing: false
     property bool allowMoveAnim: false
+    property int menuSeq: 0
 
     readonly property bool shown: tipVisible || menuOpen
     readonly property var entry: root.controller && root.activeId
@@ -66,6 +67,7 @@ PanelWindow {
         anchorY = centerY;
         tipVisible = false;
         menuOpen = true;
+        menuSeq++;
         Qt.callLater(() => {
             allowMoveAnim = true;
             card.forceActiveFocus();
@@ -103,6 +105,14 @@ PanelWindow {
 
     implicitWidth: root.menuOpen ? 288 : Math.min(264, Math.max(140, cardLayout.implicitWidth + 24))
     implicitHeight: cardLayout.implicitHeight + (root.menuOpen ? 24 : 18)
+    Behavior on implicitWidth {
+        enabled: root.allowMoveAnim
+        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+    }
+    Behavior on implicitHeight {
+        enabled: root.allowMoveAnim
+        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+    }
 
     Timer {
         id: closeTimer
@@ -125,12 +135,23 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
+        clip: true
         radius: root.menuOpen ? 24 : 16
         color: LivePalette.color.surfaceContainer
         focus: root.menuOpen
         opacity: root.shown ? 1 : 0
-        scale: root.shown ? 1.0 : 0.92
+        scale: root.shown ? 1.0 : 0.88
         transformOrigin: Item.Left
+        transform: Translate {
+            x: root.shown ? 0 : -14
+            Behavior on x {
+                NumberAnimation {
+                    duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
+                    easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
+                    easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+                }
+            }
+        }
 
         Keys.onEscapePressed: root.closeMenu()
 
@@ -292,14 +313,36 @@ PanelWindow {
                         delegate: Rectangle {
                             id: winRow
                             required property var modelData
+                            required property int index
+                            property bool revealed: false
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
                             radius: winMouse.pressed ? 9 : 12
                             color: modelData.activated
                                 ? Qt.alpha(LivePalette.color.primaryContainer, winMouse.containsMouse ? 0.95 : 0.72)
                                 : "transparent"
+                            opacity: revealed ? 1 : 0
                             scale: winMouse.pressed ? 0.97 : 1.0
+                            transform: Translate {
+                                y: winRow.revealed ? 0 : 8
+                                Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                            }
 
+                            Timer {
+                                id: winRevealTimer
+                                interval: Math.min(winRow.index, 5) * 24
+                                onTriggered: winRow.revealed = true
+                            }
+                            Connections {
+                                target: root
+                                function onMenuSeqChanged() {
+                                    winRow.revealed = false;
+                                    if (root.menuOpen) winRevealTimer.restart();
+                                }
+                            }
+                            Component.onCompleted: if (root.menuOpen) winRevealTimer.restart()
+
+                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
                             Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
@@ -432,18 +475,39 @@ PanelWindow {
                     delegate: Rectangle {
                         id: actionBtn
                         required property var modelData
+                        required property int index
                         readonly property bool enabledState: !!modelData.enabled
                         readonly property bool destructive: !!modelData.destructive
+                        property bool revealed: false
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: 42
-                        radius: enabledState && actionMouse.pressed ? 12 : 16
+                        radius: enabledState && actionMouse.pressed ? 11 : 16
                         color: destructive
                             ? Qt.alpha(LivePalette.color.errorContainer, actionMouse.containsMouse ? 0.85 : 0.42)
                             : LivePalette.color.surfaceContainerHigh
-                        opacity: enabledState ? 1.0 : 0.55
-                        scale: enabledState && actionMouse.pressed ? 0.97 : 1.0
+                        opacity: revealed ? (enabledState ? 1.0 : 0.55) : 0
+                        scale: enabledState && actionMouse.pressed ? 0.965 : 1.0
+                        transform: Translate {
+                            y: actionBtn.revealed ? 0 : 10
+                            Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                        }
 
+                        Timer {
+                            id: actRevealTimer
+                            interval: Math.min(root.entryWindows.length, 5) * 18 + Math.min(actionBtn.index, 4) * 28
+                            onTriggered: actionBtn.revealed = true
+                        }
+                        Connections {
+                            target: root
+                            function onMenuSeqChanged() {
+                                actionBtn.revealed = false;
+                                if (root.menuOpen) actRevealTimer.restart();
+                            }
+                        }
+                        Component.onCompleted: if (root.menuOpen) actRevealTimer.restart()
+
+                        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
                         Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
@@ -467,6 +531,8 @@ PanelWindow {
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
                                 radius: 9
+                                scale: actionBtn.enabledState && actionMouse.containsMouse ? 1.08 : 1.0
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                                 color: actionBtn.destructive
                                     ? Qt.alpha(LivePalette.color.error, 0.16)
                                     : (actionBtn.enabledState ? Qt.alpha(LivePalette.color.primaryContainer, 0.78) : "transparent")

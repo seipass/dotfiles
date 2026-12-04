@@ -15,10 +15,15 @@ PanelWindow {
     property bool closing: false
     property bool contentShown: false
     property var pendingHandle: null
+    property real contentSlideX: 0
+    property int menuSeq: 0
     readonly property real joinRadius: 20
     readonly property real outerRadius: 22
     readonly property real curve: 0.55228475
     readonly property bool hovered: hover.hovered
+    readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
+
+    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
     function showMenu(handle, targetScreen, screenY) {
         if (!handle) return;
         closeTimer.stop();
@@ -40,33 +45,50 @@ PanelWindow {
             menuPath = [handle];
             menuHandle = handle;
             contentShown = true;
+            contentSlideX = 0;
+            menuSeq++;
         }
         shown = true;
     }
     function closeMenu() {
         if (!shown) return;
         switchTimer.stop();
+        navTimer.stop();
         pendingHandle = null;
         shown = false;
         closing = true;
         closeTimer.restart();
     }
+    property var navTargetHandle: null
+    property int navTargetDir: 0
     function openSubmenu(entry) {
         const path = menuPath.slice();
         path.push(entry);
         menuPath = path;
-        menuHandle = entry;
+        navTargetHandle = entry;
+        navTargetDir = 1;
+        contentShown = false;
+        contentSlideX = -14;
+        navTimer.restart();
     }
     function goBack() {
         const path = menuPath.slice();
         if (path.length < 2) return;
         path.pop();
         menuPath = path;
-        menuHandle = path[path.length - 1];
+        navTargetHandle = path[path.length - 1];
+        navTargetDir = -1;
+        contentShown = false;
+        contentSlideX = 14;
+        navTimer.restart();
     }
     visible: shown || closing
     implicitWidth: 340
     implicitHeight: Math.min(menuLayout.implicitHeight + 32 + joinRadius * 2, screen ? screen.height : 1080)
+    Behavior on implicitHeight {
+        enabled: root.shown && !root.closing
+        NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+    }
     margins.left: Theme.shape.railReservation
     margins.top: Math.max(0, Math.min(targetY - implicitHeight / 2, (screen ? screen.height : 1080) - implicitHeight))
     Behavior on margins.top {
@@ -96,16 +118,41 @@ PanelWindow {
             root.menuPath = [root.pendingHandle];
             root.menuHandle = root.pendingHandle;
             root.pendingHandle = null;
+            root.contentSlideX = 0;
             root.contentShown = true;
+            root.menuSeq++;
+        }
+    }
+    Timer {
+        id: navTimer
+        interval: 90
+        onTriggered: {
+            if (!root.shown) return;
+            root.menuHandle = root.navTargetHandle;
+            root.contentSlideX = root.navTargetDir * 18;
+            root.navTargetHandle = null;
+            root.contentShown = true;
+            root.menuSeq++;
+            Qt.callLater(() => { root.contentSlideX = 0; });
         }
     }
     QsMenuOpener { id: opener; menu: root.menuHandle }
     Item {
         anchors.fill: parent
         opacity: root.shown ? 1 : 0
-        scale: root.shown ? 1.0 : 0.92
+        scale: root.shown ? 1.0 : 0.88
         transformOrigin: Item.Left
-        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+        transform: Translate {
+            x: root.shown ? 0 : -14
+            Behavior on x {
+                NumberAnimation {
+                    duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
+                    easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
+                    easing.overshoot: root.shown ? Theme.motion.overshootStandard : 0
+                }
+            }
+        }
+        Behavior on opacity { NumberAnimation { duration: root.shown ? Theme.motion.fast : Theme.motion.exit; easing.type: Easing.OutCubic } }
         Behavior on scale {
             NumberAnimation {
                 duration: root.shown ? Theme.motion.spatial : Theme.motion.exit
@@ -153,6 +200,10 @@ PanelWindow {
             opacity: root.contentShown ? 1 : 0
             scale: root.contentShown ? 1.0 : 0.96
             transformOrigin: Item.Left
+            transform: Translate {
+                x: root.contentSlideX
+                Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+            }
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
             anchors.left: parent.left
@@ -216,16 +267,33 @@ PanelWindow {
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                            IconImage { implicitSize: 18; visible: !!menuRow.modelData.icon; source: menuRow.modelData.icon }
+                            IconImage {
+                                implicitSize: 18
+                                visible: !!menuRow.modelData.icon
+                                source: menuRow.modelData.icon
+                                scale: rowMouse.containsMouse && menuRow.modelData.enabled ? 1.1 : 1.0
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            }
                             Text {
                                 Layout.fillWidth: true
                                 text: menuRow.modelData.text
                                 color: menuRow.modelData.enabled ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant
+                                font.family: root.uiFontFamily
                                 font.pixelSize: 13
                                 font.weight: rowMouse.containsMouse && menuRow.modelData.enabled ? Font.Medium : Font.Normal
                                 elide: Text.ElideRight
                             }
-                            Text { visible: menuRow.modelData.hasChildren; text: "›"; color: LivePalette.color.onSurfaceVariant; font.pixelSize: 18 }
+                            Text {
+                                visible: menuRow.modelData.hasChildren
+                                text: "›"
+                                color: rowMouse.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                font.family: root.uiFontFamily
+                                font.pixelSize: 18
+                                transform: Translate {
+                                    x: rowMouse.containsMouse ? 3 : 0
+                                    Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                }
+                            }
                         }
                         MouseArea {
                             id: rowMouse

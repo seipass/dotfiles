@@ -30,6 +30,14 @@ PanelWindow {
     property bool expanded: false
     property string expandedView: "dashboard"
     property bool volumeScrolling: false
+    property real leftDockOffset: 0
+    property real animatedDockOffset: leftDockOffset
+    Behavior on animatedDockOffset {
+        NumberAnimation {
+            duration: root.leftDockOffset > 0 ? 420 : 320
+            easing.type: Easing.OutCubic
+        }
+    }
 
     readonly property var player: Mpris.players.values.find(p => p.isPlaying)
         || Mpris.players.values[0] || null
@@ -143,7 +151,15 @@ PanelWindow {
         property real bottomRadius: root.expanded ? 38 : 20
         readonly property real curve: 0.55228475
 
-        x: Math.round((root.screen.width - width) / 2 - (root.screen.width - parent.width))
+        x: {
+            const screenW = root.screen ? root.screen.width : 1920;
+            const winW = parent ? parent.width : screenW;
+            const screenOffset = screenW - winW;
+            const physicalCenter = screenW * 0.5 + root.animatedDockOffset * 0.5;
+            const rawX = Math.round(physicalCenter - width * 0.5 - screenOffset);
+            const pad = island.joinRadius + 8;
+            return Math.max(pad, Math.min(Math.max(pad, winW - width - pad), rawX));
+        }
         y: root.entered ? Theme.shape.islandInset : -root.collapsedHeight
         width: root.expanded ? root.expandedWidth : root.collapsedWidth
         height: root.expanded ? root.targetExpandedHeight : root.collapsedHeight

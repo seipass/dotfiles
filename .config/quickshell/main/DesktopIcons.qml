@@ -12,6 +12,7 @@ PanelWindow {
 
     property var shellState: null
     property bool enabled: false
+    property real leftDockOffset: 0
 
     property string desktopDir: ""
     property bool autoArrange: false
@@ -61,7 +62,7 @@ PanelWindow {
         : ((root.menuOpen || root.selectedNames.length > 0) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.left: Theme.shape.railReservation + 8
+    margins.left: Theme.shape.railReservation + 8 + root.leftDockOffset
     margins.top: Theme.shape.islandReservation + 6
     margins.right: Theme.shape.frameEdge + 6
     margins.bottom: Theme.shape.frameEdge + 6

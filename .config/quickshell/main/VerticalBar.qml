@@ -500,7 +500,9 @@ PanelWindow {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: toolsMouse.pressed ? 11 : (tools.opened ? 13 : 20)
-                color: tools.opened ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
+                color: tools.dockOccupied
+                    ? LivePalette.color.primary
+                    : (tools.opened ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer)
                 scale: toolsMouse.pressed ? 0.90 : (toolsMouse.containsMouse ? 1.05 : 1.0)
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
@@ -509,14 +511,16 @@ PanelWindow {
                 Rectangle {
                     anchors.fill: parent
                     radius: parent.radius
-                    color: LivePalette.color.onSurface
-                    opacity: toolsMouse.pressed ? 0.12 : toolsMouse.containsMouse ? 0.08 : 0
+                    color: tools.dockOccupied ? LivePalette.color.onPrimary : LivePalette.color.onSurface
+                    opacity: toolsMouse.pressed ? 0.14 : toolsMouse.containsMouse ? 0.08 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
                 }
                 SymbolIcon {
                     anchors.centerIn: parent
                     iconName: "view-more-symbolic"
-                    tint: tools.opened ? LivePalette.color.primary : LivePalette.color.onSurface
+                    tint: tools.dockOccupied
+                        ? LivePalette.color.onPrimary
+                        : (tools.opened ? LivePalette.color.primary : LivePalette.color.onSurface)
                 }
                 MouseArea {
                     id: toolsMouse
@@ -526,7 +530,7 @@ PanelWindow {
                     onClicked: {
                         trayMenu.closeMenu();
                         powerMenu.closeMenu();
-                        tools.opened = !tools.opened;
+                        tools.toggle();
                     }
                 }
             }
@@ -565,7 +569,7 @@ PanelWindow {
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { tools.opened = false; trayMenu.closeMenu(); powerMenu.toggle(); }
+                    onClicked: { tools.closeTools(); trayMenu.closeMenu(); powerMenu.toggle(); }
                 }
             }
 

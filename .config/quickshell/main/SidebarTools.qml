@@ -3,9 +3,11 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import "Theme.js" as Theme
 
 PanelWindow {
@@ -14,9 +16,46 @@ PanelWindow {
     property var launcher
     property bool opened: false
     property bool closing: false
+    property bool pinned: false
     property bool alertsOnly: false
     readonly property bool notificationsOpen: alertsOnly
     property string detailPage: ""
+
+    readonly property var hyprMonitor: Hyprland.monitorFor(root.screen)
+    readonly property bool fullscreenActive: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
+    readonly property bool dockOccupied: !root.alertsOnly && root.pinned && root.opened && !root.fullscreenActive
+
+    // Interruptible continuous dock morph driver (0 = floating convex drawer, 1 = docked concave frame)
+    property real dockProgress: dockOccupied ? 1.0 : 0.0
+    Behavior on dockProgress {
+        NumberAnimation {
+            duration: root.dockOccupied ? 460 : 320
+            easing.type: Easing.OutCubic
+        }
+    }
+    // Non-overlapping smooth phase split: convex collapses [0..0.38], concave blooms [0.38..1.0]
+    readonly property real _convexT: Math.max(0, Math.min(1, 1.0 - dockProgress / 0.38))
+    readonly property real _concaveT: Math.max(0, Math.min(1, (dockProgress - 0.38) / 0.62))
+    readonly property real convexRadius: Theme.shape.dialogRadius * (_convexT * _convexT * (3 - 2 * _convexT))
+    readonly property real concaveRadius: Theme.shape.frameInnerRadius * (1.0 - Math.pow(1.0 - _concaveT, 3))
+
+    function syncPinnedWidth() {
+        if (root.shellState && root.screen?.name && !root.alertsOnly) {
+            root.shellState.setPinnedToolsWidth(root.screen.name, root.dockOccupied ? reveal.panelWidth : 0);
+        }
+    }
+    onDockOccupiedChanged: {
+        syncPinnedWidth();
+        if (root.dockOccupied) {
+            dockLockAnim.restart();
+            pinPlungeAnim.restart();
+        }
+    }
+    Component.onDestruction: {
+        if (root.shellState && root.screen?.name && !root.alertsOnly) {
+            root.shellState.setPinnedToolsWidth(root.screen.name, 0);
+        }
+    }
 
     // Mini system-control states (full management lives in System Settings)
     property int brightness: -1
@@ -191,19 +230,40 @@ PanelWindow {
 
     function closeTools() {
         if (!opened) return;
+        pinned = false;
         opened = false;
         closing = true;
         closeTimer.restart();
     }
 
-    visible: opened || closing
+    function togglePin() {
+        if (alertsOnly) return;
+        if (!opened) openTools();
+        pinned = !pinned;
+    }
+
+    // Dedicated left-edge layer-shell reservation window (atomic Hyprland exclusiveZone)
+    PanelWindow {
+        id: dockZoneWindow
+        screen: root.screen
+        visible: root.dockOccupied
+        anchors { left: true; top: true; bottom: true }
+        implicitWidth: reveal.panelWidth
+        exclusiveZone: root.dockOccupied ? reveal.panelWidth : 0
+        color: "transparent"
+        focusable: false
+        mask: Region { width: 0; height: 0 }
+        WlrLayershell.layer: WlrLayer.Top
+    }
+
+    visible: (opened || closing) && !fullscreenActive
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: opened && (detailPage === "Daily Tools" || detailPage === "Clipboard" || detailPage === "Bar & Weather") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
     mask: root.opened ? (root.alertsOnly ? null : panelInput) : emptyInput
-    Region { id: panelInput; item: reveal }
+    Region { id: panelInput; item: panel }
     Region { id: emptyInput; width: 0; height: 0 }
 
     MouseArea {
@@ -215,6 +275,11 @@ PanelWindow {
     IpcHandler {
         target: (root.alertsOnly ? "alerts_" : "quickTools_") + (root.screen?.name ?? "unknown")
         function toggle(): void { root.toggle(); }
+        function open(): void { root.openTools(); }
+        function close(): void { root.closeTools(); }
+        function togglePin(): void { root.togglePin(); }
+        function pin(): void { if (!root.alertsOnly) { root.openTools(); root.pinned = true; } }
+        function unpin(): void { root.pinned = false; }
     }
 
     Timer {
@@ -225,36 +290,34 @@ PanelWindow {
 
     Item {
         id: reveal
-        readonly property real panelWidth: Math.min(392, Math.max(1, parent.width - Theme.shape.railWidth - (root.alertsOnly ? 16 : 0)))
-        x: root.alertsOnly ? (parent.width - panelWidth - 8) : Theme.shape.railWidth
-        anchors.top: parent.top
-        anchors.topMargin: root.alertsOnly ? Theme.shape.islandReservation : 0
-        height: root.alertsOnly ? Math.min(560, parent.height - y - 12) : parent.height
-        width: root.alertsOnly ? panelWidth : (root.opened ? panelWidth : 0)
-        clip: !root.alertsOnly
-        Behavior on width {
+        readonly property real screenW: root.screen ? root.screen.width : parent.width
+        readonly property real panelWidth: Math.min(392, Math.max(1, screenW - Theme.shape.railWidth - (root.alertsOnly ? 16 : 0)))
+        onPanelWidthChanged: root.syncPinnedWidth()
+        property real slideWidth: root.opened ? panelWidth : 0
+        readonly property real slideRatio: panelWidth > 0 ? Math.max(0, Math.min(1, slideWidth / panelWidth)) : 0
+        readonly property real activeConcave: root.concaveRadius * slideRatio
+        Behavior on slideWidth {
             enabled: !root.alertsOnly
             NumberAnimation {
                 duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
                 easing.type: Easing.OutCubic
             }
         }
+        x: root.alertsOnly ? (parent.width - panelWidth - 8) : Theme.shape.railWidth
+        anchors.top: parent.top
+        anchors.topMargin: root.alertsOnly ? Theme.shape.islandReservation : 0
+        height: root.alertsOnly ? Math.min(560, parent.height - y - 12) : parent.height
+        width: root.alertsOnly ? panelWidth : (slideWidth + activeConcave)
+        clip: !root.alertsOnly
     }
 
-    Rectangle {
+    Item {
         id: panel
         parent: reveal
-        x: root.alertsOnly ? 0 : parent.width - width
+        x: root.alertsOnly ? 0 : (reveal.slideWidth - width)
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: reveal.panelWidth
-        radius: Theme.shape.dialogRadius
-        topLeftRadius: root.alertsOnly ? radius : 0
-        bottomLeftRadius: root.alertsOnly ? radius : 0
-        topRightRadius: radius
-        bottomRightRadius: radius
-        color: LivePalette.color.surface
-        clip: true
         opacity: root.alertsOnly ? (root.opened ? 1.0 : 0.0) : 1.0
         scale: root.alertsOnly ? (root.opened ? 1.0 : 0.86) : 1.0
         transformOrigin: root.alertsOnly ? Item.TopRight : Item.Left
@@ -291,6 +354,140 @@ PanelWindow {
             }
         }
 
+        // Alerts popup background (standard rounded floating sheet)
+        Rectangle {
+            visible: root.alertsOnly
+            anchors.fill: parent
+            radius: Theme.shape.dialogRadius
+            color: LivePalette.color.surface
+            clip: true
+        }
+
+        // Quick Tools unified GPU-curved morphing silhouette (Convex 28px Drawer <-> Concave 25px ShellFrame Dock)
+        Shape {
+            id: panelShape
+            visible: !root.alertsOnly
+            readonly property real w: panel.width
+            readonly property real h: panel.height
+            readonly property real rOut: Math.min(root.convexRadius, h * 0.5)
+            readonly property real rIn: Math.min(reveal.activeConcave, h * 0.5)
+            readonly property real k: 0.55228475
+
+            x: 0
+            y: 0
+            width: w + rIn
+            height: h
+            antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                fillColor: LivePalette.color.surface
+                strokeWidth: 0
+                Behavior on fillColor { ColorAnimation { duration: Theme.motion.fast } }
+
+                startX: 0
+                startY: 0
+                PathLine { x: panelShape.w - panelShape.rOut + panelShape.rIn; y: 0 }
+
+                // Top-right corner: smoothly morphs convex drawer arc <-> concave ShellFrame fillet
+                PathCubic {
+                    control1X: panelShape.w - (panelShape.rOut - panelShape.rIn) * (1 - panelShape.k)
+                    control1Y: 0
+                    control2X: panelShape.w
+                    control2Y: (panelShape.rOut + panelShape.rIn) * (1 - panelShape.k)
+                    x: panelShape.w
+                    y: panelShape.rOut + panelShape.rIn
+                }
+
+                // Right vertical edge
+                PathLine { x: panelShape.w; y: panelShape.h - (panelShape.rOut + panelShape.rIn) }
+
+                // Bottom-right corner: smoothly morphs convex drawer arc <-> concave ShellFrame fillet
+                PathCubic {
+                    control1X: panelShape.w
+                    control1Y: panelShape.h - (panelShape.rOut + panelShape.rIn) * (1 - panelShape.k)
+                    control2X: panelShape.w - (panelShape.rOut - panelShape.rIn) * (1 - panelShape.k)
+                    control2Y: panelShape.h
+                    x: panelShape.w - panelShape.rOut + panelShape.rIn
+                    y: panelShape.h
+                }
+
+                PathLine { x: 0; y: panelShape.h }
+                PathLine { x: 0; y: 0 }
+            }
+        }
+
+        // Architectural left hairline separating the 60px Left Rail from docked Quick Tools
+        Rectangle {
+            visible: !root.alertsOnly && opacity > 0.005
+            anchors {
+                left: parent.left
+                top: parent.top
+                bottom: parent.bottom
+                topMargin: 18
+                bottomMargin: 18
+            }
+            width: 1
+            radius: 0.5
+            color: LivePalette.color.outlineVariant
+            opacity: 0.42 * root.dockProgress
+        }
+
+        // Subtle floating-drawer right rim highlight (dissolves smoothly on dock)
+        Rectangle {
+            visible: !root.alertsOnly && opacity > 0.005
+            anchors {
+                right: parent.right
+                top: parent.top
+                bottom: parent.bottom
+                topMargin: Theme.shape.dialogRadius
+                bottomMargin: Theme.shape.dialogRadius
+            }
+            width: 1
+            color: LivePalette.color.onSurface
+            opacity: 0.07 * (1.0 - root.dockProgress)
+        }
+
+        // Tactile magnetic-lock accent shimmer sweeping the newly fused right edge when docked
+        Rectangle {
+            id: dockShimmer
+            visible: !root.alertsOnly && opacity > 0.005
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
+            width: 2
+            height: Math.max(0, panel.height - Theme.shape.frameInnerRadius * 2)
+            radius: 1
+            opacity: 0
+            transformOrigin: Item.Center
+            property real bloomScale: 0.25
+            transform: Scale { yScale: dockShimmer.bloomScale; origin.y: dockShimmer.height * 0.5 }
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.22; color: LivePalette.color.primary }
+                GradientStop { position: 0.50; color: LivePalette.color.primary }
+                GradientStop { position: 0.78; color: LivePalette.color.primary }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
+        ParallelAnimation {
+            id: dockLockAnim
+            SequentialAnimation {
+                NumberAnimation { target: dockShimmer; property: "bloomScale"; from: 0.18; to: 1.0; duration: 360; easing.type: Easing.OutCubic }
+            }
+            SequentialAnimation {
+                PauseAnimation { duration: 110 }
+                NumberAnimation { target: dockShimmer; property: "opacity"; from: 0.0; to: 0.55; duration: 150; easing.type: Easing.OutCubic }
+                NumberAnimation { target: dockShimmer; property: "opacity"; from: 0.55; to: 0.0; duration: 340; easing.type: Easing.OutCubic }
+            }
+            SequentialAnimation {
+                NumberAnimation { target: toolsControl; property: "scale"; to: 0.992; duration: 110; easing.type: Easing.OutCubic }
+                NumberAnimation { target: toolsControl; property: "scale"; to: 1.0; duration: 280; easing.type: Easing.OutBack; easing.overshoot: 0.45 }
+            }
+        }
+
         MouseArea {
             anchors.fill: parent
             enabled: root.alertsOnly
@@ -317,8 +514,10 @@ PanelWindow {
         }
 
         Control {
+            id: toolsControl
             anchors.fill: parent
             padding: 18
+            clip: true
             font.family: toolsFont.status === FontLoader.Ready ? toolsFont.name : Qt.application.font.family
             palette.window: LivePalette.color.surfaceContainer
             palette.base: LivePalette.color.surface
@@ -334,7 +533,7 @@ PanelWindow {
 
             Keys.onEscapePressed: {
                 if (root.detailPage) root.detailPage = "";
-                else root.closeTools();
+                else if (!root.pinned) root.closeTools();
             }
 
             contentItem: ColumnLayout {
@@ -356,14 +555,62 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 2
 
-                        Text {
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: root.detailPage || (root.notificationsOpen ? "Notifications" : "Quick Tools")
-                            font.family: Theme.font.display
-                            color: LivePalette.color.onSurface
-                            font.pixelSize: 20
-                            elide: Text.ElideRight
+                            spacing: 8
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 40
+                                Layout.maximumWidth: implicitWidth
+                                text: root.detailPage || (root.notificationsOpen ? "Notifications" : "Quick Tools")
+                                font.family: Theme.font.display
+                                color: LivePalette.color.onSurface
+                                font.pixelSize: 20
+                                elide: Text.ElideRight
+                            }
+
+                            // Tactile M3 Expressive "Pinned" status pill (appears smoothly when docked)
+                            Rectangle {
+                                id: pinnedBadge
+                                visible: !root.alertsOnly && opacity > 0.01
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: pinnedBadgeRow.implicitWidth + 14
+                                implicitHeight: 20
+                                radius: 10
+                                color: LivePalette.color.primaryContainer
+                                opacity: root.dockOccupied ? 1.0 : 0.0
+                                scale: root.dockOccupied ? 1.0 : 0.86
+                                transform: Translate {
+                                    x: root.dockOccupied ? 0 : -6
+                                    Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                }
+                                Behavior on opacity { NumberAnimation { duration: root.dockOccupied ? 220 : 140; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
+
+                                Row {
+                                    id: pinnedBadgeRow
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Rectangle {
+                                        width: 5; height: 5; radius: 2.5
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: LivePalette.color.primary
+                                    }
+                                    Text {
+                                        text: "PINNED"
+                                        font.family: toolsFont.name || Qt.application.font.family
+                                        font.pixelSize: 9
+                                        font.weight: Font.Bold
+                                        font.letterSpacing: 0.6
+                                        color: LivePalette.color.primary
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
                         }
+
                         Text {
                             Layout.fillWidth: true
                             text: root.pageSubtitle
@@ -374,10 +621,74 @@ PanelWindow {
                         }
                     }
 
-                    HeaderIconButton {
-                        iconName: "window-close-symbolic"
-                        label: "Close quick tools"
-                        onClicked: root.closeTools()
+                    // Pin Toggle + Close Header Action Pair
+                    Row {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 6
+
+                        // M3 Expressive Pin Dock Toggle Button (left of Close button)
+                        Rectangle {
+                            id: pinBtn
+                            visible: !root.alertsOnly
+                            width: 38
+                            height: 38
+                            radius: pinMouse.pressed ? 10 : (root.pinned ? 12 : 19)
+                            color: root.pinned ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
+                            scale: pinMouse.pressed ? 0.88 : (pinMouse.containsMouse ? 1.05 : 1.0)
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: root.pinned ? LivePalette.color.onPrimary : LivePalette.color.onSurface
+                                opacity: pinMouse.pressed ? 0.16 : pinMouse.containsMouse ? 0.08 : 0
+                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                            }
+
+                            SymbolIcon {
+                                id: pinGlyph
+                                anchors.centerIn: parent
+                                implicitWidth: 17
+                                implicitHeight: 17
+                                iconName: "view-pin-symbolic"
+                                tint: root.pinned
+                                    ? LivePalette.color.onPrimary
+                                    : (pinMouse.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurface)
+                                rotation: root.pinned ? 0 : 42
+                                Behavior on rotation {
+                                    NumberAnimation {
+                                        duration: Theme.motion.spatial
+                                        easing.type: Easing.OutBack
+                                        easing.overshoot: root.pinned ? 1.35 : 0.7
+                                    }
+                                }
+                                property real plungeY: 0
+                                transform: Translate { y: pinGlyph.plungeY }
+                            }
+
+                            SequentialAnimation {
+                                id: pinPlungeAnim
+                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 2.6; duration: 110; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 0; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                            }
+
+                            MouseArea {
+                                id: pinMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                Accessible.name: root.pinned ? "Unpin quick tools" : "Pin quick tools"
+                                onClicked: root.pinned = !root.pinned
+                            }
+                        }
+
+                        HeaderIconButton {
+                            iconName: "window-close-symbolic"
+                            label: "Close quick tools"
+                            onClicked: root.closeTools()
+                        }
                     }
                 }
 
@@ -496,12 +807,11 @@ PanelWindow {
                                         anchors.rightMargin: 10
                                         spacing: 10
 
-                                        Rectangle {
+                                        ClippingRectangle {
                                             Layout.preferredWidth: 46
                                             Layout.preferredHeight: 46
                                             radius: 14
                                             color: LivePalette.color.surfaceContainerHigh
-                                            clip: true
 
                                             Image {
                                                 anchors.fill: parent

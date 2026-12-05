@@ -38,6 +38,21 @@ ShellRoot {
         target: settings
         function onQuotaIntervalChanged() { quotaReader.running = true; }
     }
+    property var pinnedToolsWidths: ({})
+    function setPinnedToolsWidth(screenName, width) {
+        if (!screenName) return;
+        const w = Math.max(0, Math.round(Number(width) || 0));
+        if ((pinnedToolsWidths[screenName] || 0) === w) return;
+        const next = Object.assign({}, pinnedToolsWidths);
+        if (w > 0) next[screenName] = w;
+        else delete next[screenName];
+        pinnedToolsWidths = next;
+    }
+    function pinnedToolsWidthFor(screen) {
+        if (!screen || !screen.name) return 0;
+        return Number(pinnedToolsWidths[screen.name] || 0);
+    }
+
     property var notificationHistory: []
     property int unreadNotifications: 0
     property bool doNotDisturb: false
@@ -227,6 +242,7 @@ ShellRoot {
             screen: modelData
             shellState: root
             enabled: settings.desktopIcons
+            leftDockOffset: root.pinnedToolsWidthFor(modelData)
         }
     }
 
@@ -473,6 +489,7 @@ ShellRoot {
             earthquakeLive: root.earthquakeLive && settings.earthquakeInterval === 0
             onEarthquakeRefreshRequested: root.refreshEarthquake()
             settingsController: settings
+            leftDockOffset: root.pinnedToolsWidthFor(modelData)
         }
     }
 }

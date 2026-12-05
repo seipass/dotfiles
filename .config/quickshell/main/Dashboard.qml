@@ -20,7 +20,11 @@ Item {
     property date selectedDate: new Date()
     property date displayedMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
     readonly property int firstWeekday: Qt.locale().firstDayOfWeek % 7
+    readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
     signal settingsRequested()
+    signal closeRequested()
+
+    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
 
     function changeMonth(offset) {
         displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + offset, 1);
@@ -71,17 +75,25 @@ Item {
                 textColor: LivePalette.color.onSurface
             }
             ColumnLayout {
-                Layout.leftMargin: 18
+                Layout.leftMargin: 16
                 spacing: 1
-                Text { text: Qt.formatDateTime(root.panelDate, "dddd"); font.pixelSize: 14; font.weight: Font.Medium; color: LivePalette.color.onSurface }
-                Text { text: Qt.formatDateTime(root.panelDate, "yyyy年 M月 d日"); font.pixelSize: 12; color: LivePalette.color.onSurfaceVariant }
+                Text { text: Qt.formatDateTime(root.panelDate, "dddd"); font.family: root.uiFontFamily; font.pixelSize: 14; font.weight: Font.DemiBold; color: LivePalette.color.onSurface }
+                Text { text: Qt.formatDateTime(root.panelDate, "yyyy年 M月 d日"); font.family: root.uiFontFamily; font.pixelSize: 12; color: LivePalette.color.onSurfaceVariant }
             }
             Item { Layout.fillWidth: true }
-            HeaderIconButton {
+            Row {
                 Layout.alignment: Qt.AlignVCenter
-                iconName: "emblem-system-symbolic"
-                label: "Settings"
-                onClicked: root.settingsRequested()
+                spacing: 6
+                HeaderIconButton {
+                    iconName: "emblem-system-symbolic"
+                    label: "Settings"
+                    onClicked: root.settingsRequested()
+                }
+                HeaderIconButton {
+                    iconName: "window-close-symbolic"
+                    label: "Close"
+                    onClicked: root.closeRequested()
+                }
             }
         }
 
@@ -122,10 +134,10 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { Layout.fillWidth: true; text: root.weatherCity || "都市未設定"; font.pixelSize: 11; color: LivePalette.color.onSurfaceVariant; elide: Text.ElideRight }
-                        Text { Layout.fillWidth: true; text: root.weatherDescription || (root.weatherCity ? "天気を取得できません" : "設定から都市を選択"); font.pixelSize: 12; font.weight: Font.Medium; color: LivePalette.color.onSurface; elide: Text.ElideRight }
+                        Text { Layout.fillWidth: true; text: root.weatherCity || "都市未設定"; font.family: root.uiFontFamily; font.pixelSize: 11; color: LivePalette.color.onSurfaceVariant; elide: Text.ElideRight }
+                        Text { Layout.fillWidth: true; text: root.weatherDescription || (root.weatherCity ? "天気を取得できません" : "設定から都市を選択"); font.family: root.uiFontFamily; font.pixelSize: 12; font.weight: Font.Medium; color: LivePalette.color.onSurface; elide: Text.ElideRight }
                     }
-                    Text { text: root.weatherTemp || "—"; font.family: Theme.font.display; font.pixelSize: 22; color: LivePalette.color.primary }
+                    Text { text: root.weatherTemp || "—"; font.family: root.uiFontFamily; font.pixelSize: 19; font.weight: Font.Bold; color: LivePalette.color.primary }
                 }
             }
 
@@ -209,7 +221,30 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredWidth: 54
+                        Layout.preferredHeight: 54
+                        radius: 14
+                        color: LivePalette.color.surfaceContainerHigh
+                        clip: true
+
+                        Image {
+                            anchors.fill: parent
+                            source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+                            fillMode: Image.PreserveAspectCrop
+                            visible: status === Image.Ready
+                        }
+                        SymbolIcon {
+                            anchors.centerIn: parent
+                            visible: !root.player || !root.player.trackArtUrl
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            iconName: "audio-x-generic-symbolic"
+                            tint: LivePalette.color.primary
+                        }
+                    }
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -218,6 +253,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.player ? (root.player.trackTitle || root.player.identity) : "再生中のメディアはありません"
                             color: LivePalette.color.onSurface
+                            font.family: root.uiFontFamily
                             font.pixelSize: 15
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
@@ -226,6 +262,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.player ? (root.player.trackArtist || root.player.identity) : "メディアを再生すると表示されます"
                             color: LivePalette.color.onSurfaceVariant
+                            font.family: root.uiFontFamily
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
@@ -479,7 +516,7 @@ Item {
                     anchors.margins: 16
                     spacing: 12
 
-                    Text { text: "SYSTEM"; font.family: Theme.font.display; font.pixelSize: 15; color: LivePalette.color.onSurfaceVariant }
+                    Text { text: "System"; font.family: root.uiFontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: LivePalette.color.primary }
 
                     GridLayout {
                         Layout.fillWidth: true

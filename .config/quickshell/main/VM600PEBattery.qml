@@ -11,8 +11,8 @@ Item {
     FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
-    width: 165
-    height: 24
+    implicitWidth: rowLay.implicitWidth
+    implicitHeight: 26
 
     property int officialPercent: -1
     property int rawPercent: -1
@@ -83,8 +83,9 @@ Item {
     Component.onCompleted: refreshBattery()
 
     RowLayout {
+        id: rowLay
         anchors.fill: parent
-        spacing: 6
+        spacing: 5
 
         SymbolIcon {
             implicitWidth: 14

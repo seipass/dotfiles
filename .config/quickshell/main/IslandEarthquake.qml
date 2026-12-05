@@ -10,6 +10,8 @@ Item {
 
     FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
+    implicitWidth: Math.min(188, eqRow.implicitWidth + 6)
+    implicitHeight: 26
 
     readonly property int maxScale: Number(earthquakeInfo?.maxScale ?? -1)
     readonly property string scaleLabel: {
@@ -45,10 +47,11 @@ Item {
     }
 
     RowLayout {
+        id: eqRow
         anchors.fill: parent
-        anchors.leftMargin: 2
-        anchors.rightMargin: 4
-        spacing: 7
+        anchors.leftMargin: 0
+        anchors.rightMargin: 2
+        spacing: 6
 
         // M3 Intensity Pill Badge
         Rectangle {

@@ -6,6 +6,7 @@ import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import "Theme.js" as Theme
 
 PanelWindow {
@@ -112,8 +113,8 @@ PanelWindow {
     readonly property real earthquakeHeight: Math.min(600, maxPanelHeight)
     readonly property real targetExpandedHeight: expandedView === "earthquake" ? earthquakeHeight : dashboardHeight
     readonly property real availWidth: root.width > 0 ? root.width : (root.screen ? root.screen.width - Theme.shape.railReservation : 1860)
-    readonly property real collapsedHeight: 34
-    readonly property real collapsedWidth: Math.min(availWidth - 180, Math.max(260, collapsedRow.implicitWidth + 16))
+    readonly property real collapsedHeight: Theme.shape.islandHeight
+    readonly property real collapsedWidth: Math.min(availWidth - 180, Math.max(280, collapsedRow.implicitWidth + 24))
     readonly property real expandedWidth: Math.min(availWidth - 32, 588)
 
     MouseArea {
@@ -134,29 +135,26 @@ PanelWindow {
         root.entered = true;
     })
 
-    // True Floating Dynamic Island Capsule
+    // Top-attached Dynamic Island Notch (borderless, flush to top edge with concave fillets)
     Rectangle {
         id: island
 
         x: Math.round((root.screen.width - width) / 2 - (root.screen.width - parent.width))
-        y: root.entered ? (root.expanded ? 8 : 5) : -44
+        y: root.entered ? Theme.shape.islandInset : -root.collapsedHeight
         width: root.expanded ? root.expandedWidth : root.collapsedWidth
         height: root.expanded ? root.targetExpandedHeight : root.collapsedHeight
-        radius: root.expanded ? 28 : 17
         color: LivePalette.color.surface
-        border.width: 1
-        border.color: root.expanded
-            ? Qt.alpha(LivePalette.color.onSurface, 0.10)
-            : (islandHover.hovered ? Qt.alpha(LivePalette.color.primary, 0.28) : Qt.alpha(LivePalette.color.onSurface, 0.07))
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: root.expanded ? 28 : 20
+        bottomRightRadius: root.expanded ? 28 : 20
+        border.width: 0
         opacity: root.entered ? 1 : 0
-        scale: (!root.expanded && islandHover.hovered) ? 1.018 : 1.0
-        clip: true
-
-        HoverHandler { id: islandHover }
+        clip: false
 
         Behavior on width {
             NumberAnimation {
-                duration: root.expanded ? Theme.motion.spatial : 260
+                duration: root.expanded ? Theme.motion.spatial : 240
                 easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
                 easing.overshoot: root.expanded ? 0.55 : 0
             }
@@ -168,23 +166,63 @@ PanelWindow {
                 easing.overshoot: root.expanded ? Theme.motion.overshootGentle : 0
             }
         }
-        Behavior on radius { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
+        Behavior on bottomLeftRadius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on bottomRightRadius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motion.spatialSlow; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-        Behavior on border.color { ColorAnimation { duration: Theme.motion.fast } }
 
-        // Subtle top inner accent sheen when media is playing or expanded
+        // Smooth top-left & top-right concave fillets seamlessly merging with top edge
+        Shape {
+            x: -16
+            y: 0
+            width: 16
+            height: 16
+            antialiasing: true
+            ShapePath {
+                fillColor: LivePalette.color.surface
+                strokeWidth: 0
+                startX: 0; startY: 0
+                PathLine { x: 16; y: 0 }
+                PathLine { x: 16; y: 16 }
+                PathCubic { control1X: 16; control1Y: 7.16; control2X: 8.84; control2Y: 0; x: 0; y: 0 }
+            }
+        }
+
+        Shape {
+            x: island.width
+            y: 0
+            width: 16
+            height: 16
+            antialiasing: true
+            ShapePath {
+                fillColor: LivePalette.color.surface
+                strokeWidth: 0
+                startX: 16; startY: 0
+                PathLine { x: 0; y: 0 }
+                PathLine { x: 0; y: 16 }
+                PathCubic { control1X: 0; control1Y: 7.16; control2X: 7.16; control2Y: 0; x: 16; y: 0 }
+            }
+        }
+
+        // Clipped inner sheen (playing / expanded accent glow)
         Rectangle {
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: root.expanded ? 90 : parent.height
-            radius: parent.radius
-            opacity: root.musicPlaying ? 0.14 : (root.expanded ? 0.07 : 0.0)
-            Behavior on opacity { NumberAnimation { duration: 240 } }
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: LivePalette.color.primary }
-                GradientStop { position: 1.0; color: "transparent" }
+            anchors.fill: parent
+            topLeftRadius: 0; topRightRadius: 0
+            bottomLeftRadius: island.bottomLeftRadius
+            bottomRightRadius: island.bottomRightRadius
+            color: "transparent"
+            clip: true
+
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: root.expanded ? 96 : parent.height
+                opacity: root.musicPlaying ? 0.14 : (root.expanded ? 0.06 : 0.0)
+                Behavior on opacity { NumberAnimation { duration: 240 } }
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 1.0; color: LivePalette.color.primary }
+                }
             }
         }
 

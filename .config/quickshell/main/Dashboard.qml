@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -66,7 +67,9 @@ Item {
         // Header
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 50
+            Layout.preferredHeight: 48
+            Layout.leftMargin: 6
+            Layout.rightMargin: 2
             spacing: 0
             RollingClock {
                 text: Qt.formatDateTime(root.panelDate, "HH:mm")
@@ -97,25 +100,25 @@ Item {
             }
         }
 
-        // Weather & Volume Row (M3 Tonal Cards)
+        // Weather & Volume Row (M3 Tonal Capsule Pills — symmetric concentric 16 + 8 = 24)
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.minimumHeight: 46
-            Layout.preferredHeight: 46
-            Layout.maximumHeight: 46
+            Layout.minimumHeight: 48
+            Layout.preferredHeight: 48
+            Layout.maximumHeight: 48
             spacing: 10
 
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 2
                 Layout.fillHeight: true
-                radius: 23
+                radius: 24
                 color: LivePalette.color.surfaceContainer
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
+                    anchors.leftMargin: 8
                     anchors.rightMargin: 16
                     spacing: 10
 
@@ -145,29 +148,36 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.fillHeight: true
-                radius: 23
+                radius: 24
                 color: LivePalette.color.surfaceContainer
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
+                    anchors.leftMargin: 8
                     anchors.rightMargin: 14
                     spacing: 8
 
                     Rectangle {
-                        Layout.preferredWidth: 30
-                        Layout.preferredHeight: 30
-                        radius: volMuteMouse.pressed ? 9 : 15
-                        color: volMuteMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                        scale: volMuteMouse.pressed ? 0.88 : (volMuteMouse.containsMouse ? 1.05 : 1.0)
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        radius: volMuteMouse.pressed ? 10 : 16
+                        color: root.volumeMuted ? LivePalette.color.errorContainer : LivePalette.color.primaryContainer
+                        scale: volMuteMouse.pressed ? 0.90 : (volMuteMouse.containsMouse ? 1.05 : 1.0)
                         Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: LivePalette.color.onSurface
+                            opacity: volMuteMouse.pressed ? 0.14 : volMuteMouse.containsMouse ? 0.08 : 0
+                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                        }
                         SymbolIcon {
                             anchors.centerIn: parent
                             implicitWidth: 16; implicitHeight: 16
                             iconName: root.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                            tint: root.volumeMuted ? LivePalette.color.onSurfaceVariant : LivePalette.color.primary
+                            tint: root.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
                         }
                         MouseArea {
                             id: volMuteMouse
@@ -187,7 +197,8 @@ Item {
                     }
                     Text {
                         text: root.volumeMuted ? "MUTE" : root.volumePercent + "%"
-                        color: root.volumeMuted ? LivePalette.color.onSurfaceVariant : LivePalette.color.primary
+                        color: root.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
+                        font.family: root.uiFontFamily
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
@@ -195,40 +206,39 @@ Item {
             }
         }
 
-        // Media Card (M3 Extra Large)
-        Rectangle {
+        // Media Card (M3 Expressive true GPU-rounded ClippingRectangle)
+        ClippingRectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 156
+            Layout.preferredHeight: 154
             radius: 24
             color: LivePalette.color.surfaceContainer
-            clip: true
 
             Image {
                 anchors.fill: parent
                 source: root.player ? root.player.trackArtUrl : ""
                 fillMode: Image.PreserveAspectCrop
-                opacity: 0.35
+                opacity: 0.30
             }
             Rectangle {
                 anchors.fill: parent
-                color: Qt.alpha(LivePalette.color.surface, 0.72)
+                radius: 24
+                color: Qt.alpha(LivePalette.color.surfaceContainer, 0.72)
             }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 18
+                anchors.margins: 16
                 spacing: 8
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 12
 
-                    Rectangle {
+                    ClippingRectangle {
                         Layout.preferredWidth: 54
                         Layout.preferredHeight: 54
-                        radius: 14
+                        radius: 16
                         color: LivePalette.color.surfaceContainerHigh
-                        clip: true
 
                         Image {
                             anchors.fill: parent
@@ -278,16 +288,15 @@ Item {
                                 required property string modelData
                                 readonly property bool isPlay: index === 1
                                 readonly property bool canAct: !!root.player && (index === 0 ? root.player.canGoPrevious : index === 1 ? root.player.canTogglePlaying : root.player.canGoNext)
-                                width: isPlay ? 42 : 34
+                                width: isPlay ? 44 : 34
                                 height: width
                                 radius: isPlay
-                                    ? ((root.player && root.player.isPlaying) ? width / 2 : 12)
-                                    : width / 2
+                                    ? ((root.player && root.player.isPlaying) ? width / 2 : 14)
+                                    : (mediaBtnMouse.pressed ? 10 : width / 2)
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: isPlay
                                     ? (canAct ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh)
-                                    : LivePalette.color.surfaceContainerHigh
-                                opacity: canAct ? 1 : 0.4
+                                    : Qt.alpha(LivePalette.color.surfaceContainerHigh, canAct ? 0.95 : 0.65)
                                 scale: mediaBtnMouse.pressed ? 0.88 : (mediaBtn.isPlay && mediaBtnMouse.containsMouse ? 1.05 : 1.0)
                                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
                                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
@@ -301,8 +310,9 @@ Item {
                                 }
                                 SymbolIcon {
                                     anchors.centerIn: parent
-                                    implicitWidth: mediaBtn.isPlay ? 18 : 16
-                                    implicitHeight: mediaBtn.isPlay ? 18 : 16
+                                    implicitWidth: mediaBtn.isPlay ? 18 : 15
+                                    implicitHeight: mediaBtn.isPlay ? 18 : 15
+                                    opacity: mediaBtn.canAct ? 1.0 : 0.42
                                     iconName: mediaBtn.isPlay && root.player && root.player.isPlaying ? "media-playback-pause-symbolic" : mediaBtn.modelData
                                     tint: mediaBtn.isPlay && mediaBtn.canAct ? LivePalette.color.onPrimary : LivePalette.color.onSurface
                                 }
@@ -338,9 +348,9 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: root.timeString(root.player ? root.player.position : 0); color: LivePalette.color.onSurfaceVariant; font.pixelSize: 11 }
+                    Text { text: root.timeString(root.player ? root.player.position : 0); color: LivePalette.color.onSurfaceVariant; font.family: root.uiFontFamily; font.pixelSize: 11 }
                     Item { Layout.fillWidth: true }
-                    Text { text: root.timeString(root.player ? root.player.length : 0); color: LivePalette.color.onSurfaceVariant; font.pixelSize: 11 }
+                    Text { text: root.timeString(root.player ? root.player.length : 0); color: LivePalette.color.onSurfaceVariant; font.family: root.uiFontFamily; font.pixelSize: 11 }
                 }
             }
         }
@@ -369,6 +379,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: Qt.formatDate(root.displayedMonth, "yyyy年 M月")
+                            font.family: root.uiFontFamily
                             font.pixelSize: 14
                             font.weight: Font.DemiBold
                             color: LivePalette.color.onSurface
@@ -376,7 +387,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 46; Layout.preferredHeight: 28
                             radius: todayMouse.pressed ? 9 : 14
-                            color: LivePalette.color.surfaceContainerHigh
+                            color: LivePalette.color.primaryContainer
                             scale: todayMouse.pressed ? 0.90 : (todayMouse.containsMouse ? 1.04 : 1.0)
                             Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
@@ -385,38 +396,60 @@ Item {
                                 opacity: todayMouse.pressed ? 0.12 : todayMouse.containsMouse ? 0.08 : 0
                                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
                             }
-                            Text { anchors.centerIn: parent; text: "今日"; font.pixelSize: 11; font.weight: Font.Medium; color: LivePalette.color.primary }
+                            Text { anchors.centerIn: parent; text: "今日"; font.family: root.uiFontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; color: LivePalette.color.primary }
                             MouseArea { id: todayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.goToToday() }
                         }
-                        Rectangle {
-                            Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                            radius: previousMouse.pressed ? 9 : 14
-                            color: LivePalette.color.surfaceContainerHigh
-                            scale: previousMouse.pressed ? 0.88 : (previousMouse.containsMouse ? 1.05 : 1.0)
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        // M3 Expressive Connected Month Nav Pair
+                        Row {
+                            spacing: 2
                             Rectangle {
-                                anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
-                                opacity: previousMouse.pressed ? 0.12 : previousMouse.containsMouse ? 0.08 : 0
-                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                                width: 28; height: 28
+                                topLeftRadius: previousMouse.pressed ? 9 : 14
+                                bottomLeftRadius: previousMouse.pressed ? 9 : 14
+                                topRightRadius: previousMouse.pressed ? 9 : 5
+                                bottomRightRadius: previousMouse.pressed ? 9 : 5
+                                color: LivePalette.color.surfaceContainerHigh
+                                scale: previousMouse.pressed ? 0.90 : 1.0
+                                Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    topLeftRadius: parent.topLeftRadius; bottomLeftRadius: parent.bottomLeftRadius
+                                    topRightRadius: parent.topRightRadius; bottomRightRadius: parent.bottomRightRadius
+                                    color: LivePalette.color.onSurface
+                                    opacity: previousMouse.pressed ? 0.12 : previousMouse.containsMouse ? 0.08 : 0
+                                    Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                                }
+                                Text { anchors.centerIn: parent; text: "‹"; font.family: root.uiFontFamily; font.pixelSize: 18; color: LivePalette.color.onSurface }
+                                MouseArea { id: previousMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(-1) }
                             }
-                            Text { anchors.centerIn: parent; text: "‹"; font.pixelSize: 18; color: LivePalette.color.onSurface }
-                            MouseArea { id: previousMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(-1) }
-                        }
-                        Rectangle {
-                            Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                            radius: nextMouse.pressed ? 9 : 14
-                            color: LivePalette.color.surfaceContainerHigh
-                            scale: nextMouse.pressed ? 0.88 : (nextMouse.containsMouse ? 1.05 : 1.0)
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                             Rectangle {
-                                anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
-                                opacity: nextMouse.pressed ? 0.12 : nextMouse.containsMouse ? 0.08 : 0
-                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                                width: 28; height: 28
+                                topLeftRadius: nextMouse.pressed ? 9 : 5
+                                bottomLeftRadius: nextMouse.pressed ? 9 : 5
+                                topRightRadius: nextMouse.pressed ? 9 : 14
+                                bottomRightRadius: nextMouse.pressed ? 9 : 14
+                                color: LivePalette.color.surfaceContainerHigh
+                                scale: nextMouse.pressed ? 0.90 : 1.0
+                                Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    topLeftRadius: parent.topLeftRadius; bottomLeftRadius: parent.bottomLeftRadius
+                                    topRightRadius: parent.topRightRadius; bottomRightRadius: parent.bottomRightRadius
+                                    color: LivePalette.color.onSurface
+                                    opacity: nextMouse.pressed ? 0.12 : nextMouse.containsMouse ? 0.08 : 0
+                                    Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                                }
+                                Text { anchors.centerIn: parent; text: "›"; font.family: root.uiFontFamily; font.pixelSize: 18; color: LivePalette.color.onSurface }
+                                MouseArea { id: nextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(1) }
                             }
-                            Text { anchors.centerIn: parent; text: "›"; font.pixelSize: 18; color: LivePalette.color.onSurface }
-                            MouseArea { id: nextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(1) }
                         }
                     }
 
@@ -430,6 +463,7 @@ Item {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: Qt.formatDate(new Date(2023, 0, 1 + (index + root.firstWeekday) % 7), "ddd")
                                 color: LivePalette.color.onSurfaceVariant
+                                font.family: root.uiFontFamily
                                 font.pixelSize: 11
                             }
                         }
@@ -476,6 +510,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: dayCell.date.getDate()
+                                    font.family: root.uiFontFamily
                                     font.pixelSize: 11
                                     font.weight: dayCell.selected || dayCell.today ? Font.DemiBold : Font.Normal
                                     color: dayCell.selected ? LivePalette.color.onPrimary : dayCell.inMonth ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant
@@ -499,6 +534,7 @@ Item {
                         Layout.fillWidth: true
                         text: Qt.formatDate(root.selectedDate, "M月d日 dddd")
                         color: LivePalette.color.onSurfaceVariant
+                        font.family: root.uiFontFamily
                         font.pixelSize: 11
                     }
                 }
@@ -514,15 +550,16 @@ Item {
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 16
-                    spacing: 12
+                    spacing: 10
 
                     Text { text: "System"; font.family: root.uiFontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: LivePalette.color.primary }
 
+                    Item { Layout.fillHeight: true }
+
                     GridLayout {
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
                         columns: 2
-                        rowSpacing: 8
+                        rowSpacing: 12
                         columnSpacing: 6
 
                         WavyRing {

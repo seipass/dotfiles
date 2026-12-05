@@ -109,13 +109,13 @@ PanelWindow {
     }
 
     readonly property real maxPanelHeight: root.screen ? root.screen.height - 40 : 1040
-    readonly property real dashboardHeight: Math.min(648, maxPanelHeight)
+    readonly property real dashboardHeight: Math.min(640, maxPanelHeight)
     readonly property real earthquakeHeight: Math.min(600, maxPanelHeight)
     readonly property real targetExpandedHeight: expandedView === "earthquake" ? earthquakeHeight : dashboardHeight
     readonly property real availWidth: root.width > 0 ? root.width : (root.screen ? root.screen.width - Theme.shape.railReservation : 1860)
     readonly property real collapsedHeight: Theme.shape.islandHeight
-    readonly property real collapsedWidth: Math.min(availWidth - 180, Math.max(280, collapsedRow.implicitWidth + 24))
-    readonly property real expandedWidth: Math.min(availWidth - 32, 588)
+    readonly property real collapsedWidth: Math.round(Math.min(availWidth - 180, Math.max(280, collapsedRow.implicitWidth + 12)))
+    readonly property real expandedWidth: Math.round(Math.min(availWidth - 32, 576))
 
     MouseArea {
         anchors.fill: parent
@@ -135,20 +135,18 @@ PanelWindow {
         root.entered = true;
     })
 
-    // Top-attached Dynamic Island Notch (borderless, flush to top edge with concave fillets)
-    Rectangle {
+    // Top-attached Dynamic Island Notch — single unified GPU-curved Shape (zero seams, exact concentricity)
+    Item {
         id: island
+
+        property real joinRadius: root.expanded ? 24 : 18
+        property real bottomRadius: root.expanded ? 38 : 20
+        readonly property real curve: 0.55228475
 
         x: Math.round((root.screen.width - width) / 2 - (root.screen.width - parent.width))
         y: root.entered ? Theme.shape.islandInset : -root.collapsedHeight
         width: root.expanded ? root.expandedWidth : root.collapsedWidth
         height: root.expanded ? root.targetExpandedHeight : root.collapsedHeight
-        color: LivePalette.color.surface
-        topLeftRadius: 0
-        topRightRadius: 0
-        bottomLeftRadius: root.expanded ? 28 : 20
-        bottomRightRadius: root.expanded ? 28 : 20
-        border.width: 0
         opacity: root.entered ? 1 : 0
         clip: false
 
@@ -156,7 +154,7 @@ PanelWindow {
             NumberAnimation {
                 duration: root.expanded ? Theme.motion.spatial : 240
                 easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.expanded ? 0.55 : 0
+                easing.overshoot: root.expanded ? 0.50 : 0
             }
         }
         Behavior on height {
@@ -166,62 +164,78 @@ PanelWindow {
                 easing.overshoot: root.expanded ? Theme.motion.overshootGentle : 0
             }
         }
-        Behavior on bottomLeftRadius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on bottomRightRadius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on joinRadius { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on bottomRadius { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: Theme.motion.spatialSlow; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
-        // Smooth top-left & top-right concave fillets seamlessly merging with top edge
+        // Single continuous vector path: top-left concave flare + body + rounded bottom + top-right concave flare
         Shape {
-            x: -16
+            id: notchShape
+            readonly property real j: Math.max(0, Math.min(island.joinRadius, island.height * 0.48))
+            readonly property real r: Math.max(0, Math.min(island.bottomRadius, island.height - j, island.width * 0.5))
+            readonly property real w: island.width
+            readonly property real h: island.height
+            readonly property real k: island.curve
+
+            x: -j
             y: 0
-            width: 16
-            height: 16
+            width: w + j * 2
+            height: h
             antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+
             ShapePath {
                 fillColor: LivePalette.color.surface
                 strokeWidth: 0
-                startX: 0; startY: 0
-                PathLine { x: 16; y: 0 }
-                PathLine { x: 16; y: 16 }
-                PathCubic { control1X: 16; control1Y: 7.16; control2X: 8.84; control2Y: 0; x: 0; y: 0 }
-            }
-        }
+                Behavior on fillColor { ColorAnimation { duration: Theme.motion.fast } }
 
-        Shape {
-            x: island.width
-            y: 0
-            width: 16
-            height: 16
-            antialiasing: true
-            ShapePath {
-                fillColor: LivePalette.color.surface
-                strokeWidth: 0
-                startX: 16; startY: 0
-                PathLine { x: 0; y: 0 }
-                PathLine { x: 0; y: 16 }
-                PathCubic { control1X: 0; control1Y: 7.16; control2X: 7.16; control2Y: 0; x: 16; y: 0 }
-            }
-        }
+                // Top-left tip → top-right tip
+                startX: 0
+                startY: 0
+                PathLine { x: notchShape.w + notchShape.j * 2; y: 0 }
 
-        // Clipped inner sheen (playing / expanded accent glow)
-        Rectangle {
-            anchors.fill: parent
-            topLeftRadius: 0; topRightRadius: 0
-            bottomLeftRadius: island.bottomLeftRadius
-            bottomRightRadius: island.bottomRightRadius
-            color: "transparent"
-            clip: true
+                // Top-right concave quarter-circle flare: (w + 2j, 0) → (w + j, j)
+                PathCubic {
+                    control1X: notchShape.w + notchShape.j * (2 - notchShape.k)
+                    control1Y: 0
+                    control2X: notchShape.w + notchShape.j
+                    control2Y: notchShape.j * (1 - notchShape.k)
+                    x: notchShape.w + notchShape.j
+                    y: notchShape.j
+                }
 
-            Rectangle {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: root.expanded ? 96 : parent.height
-                opacity: root.musicPlaying ? 0.14 : (root.expanded ? 0.06 : 0.0)
-                Behavior on opacity { NumberAnimation { duration: 240 } }
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: LivePalette.color.primary }
+                // Right vertical edge → bottom-right convex corner
+                PathLine { x: notchShape.w + notchShape.j; y: notchShape.h - notchShape.r }
+                PathCubic {
+                    control1X: notchShape.w + notchShape.j
+                    control1Y: notchShape.h - notchShape.r * (1 - notchShape.k)
+                    control2X: notchShape.w + notchShape.j - notchShape.r * (1 - notchShape.k)
+                    control2Y: notchShape.h
+                    x: notchShape.w + notchShape.j - notchShape.r
+                    y: notchShape.h
+                }
+
+                // Bottom edge → bottom-left convex corner
+                PathLine { x: notchShape.j + notchShape.r; y: notchShape.h }
+                PathCubic {
+                    control1X: notchShape.j + notchShape.r * (1 - notchShape.k)
+                    control1Y: notchShape.h
+                    control2X: notchShape.j
+                    control2Y: notchShape.h - notchShape.r * (1 - notchShape.k)
+                    x: notchShape.j
+                    y: notchShape.h - notchShape.r
+                }
+
+                // Left vertical edge → top-left concave quarter-circle flare: (j, j) → (0, 0)
+                PathLine { x: notchShape.j; y: notchShape.j }
+                PathCubic {
+                    control1X: notchShape.j
+                    control1Y: notchShape.j * (1 - notchShape.k)
+                    control2X: notchShape.j * notchShape.k
+                    control2Y: 0
+                    x: 0
+                    y: 0
                 }
             }
         }
@@ -247,16 +261,17 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: root.expanded ? 90 : 180; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-            // Left Activity Pill (Music / Earthquake / Battery / Custom)
+            // Left Activity Pill (concentric radius 14 inside outer 20 with 6px margin)
             Rectangle {
                 id: extPill
+                readonly property bool musicHighlighted: root.settingsController.islandDisplay === "music" && root.musicPlaying
                 visible: islandExtension.source.toString() !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(208, Math.max(68, (islandExtension.item ? islandExtension.item.implicitWidth : 80) + 14))
-                height: 26
-                radius: 13
-                color: root.musicPlaying
-                    ? Qt.alpha(LivePalette.color.primaryContainer, 0.72)
+                width: Math.min(208, Math.max(72, (islandExtension.item ? islandExtension.item.implicitWidth : 80) + 16))
+                height: 28
+                radius: 14
+                color: musicHighlighted
+                    ? LivePalette.color.primaryContainer
                     : LivePalette.color.surfaceContainer
 
                 Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -265,8 +280,8 @@ PanelWindow {
                 Loader {
                     id: islandExtension
                     anchors.fill: parent
-                    anchors.leftMargin: 7
-                    anchors.rightMargin: 7
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
                     source: root.settingsController.islandDisplay === "music" ? "IslandMusic.qml"
                         : root.settingsController.islandDisplay === "earthquake" ? "IslandEarthquake.qml"
                         : root.settingsController.islandDisplay === "custom" ? root.settingsController.islandPlugin : ""
@@ -293,13 +308,13 @@ PanelWindow {
                 id: clockPill
                 anchors.verticalCenter: parent.verticalCenter
                 width: clockRow.implicitWidth + 18
-                height: 26
-                radius: clockMouse.pressed ? 9 : 13
+                height: 28
+                radius: clockMouse.pressed ? 9 : 14
                 color: clockMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
                 scale: clockMouse.pressed ? 0.94 : 1.0
-                Behavior on radius { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
 
                 Row {
                     id: clockRow
@@ -343,133 +358,154 @@ PanelWindow {
                 }
             }
 
-            // Weather Pill
-            Rectangle {
-                visible: !!root.weatherTemp
+            // Right M3 Expressive Connected Utility Group (Weather + Volume)
+            Row {
+                id: utilityGroup
                 anchors.verticalCenter: parent.verticalCenter
-                width: weatherRow.implicitWidth + 14
-                height: 26
-                radius: weatherMouse.pressed ? 9 : 13
-                color: weatherMouse.containsMouse
-                    ? LivePalette.color.surfaceContainerHigh
-                    : LivePalette.color.surfaceContainer
-                scale: weatherMouse.pressed ? 0.93 : 1.0
-                Behavior on radius { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                spacing: 3
 
-                Row {
-                    id: weatherRow
-                    anchors.centerIn: parent
-                    spacing: 4
+                // Weather Pill (left half of connected group when visible)
+                Rectangle {
+                    id: weatherPill
+                    visible: !!root.weatherTemp
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: weatherRow.implicitWidth + 16
+                    height: 28
+                    topLeftRadius: weatherMouse.pressed ? 10 : 14
+                    bottomLeftRadius: weatherMouse.pressed ? 10 : 14
+                    topRightRadius: weatherMouse.pressed ? 10 : 6
+                    bottomRightRadius: weatherMouse.pressed ? 10 : 6
+                    color: weatherMouse.containsMouse
+                        ? LivePalette.color.surfaceContainerHigh
+                        : LivePalette.color.surfaceContainer
+                    scale: weatherMouse.pressed ? 0.94 : 1.0
+                    Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
 
-                    SymbolIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitWidth: 13
-                        implicitHeight: 13
-                        iconName: root.weatherIcon
-                        tint: LivePalette.color.primary
-                    }
+                    Row {
+                        id: weatherRow
+                        anchors.centerIn: parent
+                        spacing: 4
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.weatherTemp
-                        color: LivePalette.color.onSurface
-                        font.family: root.uiFontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                    }
-                }
+                        SymbolIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: 13
+                            implicitHeight: 13
+                            iconName: root.weatherIcon
+                            tint: LivePalette.color.primary
+                        }
 
-                MouseArea {
-                    id: weatherMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.expandedView = "dashboard";
-                        root.expanded = true;
-                    }
-                }
-            }
-
-            // Volume Pill (expands dynamically with live progress track while scrolling!)
-            Rectangle {
-                id: volPill
-                anchors.verticalCenter: parent.verticalCenter
-                width: volumeContent.implicitWidth + 14
-                height: 26
-                radius: volMouse.pressed ? 9 : 13
-                color: root.volumeMuted
-                    ? Qt.alpha(LivePalette.color.errorContainer, volMouse.containsMouse ? 0.9 : 0.72)
-                    : (root.volumeScrolling
-                        ? LivePalette.color.primaryContainer
-                        : (volMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
-                scale: volMouse.pressed ? 0.93 : 1.0
-                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                Behavior on radius { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                Row {
-                    id: volumeContent
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    SymbolIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitWidth: 13
-                        implicitHeight: 13
-                        iconName: root.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                        tint: root.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
-                    }
-
-                    // Live inline volume bar shown dynamically during wheel adjustment
-                    Rectangle {
-                        visible: width > 1
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: root.volumeScrolling && !root.volumeMuted ? 46 : 0
-                        height: 5
-                        radius: 2.5
-                        clip: true
-                        color: Qt.alpha(LivePalette.color.surface, 0.65)
-                        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                        Rectangle {
-                            width: parent.width * Math.max(0, Math.min(100, root.volumePercent)) / 100
-                            height: parent.height
-                            radius: 2.5
-                            color: LivePalette.color.primary
-                            Behavior on width { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.weatherTemp
+                            color: LivePalette.color.onSurface
+                            font.family: root.uiFontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
                         }
                     }
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.volumeMuted ? "MUTE"
-                            : root.volumeAvailable ? root.volumePercent + "%" : "—"
-                        color: root.volumeMuted ? LivePalette.color.error : LivePalette.color.onSurface
-                        font.family: root.uiFontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
+                    MouseArea {
+                        id: weatherMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.expandedView = "dashboard";
+                            root.expanded = true;
+                        }
                     }
                 }
 
-                MouseArea {
-                    id: volMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-                    onWheel: function(wheel) {
-                        root.volumeScrolling = true;
-                        volScrollReset.restart();
-                        const amount = wheel.angleDelta.y > 0 ? "2%+" : "2%-";
-                        Quickshell.execDetached([
-                            "wpctl", "set-volume", "-l", "1",
-                            "@DEFAULT_AUDIO_SINK@", amount
-                        ]);
+                // Volume Pill (right half of connected group; morphs to full capsule while scrolling/muted)
+                Rectangle {
+                    id: volPill
+                    readonly property bool detachedShape: !weatherPill.visible || root.volumeScrolling || root.volumeMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: volumeContent.implicitWidth + 16
+                    height: 28
+                    topLeftRadius: volMouse.pressed ? 10 : (detachedShape ? 14 : 6)
+                    bottomLeftRadius: volMouse.pressed ? 10 : (detachedShape ? 14 : 6)
+                    topRightRadius: volMouse.pressed ? 10 : 14
+                    bottomRightRadius: volMouse.pressed ? 10 : 14
+                    color: root.volumeMuted
+                        ? LivePalette.color.errorContainer
+                        : (root.volumeScrolling
+                            ? LivePalette.color.primaryContainer
+                            : (volMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
+                    scale: volMouse.pressed ? 0.94 : 1.0
+                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+
+                    Row {
+                        id: volumeContent
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        SymbolIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: 13
+                            implicitHeight: 13
+                            iconName: root.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                            tint: root.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
+                        }
+
+                        // Live inline volume bar shown dynamically during wheel adjustment
+                        Rectangle {
+                            visible: width > 1
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: root.volumeScrolling && !root.volumeMuted ? 46 : 0
+                            height: 5
+                            radius: 2.5
+                            clip: true
+                            color: Qt.alpha(LivePalette.color.surface, 0.65)
+                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                            Rectangle {
+                                width: parent.width * Math.max(0, Math.min(100, root.volumePercent)) / 100
+                                height: parent.height
+                                radius: 2.5
+                                color: LivePalette.color.primary
+                                Behavior on width { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.volumeMuted ? "MUTE"
+                                : root.volumeAvailable ? root.volumePercent + "%" : "—"
+                            color: root.volumeMuted ? LivePalette.color.error : LivePalette.color.onSurface
+                            font.family: root.uiFontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    MouseArea {
+                        id: volMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+                        onWheel: function(wheel) {
+                            root.volumeScrolling = true;
+                            volScrollReset.restart();
+                            const amount = wheel.angleDelta.y > 0 ? "2%+" : "2%-";
+                            Quickshell.execDetached([
+                                "wpctl", "set-volume", "-l", "1",
+                                "@DEFAULT_AUDIO_SINK@", amount
+                            ]);
+                        }
                     }
                 }
             }
@@ -479,7 +515,7 @@ PanelWindow {
         Item {
             id: dashboardViewport
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.margins: 14
             clip: true
             visible: opacity > 0.01
             opacity: root.expanded ? 1 : 0
@@ -507,7 +543,7 @@ PanelWindow {
                 visible: opacity > 0.01
                 enabled: root.expanded && activeView
                 width: parent.width
-                height: root.dashboardHeight - 40
+                height: root.dashboardHeight - 28
                 Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 panelDate: root.panelDate
@@ -533,7 +569,7 @@ PanelWindow {
                 visible: opacity > 0.01
                 enabled: root.expanded && activeView
                 width: parent.width
-                height: root.earthquakeHeight - 40
+                height: root.earthquakeHeight - 28
                 Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 history: root.earthquakeHistory

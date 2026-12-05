@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Hyprland
+import Quickshell.Widgets
 import "Theme.js" as Theme
 
 Item {
@@ -19,13 +20,12 @@ Item {
         anchors.fill: parent
         spacing: 6
 
-        // Compact Rounded Album Art / Music Badge
-        Rectangle {
-            Layout.preferredWidth: 18
-            Layout.preferredHeight: 18
-            radius: 5
+        // Compact GPU-Rounded Album Art / Music Badge
+        ClippingRectangle {
+            Layout.preferredWidth: 20
+            Layout.preferredHeight: 20
+            radius: 6
             color: root.playing ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
-            clip: true
 
             Image {
                 anchors.fill: parent

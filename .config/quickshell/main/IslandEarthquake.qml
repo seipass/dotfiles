@@ -8,6 +8,9 @@ Item {
     property bool loading: false
     signal clicked()
 
+    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
+
     readonly property int maxScale: Number(earthquakeInfo?.maxScale ?? -1)
     readonly property string scaleLabel: {
         switch (maxScale) {
@@ -49,46 +52,31 @@ Item {
 
         // M3 Intensity Pill Badge
         Rectangle {
-            Layout.preferredWidth: 26
-            Layout.preferredHeight: 26
-            radius: eqMouse.pressed ? 8 : 13
+            Layout.preferredWidth: 22
+            Layout.preferredHeight: 22
+            radius: eqMouse.pressed ? 7 : 11
             color: root.badgeBg
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on radius { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
             Text {
                 anchors.centerIn: parent
                 text: root.scaleLabel
                 color: root.badgeFg
-                font.pixelSize: 11
+                font.family: root.uiFontFamily
+                font.pixelSize: 10
                 font.weight: Font.Bold
             }
         }
 
-        ColumnLayout {
+        Text {
             Layout.fillWidth: true
-            spacing: 0
-
-            Text {
-                Layout.fillWidth: true
-                text: root.earthquakeInfo?.place || (root.loading ? "地震情報を取得中…" : "地震情報なし")
-                color: LivePalette.color.onSurface
-                font.pixelSize: 11
-                font.weight: Font.Medium
-                elide: Text.ElideRight
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: {
-                    if (!root.earthquakeInfo?.time) return "クリックで更新";
-                    const mag = root.earthquakeInfo.magnitude > 0 ? " · M" + Number(root.earthquakeInfo.magnitude).toFixed(1) : "";
-                    return root.earthquakeInfo.time + mag;
-                }
-                color: LivePalette.color.onSurfaceVariant
-                font.pixelSize: 10
-                elide: Text.ElideRight
-            }
+            text: root.earthquakeInfo?.place || (root.loading ? "取得中…" : "地震情報")
+            color: LivePalette.color.onSurface
+            font.family: root.uiFontFamily
+            font.pixelSize: 11
+            font.weight: Font.Medium
+            elide: Text.ElideRight
         }
     }
 

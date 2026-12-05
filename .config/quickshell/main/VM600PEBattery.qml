@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "Theme.js" as Theme
@@ -6,6 +7,9 @@ import "Theme.js" as Theme
 Item {
     id: root
     property var paletteColors: LivePalette.color
+
+    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
     width: 165
     height: 24
@@ -76,25 +80,40 @@ Item {
 
     Component.onCompleted: refreshBattery()
 
-    Text {
+    RowLayout {
         anchors.fill: parent
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
-        font.family: Theme.font.display
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
-        color: root.errorMessage ? root.paletteColors.error : root.paletteColors.onSurface
-        text: root.errorMessage
-            ? "Battery read error"
-            : root.officialPercent < 0 || root.rawPercent < 0
-                ? "Official --% / Raw --%"
-                : "Official " + root.officialPercent + "% / Raw " + root.rawPercent + "%"
+        spacing: 6
 
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.refreshBattery()
+        SymbolIcon {
+            implicitWidth: 14
+            implicitHeight: 14
+            iconName: root.errorMessage ? "battery-missing-symbolic"
+                : root.officialPercent <= 20 ? "battery-caution-symbolic"
+                : "battery-good-symbolic"
+            tint: root.errorMessage ? root.paletteColors.onSurfaceVariant
+                : root.officialPercent <= 20 ? root.paletteColors.error
+                : root.paletteColors.primary
         }
+
+        Text {
+            Layout.fillWidth: true
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            font.family: root.uiFontFamily
+            font.pixelSize: 11
+            font.weight: Font.Medium
+            color: root.errorMessage ? root.paletteColors.onSurfaceVariant : root.paletteColors.onSurface
+            text: root.errorMessage
+                ? "Battery offline"
+                : root.officialPercent < 0 || root.rawPercent < 0
+                    ? "Battery —"
+                    : root.officialPercent + "% · Raw " + root.rawPercent + "%"
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.refreshBattery()
     }
 }

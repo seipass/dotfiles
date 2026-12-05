@@ -17,6 +17,7 @@ Item {
     property int officialPercent: -1
     property int rawPercent: -1
     property int voltageRaw: -1
+    property bool charging: false
     property string processOutput: ""
     property string processError: ""
     property string errorMessage: ""
@@ -41,6 +42,7 @@ Item {
             officialPercent = official;
             rawPercent = raw;
             voltageRaw = voltage;
+            charging = Boolean(report.charging);
             errorMessage = "";
         } catch (error) {
             errorMessage = "Invalid battery response: " + error;
@@ -88,9 +90,11 @@ Item {
             implicitWidth: 14
             implicitHeight: 14
             iconName: root.errorMessage ? "battery-missing-symbolic"
+                : root.charging ? "battery-full-charging-symbolic"
                 : root.officialPercent <= 20 ? "battery-caution-symbolic"
                 : "battery-good-symbolic"
             tint: root.errorMessage ? root.paletteColors.onSurfaceVariant
+                : root.charging ? root.paletteColors.primary
                 : root.officialPercent <= 20 ? root.paletteColors.error
                 : root.paletteColors.primary
         }
@@ -105,9 +109,11 @@ Item {
             color: root.errorMessage ? root.paletteColors.onSurfaceVariant : root.paletteColors.onSurface
             text: root.errorMessage
                 ? "Battery offline"
-                : root.officialPercent < 0 || root.rawPercent < 0
-                    ? "Battery —"
-                    : root.officialPercent + "% · Raw " + root.rawPercent + "%"
+                : root.charging
+                    ? "Charging"
+                    : root.officialPercent < 0 || root.rawPercent < 0
+                        ? "Battery —"
+                        : root.officialPercent + "% · Raw " + root.rawPercent + "%"
         }
     }
 

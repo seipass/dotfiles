@@ -18,6 +18,9 @@ Scope {
     property var windows: []
     property string sessionToken: ""
     property bool hasTesseract: false
+    property bool hasYomitoku: false
+    readonly property bool hasOcr: hasYomitoku || hasTesseract
+    property string ocrEngine: "yomitoku" // "yomitoku" | "tesseract" 
 
     // Shared active selection in local monitor coordinates
     property bool hasSelection: false
@@ -179,6 +182,9 @@ Scope {
                     root.sessionToken = info.sessionToken || "";
                     root.activeMonitor = info.focusedMonitor || (root.monitors.length ? root.monitors[0].name : "");
                     root.hasTesseract = !!info.hasTesseract;
+                    root.hasYomitoku = !!info.hasYomitoku;
+                    if (!root.hasYomitoku && root.ocrEngine === "yomitoku") root.ocrEngine = "tesseract";
+                    if (!root.hasTesseract && root.ocrEngine === "tesseract" && root.hasYomitoku) root.ocrEngine = "yomitoku";
                     root.active = root.monitors.length > 0;
                 } catch (e) {
                     console.warn("Capture prep failed:", e);
@@ -364,7 +370,11 @@ Scope {
                     const args = ["python3", Quickshell.env("HOME") + "/.config/quickshell/main/capture-helper.py", "finalize-shot", tmpPath];
                     if (doSave) args.push("--save");
                     if (doCopy) args.push("--copy");
-                    for (const fl of (extraFlags || [])) args.push(fl);
+                    const ef = extraFlags || [];
+                    for (const fl of ef) args.push(fl);
+                    if (ef.indexOf("--ocr") !== -1 || ef.indexOf("--translate") !== -1) {
+                        args.push("--ocr-engine=" + root.ocrEngine);
+                    }
                     finalizeProc.wantSave = doSave;
                     finalizeProc.wantCopy = doCopy;
                     finalizeProc.command = args;
@@ -1000,6 +1010,28 @@ Scope {
                             }
                         }
 
+                        Rectangle {
+                            visible: (root.mode === "ocr" || root.mode === "translate") && root.hasYomitoku && root.hasTesseract
+                            height: 32
+                            width: topOcrEngTxt.implicitWidth + 20
+                            radius: 16
+                            color: root.ocrEngine === "yomitoku" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
+                            Text {
+                                id: topOcrEngTxt
+                                anchors.centerIn: parent
+                                text: root.ocrEngine === "yomitoku" ? "OCR: YomiToku" : "OCR: Tesseract"
+                                font.family: overlayWin.fontName
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: root.ocrEngine === "yomitoku" ? LivePalette.color.primary : LivePalette.color.onSurface
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.ocrEngine = (root.ocrEngine === "yomitoku" ? "tesseract" : "yomitoku")
+                            }
+                        }
+
                         HeaderIconButton {
                             implicitWidth: 32; implicitHeight: 32; radius: 16
                             anchors.verticalCenter: parent.verticalCenter
@@ -1206,11 +1238,29 @@ Scope {
                         }
 
                         Rectangle {
-                            visible: root.mode === "screenshot" && root.hasTesseract
+                            visible: root.mode === "screenshot" && root.hasOcr
                             height: 32; width: ocrTxt.implicitWidth + 16; radius: 16
                             color: LivePalette.color.surfaceContainerHigh
                             Text { id: ocrTxt; anchors.centerIn: parent; text: "OCR"; font.family: overlayWin.fontName; font.pixelSize: 11; color: LivePalette.color.onSurface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, ["--ocr"]) }
+                        }
+
+                        Rectangle {
+                            visible: root.mode === "screenshot" && root.hasYomitoku && root.hasTesseract
+                            height: 32; width: ocrEngTxt.implicitWidth + 16; radius: 16
+                            color: root.ocrEngine === "yomitoku" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
+                            Text {
+                                id: ocrEngTxt
+                                anchors.centerIn: parent
+                                text: root.ocrEngine === "yomitoku" ? "YomiToku" : "Tesseract"
+                                font.family: overlayWin.fontName; font.pixelSize: 11; font.weight: Font.Medium
+                                color: root.ocrEngine === "yomitoku" ? LivePalette.color.primary : LivePalette.color.onSurface
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.ocrEngine = (root.ocrEngine === "yomitoku" ? "tesseract" : "yomitoku")
+                            }
                         }
 
                         Rectangle {

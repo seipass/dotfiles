@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import struct
 import subprocess
 import sys
@@ -17,6 +18,38 @@ CACHE_DIR = Path.home() / ".cache" / "quickshell" / "clipboard"
 SCREENSHOT_DIR = Path.home() / "Pictures" / "Screenshots"
 RECORDING_DIR = Path.home() / "Videos" / "Recordings"
 FREEZE_DIR = Path("/tmp")
+OCR_VENV_PYTHON = Path.home() / ".local" / "share" / "quickshell-ocr" / ".venv" / "bin" / "python"
+OCR_RUNNER = Path(__file__).resolve().parent / "ocr-runner.py"
+OCR_DAEMON_SOCK = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "hade-ocr.sock"
+
+
+def query_yomitoku_daemon(src: Path):
+    if not OCR_DAEMON_SOCK.exists():
+        return None
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(60.0)
+            sock.connect(str(OCR_DAEMON_SOCK))
+            payload = (json.dumps({"path": str(src), "engine": "yomitoku"}) + "\n").encode("utf-8")
+            sock.sendall(payload)
+            data = b""
+            while b"\n" not in data:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                data += chunk
+        resp = json.loads(data.decode("utf-8").strip())
+        if resp.get("ok"):
+            return str(resp.get("text", "")).strip()
+    except OSError:
+        return None
+    except Exception:
+        return None
+    return None
+
+
+def has_yomitoku() -> bool:
+    return OCR_VENV_PYTHON.is_file() and OCR_RUNNER.is_file()
 
 
 def run_json(*args):
@@ -102,11 +135,15 @@ def get_layout(freeze=False):
             "h": int(size[1]),
         })
 
+    yomi_ok = has_yomitoku()
+    tess_ok = bool(shutil.which("tesseract"))
     return {
         "monitors": monitors,
         "windows": windows,
         "focusedMonitor": focused_mon or (monitors[0]["name"] if monitors else ""),
-        "hasTesseract": bool(shutil.which("tesseract")),
+        "hasTesseract": tess_ok,
+        "hasYomitoku": yomi_ok,
+        "defaultOcrEngine": "yomitoku" if yomi_ok else "tesseract",
         "sessionToken": session_token,
     }
 
@@ -129,9 +166,58 @@ def unique_path(folder: Path, prefix: str, ext: str) -> Path:
     return cand
 
 
+def run_ocr(src: Path, requested_engine: str):
+    yomi_ok = has_yomitoku()
+    tess_ok = bool(shutil.which("tesseract"))
+
+    engine = requested_engine if requested_engine in ("yomitoku", "tesseract") else ("yomitoku" if yomi_ok else "tesseract")
+    if engine == "yomitoku" and not yomi_ok:
+        engine = "tesseract"
+    if engine == "tesseract" and not tess_ok and yomi_ok:
+        engine = "yomitoku"
+
+    if engine == "yomitoku" and yomi_ok:
+        daemon_text = query_yomitoku_daemon(src)
+        if daemon_text is not None:
+            return daemon_text, "yomitoku"
+        text = subprocess.check_output(
+            [str(OCR_VENV_PYTHON), str(OCR_RUNNER), "yomitoku", str(src)],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=90,
+        ).strip()
+        return text, "yomitoku"
+
+    if tess_ok:
+        if OCR_VENV_PYTHON.is_file() and OCR_RUNNER.is_file():
+            text = subprocess.check_output(
+                [str(OCR_VENV_PYTHON), str(OCR_RUNNER), "tesseract", str(src)],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+            ).strip()
+        else:
+            text = subprocess.check_output(
+                ["tesseract", str(src), "stdout", "-l", "jpn+eng"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+            ).strip()
+        return text, "tesseract"
+
+    return None, ""
+
+
 def cmd_finalize_shot(args):
     src = Path(args[0])
-    flags = set(args[1:])
+    flags = set()
+    requested_engine = ""
+    for a in args[1:]:
+        if a.startswith("--ocr-engine="):
+            requested_engine = a.split("=", 1)[1].strip().lower()
+        else:
+            flags.add(a)
+
     if not src.is_file():
         raise FileNotFoundError(f"Missing source screenshot: {src}")
 
@@ -154,13 +240,15 @@ def cmd_finalize_shot(args):
         res["digest"] = digest
 
     if "--ocr" in flags or "--translate" in flags:
-        if not shutil.which("tesseract"):
-            res["error"] = "Install tesseract and its language data for OCR."
+        text, used_engine = run_ocr(src, requested_engine)
+        if text is None:
+            res["error"] = "Install YomiToku or tesseract for OCR."
         else:
-            text = subprocess.check_output(["tesseract", str(src), "stdout"], text=True, timeout=30).strip()
             res["ocrText"] = text
+            res["ocrEngine"] = used_engine
+            engine_label = "YomiToku" if used_engine == "yomitoku" else "Tesseract"
             if not text:
-                subprocess.run(["notify-send", "Screen text recognition", "No text detected in selection."], check=False)
+                subprocess.run(["notify-send", "Screen text recognition", f"No text detected ({engine_label})."], check=False)
             elif "--translate" in flags:
                 params = urlencode({"sl": "auto", "tl": "ja", "text": text[:3000], "op": "translate"})
                 subprocess.run(["xdg-open", "https://translate.google.com/?" + params], check=False)
@@ -168,7 +256,7 @@ def cmd_finalize_shot(args):
                 out_txt = unique_path(SCREENSHOT_DIR, "OCR", ".txt")
                 out_txt.write_text(text + "\n", encoding="utf-8")
                 res["ocrPath"] = str(out_txt)
-                subprocess.run(["notify-send", "Text recognized", f"Copied & saved to {out_txt.name}"], check=False)
+                subprocess.run(["notify-send", f"Text recognized ({engine_label})", f"Copied & saved to {out_txt.name}"], check=False)
 
     if "--search" in flags and res["savedPath"]:
         subprocess.run(["xdg-open", "https://lens.google.com/"], check=False)

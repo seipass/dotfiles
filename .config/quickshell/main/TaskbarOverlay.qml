@@ -98,7 +98,7 @@ PanelWindow {
     }
     Behavior on margins.top {
         enabled: root.allowMoveAnim && !root.menuOpen
-        NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+        SpringAnimation { spring: 6.4; damping: 0.58; epsilon: 0.3 }
     }
 
     implicitWidth: root.menuOpen ? 288 : Math.min(264, Math.max(140, cardLayout.implicitWidth + 24))
@@ -515,14 +515,18 @@ PanelWindow {
                             cursorShape: actionBtn.enabledState ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: {
                                 const act = actionBtn.modelData.id;
-                                if (act === "new" && root.controller && root.entry) {
-                                    root.controller.launchNew(root.entry);
-                                } else if (act === "pin" && root.controller && root.entry) {
-                                    root.controller.togglePin(root.entry.id);
-                                } else if (act === "close" && root.controller && root.entry) {
-                                    root.controller.closeWindows(root.entry, root.monitor, root.currentMonitorOnly);
+                                const ctrl = root ? root.controller : null;
+                                const ent = root ? root.entry : null;
+                                const mon = root ? root.monitor : null;
+                                const curOnly = root ? root.currentMonitorOnly : false;
+                                if (root) root.closeMenu();
+                                if (act === "new" && ctrl && ent) {
+                                    ctrl.launchNew(ent);
+                                } else if (act === "pin" && ctrl && ent) {
+                                    ctrl.togglePin(ent.id);
+                                } else if (act === "close" && ctrl && ent) {
+                                    ctrl.closeWindows(ent, mon, curOnly);
                                 }
-                                root.closeMenu();
                             }
                         }
                     }

@@ -105,9 +105,9 @@ Item {
                                 color: LivePalette.color.primary
                             }
                             Text {
-                                text: "LIVE"
+                                text: "Live"
                                 font.pixelSize: 10
-                                font.weight: Font.Bold
+                                font.weight: Font.DemiBold
                                 color: LivePalette.color.primary
                             }
                         }
@@ -282,10 +282,9 @@ Item {
         // Section Label
         Text {
             Layout.fillWidth: true
-            text: "RECENT EARTHQUAKES"
-            font.pixelSize: 11
+            text: "Recent earthquakes"
+            font.pixelSize: 12
             font.weight: Font.DemiBold
-            font.letterSpacing: 1.2
             color: LivePalette.color.onSurfaceVariant
         }
 

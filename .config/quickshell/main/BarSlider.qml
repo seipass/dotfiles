@@ -110,11 +110,12 @@ Slider {
     handle: Rectangle {
         x: control.leftPadding + control.visualPosition * (control.availableWidth - width)
         y: control.topPadding + (control.availableHeight - height) / 2
-        width: control.pressed ? 6 : 4
-        height: control.pressed ? 26 : 24
+        width: control.pressed ? 7 : (control.hovered ? 5 : 4)
+        height: control.pressed ? 27 : (control.hovered ? 25 : 22)
         radius: width / 2
         color: control.enabled ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
         Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
         Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
     }
 }

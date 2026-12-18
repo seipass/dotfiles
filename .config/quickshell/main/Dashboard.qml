@@ -196,7 +196,7 @@ Item {
                         onMoved: Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", (value / 100).toFixed(2)])
                     }
                     Text {
-                        text: root.volumeMuted ? "MUTE" : root.volumePercent + "%"
+                        text: root.volumeMuted ? "Muted" : root.volumePercent + "%"
                         color: root.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
                         font.family: root.uiFontFamily
                         font.pixelSize: 12
@@ -577,7 +577,7 @@ Item {
 
                         WavyRing {
                             Layout.fillWidth: true
-                            label: "DISK"
+                            label: "Disk"
                             percent: Math.max(0, Math.min(100, Number(root.resources.split("|")[2]) || 0))
                         }
                     }

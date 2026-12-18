@@ -14,10 +14,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Text {
-            text: "PICTURES (" + images.count + ")"
-            font.pixelSize: 11
+            text: "Pictures (" + images.count + ")"
+            font.pixelSize: 12
             font.weight: Font.DemiBold
-            font.letterSpacing: 1.2
             color: LivePalette.color.onSurfaceVariant
         }
         Item { Layout.fillWidth: true }

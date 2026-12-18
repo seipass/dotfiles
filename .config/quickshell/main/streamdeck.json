@@ -1,0 +1,548 @@
+{
+  "brightness": 75,
+  "pages": [
+    {
+      "name": "MAIN",
+      "keys": [
+        {
+          "widget": "workspace",
+          "workspace": 1,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 1 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 1 })"
+            ]
+          }
+        },
+        {
+          "widget": "workspace",
+          "workspace": 2,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 2 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 2 })"
+            ]
+          }
+        },
+        {
+          "widget": "workspace",
+          "workspace": 3,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 3 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 3 })"
+            ]
+          }
+        },
+        {
+          "widget": "workspace",
+          "workspace": 4,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 4 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 4 })"
+            ]
+          }
+        },
+        {
+          "widget": "workspace",
+          "workspace": 5,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 5 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 5 })"
+            ]
+          }
+        },
+        {
+          "widget": "screenshot",
+          "label": "SHOT",
+          "action": {
+            "type": "qs_ipc",
+            "target": "capture",
+            "method": "toggleScreenshot"
+          }
+        },
+        {
+          "widget": "record",
+          "label": "REC",
+          "action": {
+            "type": "qs_ipc",
+            "target": "capture",
+            "method": "toggleRecord"
+          }
+        },
+        {
+          "icon": "launcher",
+          "label": "LAUNCH",
+          "action": {
+            "type": "qs_ipc",
+            "target": "launcher",
+            "method": "toggle"
+          },
+          "long_action": {
+            "type": "qs_ipc",
+            "target": "launcher",
+            "method": "emoji"
+          }
+        },
+        {
+          "icon": "clipboard",
+          "label": "CLIP",
+          "action": {
+            "type": "qs_ipc",
+            "target": "clipboard",
+            "method": "toggle"
+          }
+        },
+        {
+          "icon": "tools",
+          "label": "TOOLS",
+          "action": {
+            "type": "qs_ipc",
+            "target": "quickTools_{screen}",
+            "method": "toggle"
+          },
+          "long_action": {
+            "type": "qs_ipc",
+            "target": "alerts_{screen}",
+            "method": "toggle"
+          }
+        },
+        {
+          "widget": "clock",
+          "action": {
+            "type": "qs_ipc",
+            "target": "island_{screen}",
+            "method": "toggle"
+          }
+        },
+        {
+          "icon": "vol_down",
+          "label": "VOL -",
+          "action": {
+            "type": "shell",
+            "cmd": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+          }
+        },
+        {
+          "widget": "volume",
+          "action": {
+            "type": "shell",
+            "cmd": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+          }
+        },
+        {
+          "icon": "vol_up",
+          "label": "VOL +",
+          "action": {
+            "type": "shell",
+            "cmd": "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
+          }
+        },
+        {
+          "widget": "page_next",
+          "label": "MEDIA",
+          "action": {
+            "type": "page_next"
+          },
+          "long_action": {
+            "type": "page_set",
+            "page": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "WINDOW & MEDIA",
+      "keys": [
+        {
+          "widget": "scratchpad",
+          "label": "SCRATCH",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.workspace.toggle_special('magic')"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 'special:magic' })"
+            ]
+          }
+        },
+        {
+          "widget": "floating",
+          "label": "FLOAT",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.float({ action = 'toggle' })"
+            ]
+          }
+        },
+        {
+          "widget": "fullscreen",
+          "label": "FULL",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'toggle' })"
+            ]
+          }
+        },
+        {
+          "icon": "split",
+          "label": "SPLIT",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.layout('togglesplit')"
+            ]
+          }
+        },
+        {
+          "icon": "close",
+          "label": "CLOSE",
+          "danger": true,
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.close()"
+            ]
+          }
+        },
+        {
+          "icon": "terminal",
+          "label": "KITTY",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.exec_cmd('kitty')"
+            ]
+          }
+        },
+        {
+          "icon": "folder",
+          "label": "FILES",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.exec_cmd('dolphin')"
+            ]
+          }
+        },
+        {
+          "icon": "prev",
+          "label": "PREV",
+          "action": {
+            "type": "mpris",
+            "method": "Previous"
+          }
+        },
+        {
+          "widget": "media_play",
+          "action": {
+            "type": "mpris",
+            "method": "PlayPause"
+          }
+        },
+        {
+          "icon": "next",
+          "label": "NEXT",
+          "action": {
+            "type": "mpris",
+            "method": "Next"
+          }
+        },
+        {
+          "widget": "page_prev",
+          "label": "MAIN",
+          "action": {
+            "type": "page_prev"
+          },
+          "long_action": {
+            "type": "page_set",
+            "page": 0
+          }
+        },
+        {
+          "widget": "mic",
+          "action": {
+            "type": "shell",
+            "cmd": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+          }
+        },
+        {
+          "icon": "bell",
+          "label": "ALERTS",
+          "action": {
+            "type": "qs_ipc",
+            "target": "alerts_{screen}",
+            "method": "toggle"
+          }
+        },
+        {
+          "icon": "shelf",
+          "label": "SHELF",
+          "action": {
+            "type": "qs_ipc",
+            "target": "quickTools_{screen}",
+            "method": "toggleDropShelf"
+          }
+        },
+        {
+          "widget": "page_next",
+          "label": "SYSTEM",
+          "action": {
+            "type": "page_next"
+          },
+          "long_action": {
+            "type": "page_set",
+            "page": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "SYSTEM & THEME",
+      "keys": [
+        {
+          "widget": "cpu",
+          "action": {
+            "type": "qs_ipc",
+            "target": "settings",
+            "method": "togglePage",
+            "args": [
+              4
+            ]
+          }
+        },
+        {
+          "widget": "ram",
+          "action": {
+            "type": "qs_ipc",
+            "target": "settings",
+            "method": "togglePage",
+            "args": [
+              4
+            ]
+          }
+        },
+        {
+          "widget": "ai_quota",
+          "action": {
+            "type": "ai_cycle"
+          }
+        },
+        {
+          "widget": "workspace",
+          "workspace": 6,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 6 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 6 })"
+            ]
+          }
+        },
+        {
+          "widget": "workspace",
+          "workspace": 7,
+          "label": "WS",
+          "action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.focus({ workspace = 7 })"
+            ]
+          },
+          "long_action": {
+            "type": "hyprctl",
+            "args": [
+              "dispatch",
+              "hl.dsp.window.move({ workspace = 7 })"
+            ]
+          }
+        },
+        {
+          "widget": "palette_preset",
+          "preset": "auto",
+          "label": "AUTO",
+          "action": {
+            "type": "qs_ipc",
+            "target": "palette",
+            "method": "select",
+            "args": [
+              "auto"
+            ]
+          }
+        },
+        {
+          "widget": "palette_preset",
+          "preset": "pink",
+          "label": "PINK",
+          "accent": "#ffb0ca",
+          "action": {
+            "type": "qs_ipc",
+            "target": "palette",
+            "method": "select",
+            "args": [
+              "pink"
+            ]
+          }
+        },
+        {
+          "widget": "palette_preset",
+          "preset": "blue",
+          "label": "BLUE",
+          "accent": "#a9c7ff",
+          "action": {
+            "type": "qs_ipc",
+            "target": "palette",
+            "method": "select",
+            "args": [
+              "blue"
+            ]
+          }
+        },
+        {
+          "widget": "palette_preset",
+          "preset": "green",
+          "label": "GREEN",
+          "accent": "#a6d0a0",
+          "action": {
+            "type": "qs_ipc",
+            "target": "palette",
+            "method": "select",
+            "args": [
+              "green"
+            ]
+          }
+        },
+        {
+          "icon": "settings",
+          "label": "ABOUT",
+          "action": {
+            "type": "qs_ipc",
+            "target": "settings",
+            "method": "togglePage",
+            "args": [
+              4
+            ]
+          }
+        },
+        {
+          "widget": "page_prev",
+          "label": "MEDIA",
+          "action": {
+            "type": "page_prev"
+          },
+          "long_action": {
+            "type": "page_set",
+            "page": 0
+          }
+        },
+        {
+          "icon": "sun_down",
+          "label": "DIM -",
+          "action": {
+            "type": "brightness",
+            "delta": -15
+          }
+        },
+        {
+          "icon": "sun_up",
+          "label": "DIM +",
+          "action": {
+            "type": "brightness",
+            "delta": 15
+          }
+        },
+        {
+          "icon": "emoji",
+          "label": "EMOJI",
+          "action": {
+            "type": "qs_ipc",
+            "target": "launcher",
+            "method": "emoji"
+          }
+        },
+        {
+          "widget": "page_next",
+          "label": "MAIN",
+          "action": {
+            "type": "page_next"
+          },
+          "long_action": {
+            "type": "page_set",
+            "page": 0
+          }
+        }
+      ]
+    }
+  ],
+  "activePage": 0
+}

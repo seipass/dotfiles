@@ -1,0 +1,12 @@
+[Unit]
+Description=HaDE Native Elgato Stream Deck MK.2 Daemon
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/quickshell/main/streamdeck-daemon.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

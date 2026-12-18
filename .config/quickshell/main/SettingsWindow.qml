@@ -360,6 +360,15 @@ Window {
             root.page = Math.max(0, Math.min(4, pageIndex));
             root.open(null);
         }
+        function togglePage(pageIndex: int): void {
+            const idx = Math.max(0, Math.min(4, pageIndex));
+            if (root.visible && root.page === idx) {
+                root.close();
+            } else {
+                root.page = idx;
+                root.open(null);
+            }
+        }
         function close(): void { root.close(); }
     }
 

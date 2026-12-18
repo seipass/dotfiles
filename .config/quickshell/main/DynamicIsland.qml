@@ -12,6 +12,7 @@ import "Theme.js" as Theme
 PanelWindow {
     id: root
 
+    property var shellState
     property var panelDate: new Date()
     property int volumePercent: 0
     property bool volumeMuted: false
@@ -25,11 +26,22 @@ PanelWindow {
     property bool earthquakeLoading: false
     property bool earthquakeLive: false
     signal earthquakeRefreshRequested()
+    property bool focusTimerActive: false
+    property bool focusTimerRunning: false
+    property int focusTimerSeconds: 0
+    property real focusTimerProgress: 0
+    property string focusTimerLabel: "Focus"
+    signal focusTimerToggleRequested()
+    signal focusTimerStopRequested()
     property var settingsController
     property bool entered: false
     property bool expanded: false
     property string expandedView: "dashboard"
     property bool volumeScrolling: false
+    property bool islandDropFlash: false
+    property string islandDropMessage: ""
+    readonly property bool dropDragActive: islandDropArea.containsDrag
+    readonly property bool dropBannerActive: !root.expanded && (dropDragActive || islandDropFlash)
     property real leftDockOffset: 0
     property real animatedDockOffset: leftDockOffset
     Behavior on animatedDockOffset {
@@ -49,7 +61,7 @@ PanelWindow {
     implicitHeight: root.screen ? root.screen.height : 1080
     color: "transparent"
     exclusiveZone: Theme.shape.islandReservation
-    mask: root.expanded || island.height > 44 ? null : islandRegion
+    mask: root.expanded ? null : islandRegion
     focusable: false
 
     anchors {
@@ -77,6 +89,16 @@ PanelWindow {
         id: volScrollReset
         interval: 1300
         onTriggered: root.volumeScrolling = false
+    }
+    Timer {
+        id: islandDropFlashTimer
+        interval: 1500
+        onTriggered: root.islandDropFlash = false
+    }
+    function triggerIslandDropFlash(msg) {
+        islandDropMessage = msg || "Drop Shelf に追加しました";
+        islandDropFlash = true;
+        islandDropFlashTimer.restart();
     }
 
     // Dismiss overlay over left rail when expanded
@@ -121,8 +143,16 @@ PanelWindow {
     readonly property real earthquakeHeight: Math.min(600, maxPanelHeight)
     readonly property real targetExpandedHeight: expandedView === "earthquake" ? earthquakeHeight : dashboardHeight
     readonly property real availWidth: root.width > 0 ? root.width : (root.screen ? root.screen.width - Theme.shape.railReservation : 1860)
-    readonly property real collapsedHeight: Theme.shape.islandHeight
-    readonly property real collapsedWidth: Math.round(Math.min(availWidth - 180, Math.max(280, collapsedRow.implicitWidth + 12)))
+    readonly property real collapsedHeight: root.dropBannerActive ? 54 : Theme.shape.islandHeight
+    readonly property real collapsedPaddingX: 16
+    readonly property real collapsedSectionSpacing: 16
+    readonly property real collapsedWidth: Math.round(Math.min(
+        availWidth - 180,
+        Math.max(
+            root.dropBannerActive ? 310 : 300,
+            root.dropBannerActive ? (islandDropBannerRow.implicitWidth + 56) : (collapsedRow.implicitWidth + collapsedPaddingX * 2)
+        )
+    ))
     readonly property real expandedWidth: Math.round(Math.min(availWidth - 32, 576))
 
     MouseArea {
@@ -147,8 +177,8 @@ PanelWindow {
     Item {
         id: island
 
-        property real joinRadius: root.expanded ? 24 : 18
-        property real bottomRadius: root.expanded ? 38 : 20
+        property real joinRadius: root.expanded ? 24 : (root.dropBannerActive ? 22 : 18)
+        property real bottomRadius: root.expanded ? 38 : (root.dropBannerActive ? 26 : 20)
         readonly property real curve: 0.55228475
 
         x: {
@@ -264,57 +294,149 @@ PanelWindow {
         }
 
         // ================= Collapsed Floating Capsule Strip =================
-        Row {
+        Item {
             id: collapsedRow
-            anchors.centerIn: parent
+            readonly property bool hasExt: islandExtension.source.toString() !== ""
+            readonly property real extW: hasExt ? extPill.width : 0
+            readonly property real timerW: root.focusTimerActive ? timerPill.width : 0
+            readonly property real leftSideWidth: extW + timerW + (hasExt && root.focusTimerActive ? leftGroup.spacing : 0)
+            readonly property real rightSideWidth: utilityGroup.implicitWidth
+            readonly property real sideSlotWidth: Math.max(leftSideWidth, rightSideWidth)
+            implicitWidth: sideSlotWidth > 0
+                ? clockPill.width + (sideSlotWidth + root.collapsedSectionSpacing) * 2
+                : clockPill.width
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.collapsedPaddingX
+            anchors.rightMargin: root.collapsedPaddingX
             height: root.collapsedHeight
-            spacing: 6
-            opacity: root.expanded ? 0 : 1
-            scale: root.expanded ? 0.92 : 1.0
+            opacity: (root.expanded || root.dropBannerActive) ? 0 : 1
+            scale: (root.expanded || root.dropBannerActive) ? 0.92 : 1.0
             visible: opacity > 0.01
-            enabled: !root.expanded
+            enabled: !root.expanded && !root.dropBannerActive
 
             Behavior on opacity { NumberAnimation { duration: root.expanded ? 90 : 180; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-            // Left Activity Pill (concentric radius 14 inside outer 20 with 6px margin)
-            Rectangle {
-                id: extPill
-                readonly property bool musicHighlighted: root.settingsController.islandDisplay === "music" && root.musicPlaying
-                visible: islandExtension.source.toString() !== ""
+            // Left Group: Activity Pill + optional live Focus Timer Pill
+            Row {
+                id: leftGroup
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(208, Math.max(72, (islandExtension.item ? islandExtension.item.implicitWidth : 80) + 16))
-                height: 28
-                radius: 14
-                color: musicHighlighted
-                    ? LivePalette.color.primaryContainer
-                    : LivePalette.color.surfaceContainer
+                spacing: 5
 
-                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                // Left Activity Pill (concentric radius 14 inside outer 20 with 6px margin)
+                Rectangle {
+                    id: extPill
+                    readonly property bool musicHighlighted: root.settingsController.islandDisplay === "music" && root.musicPlaying
+                    visible: islandExtension.source.toString() !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(208, Math.max(72, (islandExtension.item ? islandExtension.item.implicitWidth : 80) + 16))
+                    height: 28
+                    radius: 14
+                    color: musicHighlighted
+                        ? LivePalette.color.primaryContainer
+                        : LivePalette.color.surfaceContainer
 
-                Loader {
-                    id: islandExtension
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    source: root.settingsController.islandDisplay === "music" ? "IslandMusic.qml"
-                        : root.settingsController.islandDisplay === "earthquake" ? "IslandEarthquake.qml"
-                        : root.settingsController.islandDisplay === "custom" ? root.settingsController.islandPlugin : ""
-                    onLoaded: {
-                        if (item && "paletteColors" in item) item.paletteColors = Qt.binding(() => LivePalette.color);
-                        if (item && "player" in item) item.player = Qt.binding(function() { return root.player; });
-                        if (item && "earthquakeInfo" in item) item.earthquakeInfo = Qt.binding(() => root.earthquakeInfo);
-                        if (item && "loading" in item) item.loading = Qt.binding(() => root.earthquakeLoading);
-                        if (item && item.clicked) item.clicked.connect(function() {
-                            if (root.expanded && root.expandedView === "earthquake") {
-                                root.expanded = false;
-                            } else {
-                                root.expandedView = "earthquake";
-                                root.expanded = true;
-                                root.earthquakeRefreshRequested();
+                    Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                    Loader {
+                        id: islandExtension
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        source: root.settingsController.islandDisplay === "music" ? "IslandMusic.qml"
+                            : root.settingsController.islandDisplay === "earthquake" ? "IslandEarthquake.qml"
+                            : root.settingsController.islandDisplay === "custom" ? root.settingsController.islandPlugin : ""
+                        onLoaded: {
+                            if (item && "paletteColors" in item) item.paletteColors = Qt.binding(() => LivePalette.color);
+                            if (item && "player" in item) item.player = Qt.binding(function() { return root.player; });
+                            if (item && "earthquakeInfo" in item) item.earthquakeInfo = Qt.binding(() => root.earthquakeInfo);
+                            if (item && "loading" in item) item.loading = Qt.binding(() => root.earthquakeLoading);
+                            if (item && item.clicked) item.clicked.connect(function() {
+                                if (root.expanded && root.expandedView === "earthquake") {
+                                    root.expanded = false;
+                                } else {
+                                    root.expandedView = "earthquake";
+                                    root.expanded = true;
+                                    root.earthquakeRefreshRequested();
+                                }
+                            });
+                        }
+                    }
+                }
+
+                // Live Focus Timer Pill (shown while Daily Tools timer is active)
+                Rectangle {
+                    id: timerPill
+                    visible: root.focusTimerActive
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: timerPillRow.implicitWidth + 16
+                    height: 28
+                    clip: true
+                    radius: timerPillMouse.pressed ? 9 : 14
+                    color: root.focusTimerRunning
+                        ? LivePalette.color.primaryContainer
+                        : LivePalette.color.surfaceContainerHigh
+                    scale: timerPillMouse.pressed ? 0.93 : (timerPillMouse.containsMouse ? 1.04 : 1.0)
+                    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+
+                    // Subtle live progress fill sweep
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        height: 2.5
+                        width: parent.width * Math.max(0, Math.min(1, root.focusTimerProgress))
+                        color: root.focusTimerRunning ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                        opacity: 0.78
+                        Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    }
+
+                    Row {
+                        id: timerPillRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        SymbolIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: 12; implicitHeight: 12
+                            iconName: root.focusTimerRunning ? "alarm-symbolic" : "media-playback-pause-symbolic"
+                            tint: root.focusTimerRunning ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: {
+                                const s = Math.max(0, root.focusTimerSeconds);
+                                const h = Math.floor(s / 3600);
+                                const m = Math.floor((s % 3600) / 60);
+                                const r = s % 60;
+                                return h > 0
+                                    ? (h + ":" + String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"))
+                                    : (m + ":" + String(r).padStart(2, "0"));
                             }
-                        });
+                            font.family: Theme.font.mono
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: root.focusTimerRunning ? LivePalette.color.primary : LivePalette.color.onSurface
+                        }
+                    }
+
+                    MouseArea {
+                        id: timerPillMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: function(mouse) {
+                            if (mouse.button === Qt.RightButton) root.focusTimerStopRequested();
+                            else root.focusTimerToggleRequested();
+                        }
                     }
                 }
             }
@@ -322,7 +444,7 @@ PanelWindow {
             // Center Clock & Date Trigger Pill
             Rectangle {
                 id: clockPill
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.centerIn: parent
                 width: clockRow.implicitWidth + 18
                 height: 28
                 radius: clockMouse.pressed ? 9 : 14
@@ -377,6 +499,7 @@ PanelWindow {
             // Right M3 Expressive Connected Utility Group (Weather + Volume)
             Row {
                 id: utilityGroup
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
 
@@ -497,7 +620,7 @@ PanelWindow {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.volumeMuted ? "MUTE"
+                            text: root.volumeMuted ? "Muted"
                                 : root.volumeAvailable ? root.volumePercent + "%" : "—"
                             color: root.volumeMuted ? LivePalette.color.error : LivePalette.color.onSurface
                             font.family: root.uiFontFamily
@@ -593,6 +716,131 @@ PanelWindow {
                 liveMode: root.earthquakeLive
                 onRefreshRequested: root.earthquakeRefreshRequested()
                 onCloseRequested: root.expanded = false
+            }
+        }
+
+        // ================= Alcove-style Notch Drop Receiver Banner (Collapsed) =================
+        Rectangle {
+            id: islandDropBanner
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 8
+                rightMargin: 8
+            }
+            height: 38
+            radius: 19
+            color: root.dropDragActive ? LivePalette.color.primary : LivePalette.color.primaryContainer
+            opacity: root.dropBannerActive ? 1.0 : 0.0
+            scale: root.dropBannerActive ? 1.0 : 0.88
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+            Row {
+                id: islandDropBannerRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                SymbolIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 16; implicitHeight: 16
+                    iconName: root.dropDragActive ? "document-save-symbolic" : "object-select-symbolic"
+                    tint: root.dropDragActive ? LivePalette.color.onPrimary : LivePalette.color.primary
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.dropDragActive ? "離して Drop Shelf に追加" : root.islandDropMessage
+                    font.family: root.uiFontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: root.dropDragActive ? LivePalette.color.onPrimary : LivePalette.color.primary
+                }
+                Rectangle {
+                    visible: (root.shellState?.shelfItems?.length ?? 0) > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitHeight: 20
+                    implicitWidth: islandDropCnt.implicitWidth + 12
+                    radius: 10
+                    color: root.dropDragActive
+                        ? Qt.alpha(LivePalette.color.onPrimary, 0.18)
+                        : Qt.alpha(LivePalette.color.primary, 0.16)
+                    Text {
+                        id: islandDropCnt
+                        anchors.centerIn: parent
+                        text: String(root.shellState?.shelfItems?.length ?? 0) + " 件"
+                        font.family: root.uiFontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        color: root.dropDragActive ? LivePalette.color.onPrimary : LivePalette.color.primary
+                    }
+                }
+            }
+        }
+
+        // Expanded-mode subtle bottom drop feedback pill
+        Rectangle {
+            readonly property bool shown: root.expanded && (root.dropDragActive || root.islandDropFlash)
+            z: 65
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: shown ? 16 : 6
+            implicitHeight: 34
+            implicitWidth: expDropRow.implicitWidth + 24
+            radius: 17
+            color: root.dropDragActive ? LivePalette.color.primary : LivePalette.color.primaryContainer
+            opacity: shown ? 1.0 : 0.0
+            scale: shown ? 1.0 : 0.88
+            visible: opacity > 0.01
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Row {
+                id: expDropRow
+                anchors.centerIn: parent
+                spacing: 6
+                SymbolIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 14; implicitHeight: 14
+                    iconName: root.dropDragActive ? "document-save-symbolic" : "object-select-symbolic"
+                    tint: root.dropDragActive ? LivePalette.color.onPrimary : LivePalette.color.primary
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.dropDragActive ? "離して Drop Shelf に追加" : root.islandDropMessage
+                    font.family: root.uiFontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: root.dropDragActive ? LivePalette.color.onPrimary : LivePalette.color.primary
+                }
+            }
+        }
+
+        // Passive DropArea on DynamicIsland notch (Alcove-style direct drop even while closed)
+        DropArea {
+            id: islandDropArea
+            anchors.fill: parent
+            z: 70
+            enabled: !(root.shellState && root.shellState.shelfDraggingOut)
+            onEntered: function(drag) {
+                if (drag.hasUrls || drag.hasText) drag.accept(Qt.CopyAction);
+            }
+            onDropped: function(drop) {
+                if (!root.shellState) return;
+                if (drop.hasUrls && drop.urls.length > 0) {
+                    if (root.shellState.addShelfUrls(drop.urls)) {
+                        drop.accept(Qt.CopyAction);
+                        const n = drop.urls.length;
+                        root.triggerIslandDropFlash(n > 1 ? (n + " 件を棚に追加しました") : "棚に追加しました");
+                    }
+                } else if (drop.hasText && drop.text.trim().length > 0) {
+                    if (root.shellState.addShelfText(drop.text)) {
+                        drop.accept(Qt.CopyAction);
+                        root.triggerIslandDropFlash("棚に追加しました");
+                    }
+                }
             }
         }
     }

@@ -75,9 +75,42 @@ Scope {
         prepProc.running = true;
     }
 
+    property string pendingReopenMode: ""
+
+    Timer {
+        id: reopenTimer
+        interval: 90
+        repeat: false
+        onTriggered: {
+            const nextMode = root.pendingReopenMode;
+            root.pendingReopenMode = "";
+            if (nextMode) root.open(nextMode);
+        }
+    }
+
+    function toggleMode(requestedMode) {
+        if (requestedMode === "record" && recordingActive) {
+            stopRecording();
+            return;
+        }
+        if (active) {
+            const sameMode = (mode === requestedMode);
+            closeOverlay();
+            if (!sameMode) {
+                pendingReopenMode = requestedMode;
+                reopenTimer.restart();
+            }
+            return;
+        }
+        open(requestedMode);
+    }
+
     function toggleRecord() {
-        if (recordingActive) stopRecording();
-        else open("record");
+        toggleMode("record");
+    }
+
+    function toggleScreenshot() {
+        toggleMode("screenshot");
     }
 
     function closeOverlay() {
@@ -222,6 +255,13 @@ Scope {
                     if (res.ocrText && finalizeProc.wantCopy && root.shellState) {
                         root.shellState.copyToClipboard(res.ocrText);
                     }
+                    if (!res.error && root.shellState && root.shellState.shelfAutoAddCapture) {
+                        const shelfShotPath = res.savedPath || (finalizeProc.wantCopy ? res.clipboardPath : "");
+                        if (shelfShotPath) {
+                            root.shellState.addShelfFilePath(shelfShotPath, "image/png");
+                            root.shellState.shelfActivity("スクショを Drop Shelf に追加しました");
+                        }
+                    }
                     if (res.error) {
                         Quickshell.execDetached(["notify-send", "Capture", res.error]);
                     } else if (res.savedPath && finalizeProc.wantCopy) {
@@ -250,6 +290,10 @@ Scope {
             const secs = String(dur % 60).padStart(2, "0");
             if (exitCode === 0 || root.pendingStopByUser) {
                 Quickshell.execDetached(["notify-send", "Recording saved (" + mins + ":" + secs + ")", path]);
+                if (path && root.shellState && root.shellState.shelfAutoAddCapture) {
+                    root.shellState.addShelfFilePath(path, "video/mp4");
+                    root.shellState.shelfActivity("録画を Drop Shelf に追加しました");
+                }
             } else {
                 Quickshell.execDetached(["notify-send", "Recording failed", "Could not start or finish screen recording."]);
             }
@@ -266,7 +310,9 @@ Scope {
 
     IpcHandler {
         target: "capture"
+        function status(): string { return (root.active ? root.mode : "") + "|" + (root.recordingActive ? "1" : "0"); }
         function screenshot(): void { root.open("screenshot"); }
+        function toggleScreenshot(): void { root.toggleScreenshot(); }
         function record(): void { root.open("record"); }
         function toggleRecord(): void { root.toggleRecord(); }
         function quicksave(): void { root.open("quicksave"); }
@@ -1257,8 +1303,7 @@ Scope {
                                 color: root.ocrEngine === "yomitoku" ? LivePalette.color.primary : LivePalette.color.onSurface
                             }
                             MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: root.ocrEngine = (root.ocrEngine === "yomitoku" ? "tesseract" : "yomitoku")
                             }
                         }

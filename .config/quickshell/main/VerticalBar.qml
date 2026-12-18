@@ -37,6 +37,113 @@ PanelWindow {
         trayMenu.closeMenu(); powerMenu.closeMenu(); alerts.closeTools();
     }
     property bool trayHovered: false
+    property real railDragY: 160
+    property bool railDropToastVisible: false
+    property string railDropToastText: ""
+    property real railHoldProgress: 0.0
+
+    function showRailDropToast(msg) {
+        railDropToastText = msg || "Drop Shelf に追加しました";
+        railDropToastVisible = true;
+        railDropToastTimer.restart();
+    }
+
+    Timer {
+        id: railDropToastTimer
+        interval: 1550
+        onTriggered: root.railDropToastVisible = false
+    }
+
+    // Yoink-style left-edge drag-hold: holding a drag over the left rail opens Quick Tools -> Drop Shelf
+    Timer {
+        id: railDragHoldTimer
+        interval: 560
+        onTriggered: {
+            if (railDropArea.containsDrag && !tools.opened) {
+                tools.openDropShelf();
+            }
+        }
+    }
+    NumberAnimation {
+        id: railHoldProgressAnim
+        target: root
+        property: "railHoldProgress"
+        from: 0.0
+        to: 1.0
+        duration: 560
+        easing.type: Easing.OutCubic
+    }
+
+    // Floating edge drop callout next to left rail when Quick Tools is closed
+    PanelWindow {
+        id: railDropHintWin
+        screen: root.screen
+        readonly property bool shown: !root.fullscreenActive && !tools.opened && (railDropArea.containsDrag || root.railDropToastVisible)
+        visible: shown || railDropHintCard.opacity > 0.01
+        anchors { left: true; top: true }
+        margins.left: Theme.shape.railReservation + 10
+        margins.top: Math.max(Theme.shape.islandReservation + 8, Math.min((root.screen ? root.screen.height : 1080) - 72, Math.round(root.railDragY - 26)))
+        implicitWidth: Math.max(196, railDropHintRow.implicitWidth + 28)
+        implicitHeight: 50
+        color: "transparent"
+        focusable: false
+        exclusionMode: ExclusionMode.Ignore
+        mask: Region { width: 0; height: 0 }
+        WlrLayershell.layer: WlrLayer.Overlay
+
+        Rectangle {
+            id: railDropHintCard
+            anchors.fill: parent
+            radius: 20
+            color: railDropArea.containsDrag ? LivePalette.color.primary : LivePalette.color.primaryContainer
+            opacity: railDropHintWin.shown ? 1.0 : 0.0
+            scale: railDropHintWin.shown ? 1.0 : 0.88
+            transformOrigin: Item.Left
+            clip: true
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+            Row {
+                id: railDropHintRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                SymbolIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 16; implicitHeight: 16
+                    iconName: railDropArea.containsDrag ? "document-save-symbolic" : "object-select-symbolic"
+                    tint: railDropArea.containsDrag ? LivePalette.color.onPrimary : LivePalette.color.primary
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Text {
+                        text: railDropArea.containsDrag ? "Drop Shelf に追加" : root.railDropToastText
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: railDropArea.containsDrag ? LivePalette.color.onPrimary : LivePalette.color.primary
+                    }
+                    Text {
+                        visible: railDropArea.containsDrag
+                        text: "そのまま長押しで棚を開く"
+                        font.pixelSize: 10
+                        color: Qt.alpha(LivePalette.color.onPrimary, 0.82)
+                    }
+                }
+            }
+
+            // Hold-to-open fill bar along bottom edge
+            Rectangle {
+                visible: railDropArea.containsDrag && root.railHoldProgress > 0.01
+                anchors { left: parent.left; bottom: parent.bottom }
+                height: 3
+                width: parent.width * root.railHoldProgress
+                color: Qt.alpha(LivePalette.color.onPrimary, 0.72)
+            }
+        }
+    }
 
     TrayMenuPopup { id: trayMenu; screen: root.screen }
     PowerMenu { id: powerMenu; screen: root.screen }
@@ -117,7 +224,7 @@ PanelWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     readonly property int secs: root.shellState?.recordingSeconds ?? 0
-                    text: "REC " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")
+                    text: "Rec " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")
                     font.family: Theme.font.mono
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -573,6 +680,76 @@ PanelWindow {
                 }
             }
 
+        }
+
+        // Subtle left-rail glow while dragging files/URLs/text over the edge
+        Rectangle {
+            anchors.fill: parent
+            color: LivePalette.color.primary
+            opacity: railDropArea.containsDrag ? 0.14 : 0.0
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+        }
+        Rectangle {
+            anchors {
+                right: parent.right
+                top: parent.top
+                bottom: parent.bottom
+                topMargin: 14
+                bottomMargin: 14
+            }
+            width: 3
+            radius: 1.5
+            color: LivePalette.color.primary
+            opacity: railDropArea.containsDrag ? 0.92 : 0.0
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+        }
+
+        // Passive DropArea covering the left rail (drops directly to shelf even when Quick Tools is closed)
+        DropArea {
+            id: railDropArea
+            anchors.fill: parent
+            z: 90
+            enabled: !(root.shellState && root.shellState.shelfDraggingOut)
+            onEntered: function(drag) {
+                if (drag.hasUrls || drag.hasText) {
+                    drag.accept(Qt.CopyAction);
+                    root.railDragY = drag.y;
+                    if (!tools.opened) {
+                        root.railHoldProgress = 0.0;
+                        railDragHoldTimer.restart();
+                        railHoldProgressAnim.restart();
+                    }
+                }
+            }
+            onPositionChanged: function(drag) {
+                root.railDragY = drag.y;
+            }
+            onExited: {
+                railDragHoldTimer.stop();
+                railHoldProgressAnim.stop();
+                root.railHoldProgress = 0.0;
+            }
+            onDropped: function(drop) {
+                railDragHoldTimer.stop();
+                railHoldProgressAnim.stop();
+                root.railHoldProgress = 0.0;
+                if (!root.shellState) return;
+                if (drop.hasUrls && drop.urls.length > 0) {
+                    if (root.shellState.addShelfUrls(drop.urls)) {
+                        drop.accept(Qt.CopyAction);
+                        const n = drop.urls.length;
+                        const msg = n > 1 ? (n + " 件を棚に追加しました") : "棚に追加しました";
+                        if (tools.opened) tools.triggerShelfToast(msg);
+                        else root.showRailDropToast(msg);
+                    }
+                } else if (drop.hasText && drop.text.trim().length > 0) {
+                    if (root.shellState.addShelfText(drop.text)) {
+                        drop.accept(Qt.CopyAction);
+                        if (tools.opened) tools.triggerShelfToast("棚に追加しました");
+                        else root.showRailDropToast("棚に追加しました");
+                    }
+                }
+            }
         }
     }
 }

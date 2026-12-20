@@ -804,8 +804,14 @@ ShellRoot {
     property alias showTray: settings.showTray
     property alias showTaskbar: settings.showTaskbar
     property alias taskbarCurrentMonitorOnly: settings.taskbarCurrentMonitorOnly
+    property alias superKeyAction: settings.superKeyAction
+    function setSuperKeyAction(mode) { settings.setSuperKeyAction(mode); }
     readonly property string wallpaperPath: settings.wallpaper
+    readonly property bool wallpaperMuted: settings.wallpaperMuted
+    readonly property int wallpaperFps: settings.wallpaperFps
     function setWallpaper(path) { settings.setWallpaper(path); }
+    function setWallpaperMuted(muted) { settings.setWallpaperMuted(muted); }
+    function setWallpaperFps(fps) { settings.setWallpaperFps(fps); }
     function openSettings(screen) { settings.open(screen); }
     function openSettingsPage(screen, pageIndex) { settings.page = pageIndex; settings.open(screen); }
     function openSystemInfo(screen) { openSettingsPage(screen, 4); }
@@ -1099,6 +1105,7 @@ ShellRoot {
         taskbarController: sharedTaskbar
     }
 
+
     ClipboardPopup {
         id: clipboardPopup
         shellState: root
@@ -1120,6 +1127,44 @@ ShellRoot {
     function stopRecording() { captureOverlay.stopRecording(); }
 
     TaskbarController { id: sharedTaskbar }
+
+    WorkspaceOverview {
+        id: workspaceOverview
+        shellState: root
+        launcherController: launcher
+        actionHubController: actionHub
+    }
+
+    ActionHub {
+        id: actionHub
+        shellState: root
+        launcherController: launcher
+        clipboardController: clipboardPopup
+        overviewController: workspaceOverview
+    }
+
+    IpcHandler {
+        target: "superaction"
+        function toggle(): void {
+            const mode = settings.superKeyAction || "overview";
+            if (mode === "overview") {
+                if (actionHub.opened) actionHub.closeHub();
+                workspaceOverview.toggle();
+            } else if (mode === "actionhub") {
+                if (workspaceOverview.opened) workspaceOverview.closeOverview();
+                actionHub.toggle();
+            }
+        }
+        function overview(): void { workspaceOverview.toggle(); }
+        function actionhub(): void { actionHub.toggle(); }
+        function mode(): string { return settings.superKeyAction || "overview"; }
+        function setMode(nextMode: string): void {
+            if (nextMode === "overview" || nextMode === "actionhub" || nextMode === "none") {
+                settings.setSuperKeyAction(nextMode);
+            }
+        }
+    }
+
     IpcHandler {
         target: "taskbarStatus"
         function entries(): string { return JSON.stringify(sharedTaskbar.entries.map(e => ({id: e.id, count: e.windows.length}))); }
@@ -1132,12 +1177,86 @@ ShellRoot {
         onWeatherCityChanged: root.refreshWeather()
     }
 
+    IpcHandler {
+        target: "wallpaper"
+        function status(): string {
+            const r = settings.resolvedWallpaper || {};
+            return JSON.stringify({ path: settings.wallpaper, kind: r.kind || "none", source: r.source || "", title: r.title || "", muted: settings.wallpaperMuted, fps: settings.wallpaperFps, engineRunning: nativeWeEngine.running });
+        }
+        function set(path: string): void { settings.setWallpaper(path); }
+    }
+
+    // Single-process native OpenGL/EGL/libmpv Wallpaper Engine host (drives ALL monitors in 1 process!)
+    property string runningNativeWeKey: ""
+    function syncNativeWeEngine() {
+        const r = settings.resolvedWallpaper || {};
+        const k = r.kind || "";
+        const src = r.source || "";
+        const want = (k === "scene" || k === "video") && src.length > 0;
+        if (!want) {
+            runningNativeWeKey = "";
+            if (nativeWeEngine.running) nativeWeEngine.running = false;
+            return;
+        }
+        const fps = Math.max(10, Math.min(120, settings.wallpaperFps || 30));
+        const muted = !!settings.wallpaperMuted;
+        const key = k + "|" + src + "|" + fps + "|" + (muted ? "1" : "0");
+        if (key === runningNativeWeKey && nativeWeEngine.running) return;
+        runningNativeWeKey = key;
+
+        const args = [
+            Quickshell.env("HOME") + "/.config/quickshell/main/hade-we-engine",
+            "--mode", k,
+            "--source", src,
+            "--fps", String(fps),
+            muted ? "--muted" : "--audio"
+        ];
+        if (nativeWeEngine.running) {
+            nativeWeRestartTimer.pendingCmd = args;
+            nativeWeEngine.running = false;
+            nativeWeRestartTimer.restart();
+        } else {
+            nativeWeEngine.command = args;
+            nativeWeEngine.running = true;
+        }
+    }
+
+    Timer {
+        id: nativeWeRestartTimer
+        interval: 60
+        property var pendingCmd: []
+        onTriggered: {
+            const r = settings.resolvedWallpaper || {};
+            if ((r.kind === "scene" || r.kind === "video") && pendingCmd.length > 0) {
+                nativeWeEngine.command = pendingCmd;
+                nativeWeEngine.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: nativeWeEngine
+        stderr: StdioCollector {
+            onStreamFinished: if (this.text.trim()) console.warn("[hade-we-engine]", this.text.trim())
+        }
+    }
+
+    Connections {
+        target: settings
+        function onResolvedWallpaperChanged() { Qt.callLater(root.syncNativeWeEngine); }
+        function onWallpaperMutedChanged() { Qt.callLater(root.syncNativeWeEngine); }
+        function onWallpaperFpsChanged() { Qt.callLater(root.syncNativeWeEngine); }
+    }
+
     Variants {
         model: Quickshell.screens
         Wallpaper {
             required property var modelData
             screen: modelData
             imagePath: settings.wallpaper
+            resolved: settings.resolvedWallpaper
+            muted: settings.wallpaperMuted
+            targetFps: settings.wallpaperFps
             showClock: settings.desktopClock
             clockDate: clock.date
         }

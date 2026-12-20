@@ -315,8 +315,12 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 -- Example binds, see https://wiki.hypr.land/configuring/core/binds/ for more
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+-- Force kill the active window's process (SIGKILL) with SUPER + SHIFT + Q
+hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill())
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc --config main call launcher toggle"))
+hl.bind(mainMod .. " + Super_L", hl.dsp.exec_cmd("qs ipc --config main call superaction toggle"), { release = true })
+hl.bind(mainMod .. " + Super_R", hl.dsp.exec_cmd("qs ipc --config main call superaction toggle"), { release = true })
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("qs ipc --config main call launcher emoji"))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())

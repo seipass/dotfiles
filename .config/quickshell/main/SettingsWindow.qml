@@ -19,6 +19,12 @@ Window {
     // Shared dotfiles/shell settings (edited from Quick Tools, persisted in dashboard.ini)
     property alias weatherCity: saved.weatherCity
     property alias wallpaper: saved.wallpaper
+    property alias wallpaperMuted: saved.wallpaperMuted
+    property alias wallpaperFps: saved.wallpaperFps
+    property var resolvedWallpaper: ({ kind: "none", source: "", preview: "", title: "", project: "", manifest: null })
+    readonly property string wallpaperPreview: (resolvedWallpaper && resolvedWallpaper.preview)
+        ? resolvedWallpaper.preview
+        : (resolvedWallpaper && resolvedWallpaper.kind === "image" ? resolvedWallpaper.source : "")
     property alias desktopClock: saved.desktopClock
     property alias desktopIcons: saved.desktopIcons
     property alias showTray: saved.showTray
@@ -30,6 +36,7 @@ Window {
     property alias quotaInterval: saved.quotaInterval
     property alias quotaProvider: saved.quotaProvider
     property alias earthquakeInterval: saved.earthquakeInterval
+    property alias superKeyAction: saved.superKeyAction
     property alias page: persisted.page
 
     property string pendingPaletteMode: ""
@@ -115,6 +122,7 @@ Window {
         if (saved.paletteColors) LivePalette.apply(saved.paletteColors);
         if (saved.paletteMode !== "auto" || !root.wallpaper) root.applyPalette(saved.paletteMode);
         if (persisted.page > 4) persisted.page = 4;
+        Qt.callLater(root.resolveWallpaper);
     }
 
     // ── Shared dotfiles helpers (used by Quick Tools) ────────────────────────
@@ -224,12 +232,71 @@ Window {
         }
     }
 
-    function setWallpaper(path) { saved.wallpaper = path; saved.setValue("wallpaper", path); saved.sync(); }
+    property string pendingWallpaperTarget: ""
+    property bool wallpaperQueued: false
+    function resolveWallpaper() {
+        const target = saved.wallpaper || "";
+        if (!target) {
+            resolvedWallpaper = { kind: "none", source: "", preview: "", title: "", project: "", manifest: null };
+            return;
+        }
+        const low = target.toLowerCase();
+        // Fast-path for plain static images
+        if (/\.(png|jpe?g|webp|bmp|gif)$/.test(low)) {
+            resolvedWallpaper = { kind: "image", source: target, preview: target, title: "", project: "", manifest: null };
+            return;
+        }
+        pendingWallpaperTarget = target;
+        wallpaperQueued = true;
+        if (!wallpaperResolver.running) runWallpaperResolver();
+    }
+    function runWallpaperResolver() {
+        wallpaperQueued = false;
+        wallpaperResolver.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/main/we-helper.py", "prepare", pendingWallpaperTarget];
+        wallpaperResolver.running = true;
+    }
+    Process {
+        id: wallpaperResolver
+        property string resultText: ""
+        stdout: StdioCollector { onStreamFinished: wallpaperResolver.resultText = this.text.trim() }
+        stderr: StdioCollector { onStreamFinished: if (this.text.trim()) console.warn("[we-helper]", this.text.trim()) }
+        onExited: {
+            if (!root.wallpaperQueued && resultText) {
+                try {
+                    const parsed = JSON.parse(resultText);
+                    root.resolvedWallpaper = parsed;
+                } catch (e) {
+                    console.warn("[we-helper] JSON parse error:", e);
+                }
+            }
+            resultText = "";
+            if (root.wallpaperQueued) Qt.callLater(root.runWallpaperResolver);
+        }
+    }
+
+    function setWallpaper(path) {
+        saved.wallpaper = path;
+        saved.setValue("wallpaper", path);
+        saved.sync();
+        resolveWallpaper();
+    }
+    function setWallpaperMuted(muted) {
+        saved.wallpaperMuted = muted;
+        saved.setValue("wallpaperMuted", muted);
+        saved.sync();
+    }
+    function setWallpaperFps(fps) {
+        const v = Math.max(10, Math.min(120, Number(fps) || 30));
+        saved.wallpaperFps = v;
+        saved.setValue("wallpaperFps", v);
+        saved.sync();
+    }
     function setWeatherCity(city) { saved.weatherCity = city; saved.setValue("weatherCity", city); saved.sync(); }
     function setIslandDisplay(mode) { saved.islandDisplay = mode; saved.setValue("islandDisplay", mode); saved.sync(); }
     function setQuotaInterval(seconds) { saved.quotaInterval = seconds; saved.setValue("quotaInterval", seconds); saved.sync(); }
     function setQuotaProvider(providerId) { saved.quotaProvider = providerId; saved.setValue("quotaProvider", providerId); saved.sync(); }
     function setEarthquakeInterval(seconds) { saved.earthquakeInterval = seconds; saved.setValue("earthquakeInterval", seconds); saved.sync(); }
+    function setSuperKeyAction(mode) { saved.superKeyAction = mode; saved.setValue("superKeyAction", mode); saved.sync(); }
 
     // ── System Settings processes ────────────────────────────────────────────
     Process {
@@ -378,6 +445,8 @@ Window {
         category: "Dashboard"
         property string weatherCity: ""
         property string wallpaper: ""
+        property bool wallpaperMuted: true
+        property int wallpaperFps: 30
         property bool desktopClock: false
         property bool desktopIcons: true
         property bool showTray: true
@@ -390,16 +459,20 @@ Window {
         property int quotaInterval: 60
         property string quotaProvider: "auto"
         property int earthquakeInterval: 0
+        property string superKeyAction: "overview"
     }
 
     ColorQuantizer {
         id: wallpaperColors
-        source: root.wallpaper
+        source: root.wallpaperPreview
         depth: 3
         rescaleSize: 64
-        onColorsChanged: if (saved.paletteMode === "auto" && root.wallpaper && colors.length) root.applyPalette("auto")
+        onColorsChanged: if (saved.paletteMode === "auto" && root.wallpaperPreview && colors.length) root.applyPalette("auto")
     }
-    onWallpaperChanged: if (saved.paletteMode === "auto" && !wallpaper) applyPalette("auto")
+    onWallpaperChanged: {
+        resolveWallpaper();
+        if (saved.paletteMode === "auto" && !wallpaper) applyPalette("auto");
+    }
 
     visible: false
     title: "System Settings"
@@ -1218,6 +1291,88 @@ Window {
                         visible: root.safePage === 3
                         Layout.fillWidth: true
                         spacing: 8
+
+                        Text {
+                            Layout.leftMargin: 6
+                            text: "Super key (Windows key)"
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            color: LivePalette.color.primary
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            radius: 22
+                            color: LivePalette.color.surfaceContainer
+                            implicitHeight: superCardCol.implicitHeight + 32
+
+                            ColumnLayout {
+                                id: superCardCol
+                                anchors { fill: parent; margins: 16 }
+                                spacing: 12
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 14
+
+                                    Rectangle {
+                                        width: 40; height: 40; radius: 20
+                                        color: LivePalette.color.primaryContainer
+                                        SymbolIcon {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 20; implicitHeight: 20
+                                            iconName: root.superKeyAction === "actionhub"
+                                                ? "view-app-grid-symbolic" : "focus-windows-symbolic"
+                                            tint: LivePalette.color.primary
+                                        }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text {
+                                            font.family: root.uiFont
+                                            text: "Super キー単押しアクション"
+                                            color: LivePalette.color.onSurface
+                                            font.pixelSize: 15
+                                            font.weight: Font.Medium
+                                        }
+                                        Text {
+                                            font.family: root.uiFont
+                                            text: root.superKeyAction === "overview"
+                                                ? "全モニターのワークスペースとウィンドウ一覧を表示"
+                                                : root.superKeyAction === "actionhub"
+                                                    ? "OCR・翻訳・Drop Shelf などを1キーで即起動"
+                                                    : "Super キー単押しを無効化"
+                                            color: LivePalette.color.onSurfaceVariant
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    Repeater {
+                                        model: [
+                                            { mode: "overview",  label: "Overview",   icon: "focus-windows-symbolic" },
+                                            { mode: "actionhub", label: "Action Hub", icon: "view-app-grid-symbolic" },
+                                            { mode: "none",      label: "OFF",        icon: "window-close-symbolic" }
+                                        ]
+                                        delegate: SettingsActionButton {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            primary: root.superKeyAction === modelData.mode
+                                            iconName: modelData.icon
+                                            text: modelData.label
+                                            onClicked: root.setSuperKeyAction(modelData.mode)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item { implicitHeight: 8 }
 
                         Text {
                             Layout.leftMargin: 6

@@ -2623,7 +2623,11 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 selected: root.shellState?.wallpaperPath ?? ""
+                                muted: root.shellState?.wallpaperMuted ?? true
+                                targetFps: root.shellState?.wallpaperFps ?? 30
                                 onChosen: path => { if (root.shellState) root.shellState.setWallpaper(path); }
+                                onMuteToggled: m => { if (root.shellState) root.shellState.setWallpaperMuted(m); }
+                                onFpsChosen: f => { if (root.shellState) root.shellState.setWallpaperFps(f); }
                             }
                         }
 
@@ -2796,6 +2800,42 @@ PanelWindow {
                             ColumnLayout {
                                 width: parent.width
                                 spacing: 10
+
+                                Text {
+                                    text: "Super key (Windows key)"
+                                    font.pixelSize: 12; font.weight: Font.DemiBold
+                                    color: LivePalette.color.onSurfaceVariant
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: [
+                                            { mode: "overview",  title: "Workspace Overview", sub: "3モニターのWS・ウィンドウ俯瞰＆ドラッグ移動", icon: "focus-windows-symbolic" },
+                                            { mode: "actionhub", title: "Action Hub",         sub: "OCR・翻訳・Drop Shelf 等を1キー即起動",     icon: "view-app-grid-symbolic" },
+                                            { mode: "none",      title: "Disabled",           sub: "Superキー単押しを無効にする",               icon: "window-close-symbolic" }
+                                        ]
+                                        delegate: ToolCard {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            iconName: modelData.icon
+                                            title: modelData.title
+                                            subtitle: modelData.sub
+                                            active: root.cfg && root.cfg.superKeyAction === modelData.mode
+                                            badge: active ? "Active" : ""
+                                            onClicked: if (root.cfg) root.cfg.setSuperKeyAction(modelData.mode)
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.topMargin: 4
+                                    text: "Bar & Desktop"
+                                    font.pixelSize: 12; font.weight: Font.DemiBold
+                                    color: LivePalette.color.onSurfaceVariant
+                                }
 
                                 ToggleRow {
                                     Layout.fillWidth: true

@@ -14,12 +14,12 @@ PanelWindow {
     property bool ready: false
     property bool showing: false
     readonly property var monitor: Hyprland.monitorFor(screen)
-    readonly property string iconName: {
-        if (label === "Brightness") return "display-brightness-symbolic";
-        if (muted || percent <= 0) return "audio-volume-muted-symbolic";
-        if (percent < 35) return "audio-volume-low-symbolic";
-        if (percent < 70) return "audio-volume-medium-symbolic";
-        return "audio-volume-high-symbolic";
+    readonly property string fluentIconName: {
+        if (label === "Brightness") return "brightness";
+        if (muted || percent <= 0) return "volume-mute";
+        if (percent < 34) return "volume-1";
+        if (percent < 67) return "volume-2";
+        return "volume-3";
     }
     function flash() {
         if (!ready || !available || !monitor?.focused || monitor?.activeWorkspace?.hasFullscreen) return;
@@ -33,16 +33,17 @@ PanelWindow {
     visible: showing || chip.opacity > 0.01
     anchors.bottom: true
     margins.bottom: Theme.shape.taskbarHeight + 14
-    implicitWidth: 224
+    implicitWidth: 212
     implicitHeight: 54
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: false
     mask: Region { width: 0; height: 0 }
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     Timer { id: hideDelay; interval: 1400; onTriggered: root.showing = false }
 
-    // Windows 11 22H2+ Compact Bottom-Center Hardware Flyout
+    // Authentic Windows 11 22H2+ Compact Hardware Indicator Flyout
     Rectangle {
         id: chip
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -65,10 +66,10 @@ PanelWindow {
             anchors.rightMargin: 14
             spacing: 12
 
-            SymbolIcon {
+            FluentIcon {
                 implicitWidth: 18
                 implicitHeight: 18
-                iconName: root.iconName
+                name: root.fluentIconName
                 tint: root.muted ? Theme.color.onSurfaceMuted : Theme.color.onSurface
             }
 
@@ -93,7 +94,6 @@ PanelWindow {
                 text: root.muted ? "0" : String(root.percent)
                 font.family: Theme.font.ui
                 font.pixelSize: 12
-                font.weight: Font.Medium
                 color: Theme.color.onSurface
             }
         }

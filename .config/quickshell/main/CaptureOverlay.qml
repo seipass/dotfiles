@@ -918,7 +918,7 @@ Scope {
                     y: Math.max(16, Math.min(parent.height - height - 16, root.selY + overlayWin.textAnchorY - 22))
                     width: 240
                     height: 40
-                    radius: 20
+                    radius: Theme.shape.flyoutRadius
                     color: LivePalette.color.surfaceContainerHigh
                     border.width: 2
                     border.color: root.strokeColor
@@ -961,7 +961,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: 44
                     width: topBarRow.implicitWidth + 20
-                    radius: 22
+                    radius: Theme.shape.flyoutRadius
                     color: LivePalette.color.surfaceContainer
 
                     Row {
@@ -1125,7 +1125,7 @@ Scope {
                         : Math.max(68, root.selY - height - 12)
                     height: dockRow.implicitHeight + 14
                     width: Math.min(parent.width - 24, dockRow.implicitWidth + 20)
-                    radius: 24
+                    radius: Theme.shape.flyoutRadius
                     color: LivePalette.color.surfaceContainer
 
                     MouseArea { anchors.fill: parent } // prevent click-through to selection canvas

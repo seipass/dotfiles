@@ -152,7 +152,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 19,
+        rounding       = 8,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -161,16 +161,16 @@ hl.config({
 
         shadow = {
             enabled      = true,
-            range        = 4,
+            range        = 12,
             render_power = 3,
-            color        = 0xee1a1a1a,
+            color        = 0x66000000,
         },
 
         blur = {
             enabled   = true,
-            size      = 3,
-            passes    = 1,
-            vibrancy  = 0.1696,
+            size      = 10,
+            passes    = 3,
+            vibrancy  = 0.22,
         },
     },
 
@@ -327,6 +327,11 @@ local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs ipc --config main call clipboard toggle"))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs ipc --config main call win11 quickSettings"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc --config main call win11 notifications"))
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc --config main call win11 widgets"))
+hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("qs ipc --config main call settings open"))
+hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("qs ipc --config main call overview toggle"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
@@ -414,6 +419,14 @@ hl.window_rule({
 --     no_anim = true,
 -- })
 -- overlayLayerRule:set_enabled(false)
+
+-- Windows 11 Acrylic Backdrop Blur for QuickShell Layer Surfaces
+hl.layer_rule({
+    name  = "win11-acrylic-blur",
+    match = { namespace = "^win11-acrylic$" },
+    blur = true,
+    ignore_alpha = 0.15,
+})
 
 -- Hyprland-run windowrule
 hl.window_rule({

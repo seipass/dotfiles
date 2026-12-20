@@ -287,6 +287,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     Timer { id: closeTimer; interval: Theme.motion.exit + 30; onTriggered: root.closing = false }
@@ -334,7 +335,9 @@ PanelWindow {
             width: Math.min(1380, parent.width - 72)
             height: Math.min(860, parent.height - 72)
             radius: Theme.shape.dialogRadius
-            color: LivePalette.color.surface
+            color: Theme.color.surfaceContainer
+            border.width: 1
+            border.color: Theme.color.outline
             opacity: root.opened ? 1 : 0
             scale: root.opened ? 1.0 : 0.94
             clip: true
@@ -368,7 +371,7 @@ PanelWindow {
                     ColumnLayout {
                         spacing: 2
                         Text {
-                            text: "Workspace Overview"
+                            text: "タスク ビュー"
                             font.family: Theme.font.display
                             font.pixelSize: 22
                             color: LivePalette.color.onSurface
@@ -392,7 +395,7 @@ PanelWindow {
                                 readonly property bool selected: root.monitorFilter === modelData.name
                                 implicitWidth: monChipText.implicitWidth + 24
                                 implicitHeight: 34
-                                radius: monChipMouse.pressed ? 10 : height / 2
+                                radius: Theme.shape.controlRadius
                                 color: selected ? LivePalette.color.primaryContainer
                                     : (monChipMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer)
                                 scale: monChipMouse.pressed ? 0.94 : 1.0
@@ -423,7 +426,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 270
                         Layout.preferredHeight: 40
-                        radius: height / 2
+                        radius: Theme.shape.controlRadius
                         color: LivePalette.color.surfaceContainerHigh
 
                         SymbolIcon {
@@ -497,7 +500,7 @@ PanelWindow {
                             anchors.right: parent.right
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 26; height: 26; radius: 13
+                            width: 26; height: 26; radius: Theme.shape.controlRadius
                             color: clrSearchMouse.containsMouse ? LivePalette.color.surfaceContainer : "transparent"
                             SymbolIcon { anchors.centerIn: parent; iconName: "window-close-symbolic"; tint: LivePalette.color.onSurfaceVariant; implicitWidth: 13; implicitHeight: 13 }
                             MouseArea { id: clrSearchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { searchField.text = ""; searchField.forceActiveFocus(); } }
@@ -547,7 +550,7 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: 6
-                                radius: 18
+                                radius: Theme.shape.cardRadius
                                 color: searchTile.selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                                 border.width: searchTile.selected ? 2 : 0
                                 border.color: LivePalette.color.primary
@@ -571,12 +574,12 @@ PanelWindow {
                                             anchors.margins: 8
                                             height: 22
                                             width: wsBadgeTxt.implicitWidth + 14
-                                            radius: 11
+                                            radius: Theme.shape.controlRadius
                                             color: Qt.alpha(LivePalette.color.surface, 0.86)
                                             Text {
                                                 id: wsBadgeTxt
                                                 anchors.centerIn: parent
-                                                text: "WS " + root.winWorkspaceId(searchTile.modelData) + " · " + root.winMonitorName(searchTile.modelData)
+                                                text: "デスクトップ " + root.winWorkspaceId(searchTile.modelData) + " · " + root.winMonitorName(searchTile.modelData)
                                                 font.pixelSize: 10
                                                 font.weight: Font.DemiBold
                                                 color: LivePalette.color.primary
@@ -698,7 +701,7 @@ PanelWindow {
 
                                             width: cardW
                                             height: wsCol.implicitHeight + 24
-                                            radius: 22
+                                            radius: Theme.shape.flyoutRadius
                                             color: isDropHover
                                                 ? Qt.alpha(LivePalette.color.primaryContainer, 0.72)
                                                 : LivePalette.color.surfaceContainer
@@ -723,7 +726,7 @@ PanelWindow {
                                                     Rectangle {
                                                         height: 26
                                                         width: wsHdrRow.implicitWidth + 18
-                                                        radius: 13
+                                                        radius: Theme.shape.controlRadius
                                                         color: wsCard.modelData.focused
                                                             ? LivePalette.color.primary
                                                             : (wsHdrMouse.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh)
@@ -733,7 +736,7 @@ PanelWindow {
                                                             anchors.centerIn: parent
                                                             spacing: 6
                                                             Text {
-                                                                text: "Workspace " + wsCard.modelData.id
+                                                                text: "デスクトップ " + wsCard.modelData.id
                                                                 font.pixelSize: 12
                                                                 font.weight: Font.DemiBold
                                                                 color: wsCard.modelData.focused ? LivePalette.color.onPrimary : LivePalette.color.onSurface
@@ -762,7 +765,7 @@ PanelWindow {
                                                     visible: wsCard.winCount === 0
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: 112
-                                                    radius: 14
+                                                    radius: Theme.shape.controlRadius
                                                     color: Qt.alpha(LivePalette.color.surfaceContainerHigh, 0.6)
 
                                                     Text {
@@ -796,7 +799,7 @@ PanelWindow {
 
                                                             width: parent.tileW
                                                             height: wsCard.cols === 1 ? 156 : 132
-                                                            radius: 16
+                                                            radius: Theme.shape.cardRadius
                                                             color: LivePalette.color.surfaceContainerHigh
                                                             border.width: modelData.activated ? 1.5 : 0
                                                             border.color: LivePalette.color.primary
@@ -944,7 +947,7 @@ PanelWindow {
                                         readonly property bool isDropHover: root.draggingWin !== null && root.dropTargetWs === wsDropId
                                         width: 150
                                         height: 156
-                                        radius: 22
+                                        radius: Theme.shape.flyoutRadius
                                         color: isDropHover
                                             ? LivePalette.color.primaryContainer
                                             : (newWsMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : Qt.alpha(LivePalette.color.surfaceContainer, 0.65))
@@ -967,7 +970,7 @@ PanelWindow {
                                             }
                                             Text {
                                                 Layout.alignment: Qt.AlignHCenter
-                                                text: "WS " + newWsTile.wsDropId
+                                                text: "新しいデスクトップ (" + newWsTile.wsDropId + ")"
                                                 font.pixelSize: 12
                                                 font.weight: Font.Medium
                                                 color: LivePalette.color.onSurfaceVariant
@@ -996,7 +999,7 @@ PanelWindow {
                 y: root.ctxY
                 width: 236
                 height: ctxWinCol.implicitHeight + 16
-                radius: 20
+                radius: Theme.shape.flyoutRadius
                 color: LivePalette.color.surfaceContainerHigh
                 border.width: 1
                 border.color: LivePalette.color.outlineVariant
@@ -1038,7 +1041,7 @@ PanelWindow {
                                 required property int index
                                 readonly property int wsNum: index + 1
                                 readonly property bool isCur: root.ctxWin && root.winWorkspaceId(root.ctxWin) === wsNum
-                                width: 38; height: 28; radius: 9
+                                width: 38; height: 28; radius: Theme.shape.controlRadius
                                 color: isCur ? LivePalette.color.primary
                                     : (wsPickMouse.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer)
                                 Text {
@@ -1064,7 +1067,7 @@ PanelWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 36; radius: 11
+                        height: 36; radius: Theme.shape.controlRadius
                         color: ctxFloatMouse.containsMouse ? LivePalette.color.surfaceContainer : "transparent"
                         RowLayout {
                             anchors.fill: parent
@@ -1087,7 +1090,7 @@ PanelWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 36; radius: 11
+                        height: 36; radius: Theme.shape.controlRadius
                         color: ctxCloseMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
                         RowLayout {
                             anchors.fill: parent
@@ -1118,7 +1121,7 @@ PanelWindow {
             y: root.dragY - height / 2
             width: Math.min(240, dragRow.implicitWidth + 28)
             height: 40
-            radius: 20
+            radius: Theme.shape.flyoutRadius
             color: LivePalette.color.primaryContainer
             border.width: 1.5
             border.color: LivePalette.color.primary

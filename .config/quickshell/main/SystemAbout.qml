@@ -52,7 +52,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: headerRow.implicitHeight + 32
-        radius: 24
+        radius: Theme.shape.cardRadius
         color: LivePalette.color.surfaceContainer
 
         RowLayout {

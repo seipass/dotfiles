@@ -27,11 +27,15 @@ PanelWindow {
         closing = false;
         displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         opened = true;
-        if (shellState) shellState.unreadNotifications = 0;
+        if (shellState) {
+            shellState.rightFlyoutOpen = true;
+            shellState.unreadNotifications = 0;
+        }
     }
     function closeFlyout() {
         if (!opened) return;
         opened = false;
+        if (shellState) shellState.rightFlyoutOpen = false;
         closing = true;
         closeTimer.restart();
     }
@@ -68,6 +72,7 @@ PanelWindow {
     focusable: opened
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: opened ? null : emptyRegion
     Region { id: emptyRegion; width: 0; height: 0 }
@@ -88,7 +93,7 @@ PanelWindow {
             rightMargin: 12
             bottomMargin: Theme.shape.taskbarHeight + 12
         }
-        width: 344
+        width: 336
         spacing: 10
 
         opacity: root.opened ? 1.0 : 0.0
@@ -108,10 +113,10 @@ PanelWindow {
             }
         }
 
-        // TOP CARD: Notifications
+        // TOP CARD: Windows 11 Notification Center
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(340, Math.max(150, notifCol.implicitHeight + 32))
+            Layout.preferredHeight: Math.min(340, Math.max(156, notifCol.implicitHeight + 32))
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceContainer
             border.width: 1
@@ -133,7 +138,7 @@ PanelWindow {
                     Text {
                         text: "通知"
                         font.family: Theme.font.ui
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.weight: Font.DemiBold
                         color: Theme.color.onSurface
                     }
@@ -144,11 +149,13 @@ PanelWindow {
                     Rectangle {
                         width: 28; height: 24
                         radius: Theme.shape.controlRadius
-                        color: root.dnd ? Theme.color.primary : (dndBtnMouse.containsMouse ? Theme.color.surfaceHover : "#14ffffff")
-                        SymbolIcon {
+                        color: root.dnd ? Theme.color.primary : (dndBtnMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl)
+                        border.width: 1
+                        border.color: root.dnd ? "transparent" : Theme.color.outlineVariant
+                        FluentIcon {
                             anchors.centerIn: parent
                             implicitWidth: 13; implicitHeight: 13
-                            iconName: "notifications-disabled-symbolic"
+                            name: "bell-off"
                             tint: root.dnd ? Theme.color.onPrimary : Theme.color.onSurface
                         }
                         MouseArea {
@@ -164,7 +171,7 @@ PanelWindow {
                         implicitWidth: clearTxt.implicitWidth + 14
                         implicitHeight: 24
                         radius: Theme.shape.controlRadius
-                        color: clearBtnMouse.containsMouse ? Theme.color.surfaceHover : "#14ffffff"
+                        color: clearBtnMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                         border.width: 1
                         border.color: Theme.color.outlineVariant
                         Text {
@@ -188,23 +195,21 @@ PanelWindow {
                     }
                 }
 
-                // Empty State
                 Item {
                     visible: root.notifications.length === 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: 80
+                    Layout.minimumHeight: 84
 
                     Text {
                         anchors.centerIn: parent
                         text: root.dnd ? "応答不可がオンです" : "新しい通知はありません"
                         font.family: Theme.font.ui
                         font.pixelSize: 12
-                        color: Theme.color.onSurfaceVariant
+                        color: Theme.color.onSurfaceMuted
                     }
                 }
 
-                // Notification List
                 ListView {
                     visible: root.notifications.length > 0
                     Layout.fillWidth: true
@@ -218,54 +223,43 @@ PanelWindow {
                         id: nCard
                         required property var modelData
                         width: ListView.view.width
-                        height: nCol.implicitHeight + 20
+                        height: nCol.implicitHeight + 22
                         radius: Theme.shape.cardRadius
-                        color: "#2e2e2e"
+                        color: Theme.color.surfaceContainerHigh
                         border.width: 1
                         border.color: Theme.color.outlineVariant
 
                         ColumnLayout {
                             id: nCol
                             anchors.fill: parent
-                            anchors.margins: 10
+                            anchors.margins: 11
                             spacing: 4
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
                                     text: nCard.modelData.app || "通知"
-                                    font.family: Theme.font.ui
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                    color: Theme.color.onSurfaceVariant
+                                    font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceVariant
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: nCard.modelData.time || ""
-                                    font.family: Theme.font.ui
-                                    font.pixelSize: 10
-                                    color: Theme.color.onSurfaceMuted
+                                    font.family: Theme.font.ui; font.pixelSize: 10; color: Theme.color.onSurfaceMuted
                                 }
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: nCard.modelData.title || ""
-                                font.family: Theme.font.ui
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: Theme.color.onSurface
-                                elide: Text.ElideRight
+                                font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.DemiBold
+                                color: Theme.color.onSurface; elide: Text.ElideRight
                             }
                             Text {
                                 visible: text.length > 0
                                 Layout.fillWidth: true
                                 text: nCard.modelData.body || ""
-                                font.family: Theme.font.ui
-                                font.pixelSize: 11
-                                color: Theme.color.onSurfaceVariant
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
+                                font.family: Theme.font.ui; font.pixelSize: 12
+                                color: Theme.color.onSurfaceVariant; wrapMode: Text.Wrap
+                                maximumLineCount: 2; elide: Text.ElideRight
                             }
                         }
                     }
@@ -291,10 +285,10 @@ PanelWindow {
                 anchors.right: parent.right
                 spacing: 0
 
-                // Date Header Bar
+                // Authentic Japanese Win11 Calendar Header ("12月20日 日曜日")
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 46
+                    Layout.preferredHeight: 48
                     color: Theme.color.surfaceFooter
 
                     RowLayout {
@@ -303,22 +297,22 @@ PanelWindow {
                         anchors.rightMargin: 12
 
                         Text {
-                            text: Qt.formatDateTime(root.panelDate, "yyyy年M月d日 (dddd)")
+                            text: Qt.formatDateTime(root.panelDate, "M月d日 ") + Theme.jpWeekday(root.panelDate)
                             font.family: Theme.font.ui
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             color: Theme.color.onSurface
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {
                             width: 26; height: 26
                             radius: Theme.shape.controlRadius
-                            color: collapseMouse.containsMouse ? Theme.color.surfaceHover : "#12ffffff"
+                            color: collapseMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                             border.width: 1
                             border.color: Theme.color.outlineVariant
-                            SymbolIcon {
+                            FluentIcon {
                                 anchors.centerIn: parent
                                 implicitWidth: 12; implicitHeight: 12
-                                iconName: root.calendarCollapsed ? "pan-up-symbolic" : "pan-down-symbolic"
+                                name: root.calendarCollapsed ? "chevron-up" : "chevron-down"
                                 tint: Theme.color.onSurface
                             }
                             MouseArea {
@@ -336,21 +330,20 @@ PanelWindow {
                     }
                 }
 
-                // Calendar Grid Body
+                // Calendar Month & Day Grid
                 ColumnLayout {
                     visible: !root.calendarCollapsed
                     Layout.fillWidth: true
                     Layout.margins: 16
                     spacing: 10
 
-                    // Month Header + Up/Down Nav Arrows
                     RowLayout {
                         Layout.fillWidth: true
 
                         Text {
                             text: root.displayedMonth.getFullYear() + "年" + (root.displayedMonth.getMonth() + 1) + "月"
                             font.family: Theme.font.ui
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             color: Theme.color.onSurface
                         }
@@ -359,18 +352,17 @@ PanelWindow {
                         Rectangle {
                             width: 28; height: 28; radius: Theme.shape.controlRadius
                             color: prevM.containsMouse ? Theme.color.surfaceHover : "transparent"
-                            SymbolIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; iconName: "pan-up-symbolic"; tint: Theme.color.onSurfaceVariant }
+                            FluentIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; name: "chevron-up"; tint: Theme.color.onSurfaceVariant }
                             MouseArea { id: prevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(-1) }
                         }
                         Rectangle {
                             width: 28; height: 28; radius: Theme.shape.controlRadius
                             color: nextM.containsMouse ? Theme.color.surfaceHover : "transparent"
-                            SymbolIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; iconName: "pan-down-symbolic"; tint: Theme.color.onSurfaceVariant }
+                            FluentIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; name: "chevron-down"; tint: Theme.color.onSurfaceVariant }
                             MouseArea { id: nextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(1) }
                         }
                     }
 
-                    // Weekday Labels
                     GridLayout {
                         Layout.fillWidth: true
                         columns: 7
@@ -383,14 +375,13 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: modelData
                                 font.family: Theme.font.ui
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: Theme.color.onSurfaceVariant
+                                color: Theme.color.onSurface
                             }
                         }
                     }
 
-                    // 6x7 Day Cells
                     GridLayout {
                         Layout.fillWidth: true
                         columns: 7
@@ -407,10 +398,12 @@ PanelWindow {
 
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: 32; height: 32; radius: 16
+                                    width: 34; height: 34; radius: 17
                                     color: dayCell.modelData.isToday
                                         ? Theme.color.primary
                                         : (dayMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                    border.width: dayMouse.containsMouse && !dayCell.modelData.isToday ? 1 : 0
+                                    border.color: Theme.color.outline
                                 }
 
                                 Text {
@@ -424,17 +417,13 @@ PanelWindow {
                                         : (dayCell.modelData.current ? Theme.color.onSurface : Theme.color.onSurfaceMuted)
                                 }
 
-                                MouseArea {
-                                    id: dayMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                }
+                                MouseArea { id: dayMouse; anchors.fill: parent; hoverEnabled: true }
                             }
                         }
                     }
                 }
 
-                // Windows 11 Focus Session Footer Bar
+                // Windows 11 Focus Session Footer Slab
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 48
@@ -452,10 +441,10 @@ PanelWindow {
                         anchors.rightMargin: 14
                         spacing: 8
 
-                        // - / + minutes stepper
                         Rectangle {
                             width: 26; height: 26; radius: Theme.shape.controlRadius
-                            color: minusMouse.containsMouse ? Theme.color.surfaceHover : "#12ffffff"
+                            color: minusMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
                             Text { anchors.centerIn: parent; text: "−"; font.pixelSize: 14; color: Theme.color.onSurface }
                             MouseArea {
                                 id: minusMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -464,14 +453,12 @@ PanelWindow {
                         }
                         Text {
                             text: root.focusMinutes + " 分"
-                            font.family: Theme.font.ui
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                            color: Theme.color.onSurface
+                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
                         }
                         Rectangle {
                             width: 26; height: 26; radius: Theme.shape.controlRadius
-                            color: plusMouse.containsMouse ? Theme.color.surfaceHover : "#12ffffff"
+                            color: plusMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
                             Text { anchors.centerIn: parent; text: "+"; font.pixelSize: 14; color: Theme.color.onSurface }
                             MouseArea {
                                 id: plusMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -481,13 +468,12 @@ PanelWindow {
 
                         Item { Layout.fillWidth: true }
 
-                        // Focus Start / Stop Button
                         Rectangle {
                             readonly property bool active: !!(root.shellState && root.shellState.focusTimerActive)
                             implicitWidth: focusBtnRow.implicitWidth + 18
                             implicitHeight: 30
                             radius: Theme.shape.controlRadius
-                            color: active ? Theme.color.primary : (focusBtnMouse.containsMouse ? Theme.color.surfaceHover : "#16ffffff")
+                            color: active ? Theme.color.primary : (focusBtnMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl)
                             border.width: 1
                             border.color: active ? "transparent" : Theme.color.outlineVariant
 
@@ -495,17 +481,15 @@ PanelWindow {
                                 id: focusBtnRow
                                 anchors.centerIn: parent
                                 spacing: 6
-                                SymbolIcon {
-                                    implicitWidth: 12; implicitHeight: 12
+                                FluentIcon {
+                                    implicitWidth: 11; implicitHeight: 11
                                     anchors.verticalCenter: parent.verticalCenter
-                                    iconName: parent.parent.active ? "media-playback-stop-symbolic" : "media-playback-start-symbolic"
+                                    name: parent.parent.active ? "stop" : "play"
                                     tint: parent.parent.active ? Theme.color.onPrimary : Theme.color.onSurface
                                 }
                                 Text {
                                     text: parent.parent.active ? "終了" : "フォーカス"
-                                    font.family: Theme.font.ui
-                                    font.pixelSize: 12
-                                    font.weight: Font.Medium
+                                    font.family: Theme.font.ui; font.pixelSize: 12
                                     color: parent.parent.active ? Theme.color.onPrimary : Theme.color.onSurface
                                 }
                             }

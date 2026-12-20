@@ -475,250 +475,194 @@ Window {
     }
 
     visible: false
-    title: "System Settings"
-    width: 960
-    height: 660
-    minimumWidth: 540
+    title: "設定"
+    width: 1020
+    height: 680
+    minimumWidth: 560
     minimumHeight: 460
-    color: LivePalette.color.surface
+    color: Theme.color.surfaceSolid
 
     RowLayout {
         anchors.fill: parent
         spacing: 0
 
-        // ================= Sidebar (Android M3 Expressive Navigation Pane) =================
+        // ================= Sidebar (Authentic Windows 11 Settings NavigationView) =================
         Rectangle {
-            Layout.preferredWidth: root.isCompact ? 82 : 272
+            Layout.preferredWidth: root.isCompact ? 64 : 280
             Layout.fillHeight: true
-            color: LivePalette.color.surface
+            color: Theme.color.surfaceMicaAlt
 
-            Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+            Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: root.isCompact ? 10 : 16
-                anchors.rightMargin: root.isCompact ? 10 : 12
-                anchors.topMargin: 22
+                anchors.leftMargin: root.isCompact ? 6 : 12
+                anchors.rightMargin: root.isCompact ? 6 : 12
+                anchors.topMargin: 16
                 anchors.bottomMargin: 16
-                spacing: 8
+                spacing: 12
 
-                RowLayout {
-                    Layout.leftMargin: root.isCompact ? 0 : 12
-                    Layout.bottomMargin: 12
-                    Layout.alignment: root.isCompact ? Qt.AlignHCenter : Qt.AlignLeft
-                    spacing: 12
+                // Windows 11 User Profile Account Header Card
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.isCompact ? 48 : 68
+                    radius: Theme.shape.controlRadius
+                    color: acctMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
-                    Rectangle {
-                        width: 40
-                        height: 40
-                        radius: 20
-                        color: LivePalette.color.primaryContainer
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: root.isCompact ? 0 : 10
+                        anchors.rightMargin: root.isCompact ? 0 : 10
+                        spacing: 12
 
-                        SymbolIcon {
-                            anchors.centerIn: parent
-                            implicitWidth: 20
-                            implicitHeight: 20
-                            iconName: "preferences-system-symbolic"
-                            tint: LivePalette.color.primary
+                        Rectangle {
+                            Layout.alignment: root.isCompact ? Qt.AlignCenter : Qt.AlignVCenter
+                            width: root.isCompact ? 34 : 46
+                            height: root.isCompact ? 34 : 46
+                            radius: width / 2
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#4da3e8" }
+                                GradientStop { position: 1.0; color: "#1d5fa3" }
+                            }
+                            border.width: 1; border.color: "#38ffffff"
+                            clip: true
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.22; width: parent.width * 0.32; height: width; radius: width / 2; color: "#e8f4ff" }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.58; width: parent.width * 0.62; height: parent.height * 0.45; radius: width / 2; color: "#e8f4ff" }
+                        }
+
+                        ColumnLayout {
+                            visible: !root.isCompact
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                text: Quickshell.env("USER") || "User"
+                                font.family: Theme.font.ui
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "ローカル アカウント"
+                                font.family: Theme.font.ui
+                                font.pixelSize: 12
+                                color: Theme.color.onSurfaceMuted
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
                         }
                     }
+                    MouseArea { id: acctMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.page = 4 }
+                }
 
-                    Text {
-                        visible: !root.isCompact
-                        font.family: root.uiFont
-                        text: "Settings"
-                        color: LivePalette.color.onSurface
-                        font.pixelSize: 22
-                        font.weight: Font.Bold
+                // Windows 11 Settings Search Box (visual match)
+                Rectangle {
+                    visible: !root.isCompact
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    radius: Theme.shape.controlRadius
+                    color: "#292929"
+                    border.width: 1
+                    border.color: Theme.color.outlineVariant
+
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: 1; color: Theme.color.outlineStrong
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10
+                        Text {
+                            Layout.fillWidth: true
+                            text: "設定の検索"
+                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceMuted
+                        }
+                        FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "search"; tint: Theme.color.onSurfaceVariant }
                     }
                 }
 
-                Item {
-                    id: navRailBox
+                // NavigationView Items with WinUI 3 3px Left Accent Indicator Bar
+                Column {
+                    id: navCol
                     Layout.fillWidth: true
-                    Layout.preferredHeight: navCol.implicitHeight
+                    spacing: 3
 
-                    Rectangle {
-                        id: navHighlight
-                        readonly property Item cur: navRepeater.itemAt(root.safePage)
-                        readonly property real pillH: root.isCompact ? 34 : (cur ? cur.height : 60)
-                        readonly property real targetTop: cur ? (cur.y + (cur.height - pillH) / 2) : 0
-                        readonly property real targetBot: targetTop + pillH
-                        property real headTop: targetTop
-                        property real tailTop: targetTop
-                        property real headBot: targetBot
-                        property real tailBot: targetBot
+                    Repeater {
+                        id: navRepeater
+                        model: [
+                            { name: "ネットワークとインターネット", icon: "wifi-4" },
+                            { name: "Bluetooth とデバイス", icon: "bluetooth" },
+                            { name: "サウンドとディスプレイ", icon: "display" },
+                            { name: "個人用設定とシステム", icon: "personalize" },
+                            { name: "バージョン情報", icon: "info" }
+                        ]
+                        delegate: Rectangle {
+                            id: nav
+                            required property int index
+                            required property var modelData
+                            readonly property bool selected: root.safePage === nav.index
+                            width: navCol.width
+                            height: 38
+                            radius: Theme.shape.controlRadius
+                            color: selected
+                                ? Theme.color.surfaceHover
+                                : (navMouse.containsMouse ? "#0bffffff" : "transparent")
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
-                        Behavior on headTop { SpringAnimation { spring: Theme.motion.springLead; damping: Theme.motion.dampingLead } }
-                        Behavior on tailTop { SpringAnimation { spring: Theme.motion.springTrail; damping: Theme.motion.dampingTrail } }
-                        Behavior on headBot { SpringAnimation { spring: Theme.motion.springLead; damping: Theme.motion.dampingLead } }
-                        Behavior on tailBot { SpringAnimation { spring: Theme.motion.springTrail; damping: Theme.motion.dampingTrail } }
+                            // Signature Windows 11 NavigationView 3px Left Accent Bar
+                            Rectangle {
+                                visible: nav.selected
+                                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                                width: 3
+                                height: 16
+                                radius: 1.5
+                                color: Theme.color.primary
+                            }
 
-                        x: root.isCompact ? (navRailBox.width - 56) / 2 : 0
-                        width: root.isCompact ? 56 : navRailBox.width
-                        y: Math.min(headTop, tailTop)
-                        height: Math.max(0, Math.max(headBot, tailBot) - y)
-                        radius: root.isCompact ? 17 : 28
-                        visible: !!cur
-                        color: LivePalette.color.primaryContainer
-                        Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
-                        Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
-                    }
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: root.isCompact ? 0 : 14
+                                anchors.rightMargin: root.isCompact ? 0 : 12
+                                spacing: 14
 
-                    Column {
-                        id: navCol
-                        width: parent.width
-                        spacing: 4
-
-                        Repeater {
-                            id: navRepeater
-                            model: [
-                                {
-                                    name: "Network & internet",
-                                    sub: root.parsedWifiNetworks.find(n => n.inUse)?.ssid || "Wi-Fi & connections",
-                                    icon: "network-wireless-symbolic"
-                                },
-                                {
-                                    name: "Connected devices",
-                                    sub: !root.bluetoothStatus ? "Bluetooth"
-                                        : !root.bluetoothPowered ? "Bluetooth off"
-                                        : root.connectedBluetooth.length > 0 ? root.connectedBluetooth.length + " connected" : "Bluetooth on",
-                                    icon: "bluetooth-symbolic"
-                                },
-                                {
-                                    name: "Sound & display",
-                                    sub: root.volumeMuted ? "Muted" : "Volume " + root.volumePercent + "%",
-                                    icon: "audio-volume-high-symbolic"
-                                },
-                                {
-                                    name: "System",
-                                    sub: "Updates, logs & shell",
-                                    icon: "utilities-system-monitor-symbolic"
-                                },
-                                {
-                                    name: "About device",
-                                    sub: "Hardware & Arch Linux",
-                                    icon: "computer-symbolic"
+                                FluentIcon {
+                                    Layout.alignment: root.isCompact ? Qt.AlignCenter : Qt.AlignVCenter
+                                    implicitWidth: 16
+                                    implicitHeight: 16
+                                    name: nav.modelData.icon
+                                    tint: nav.selected ? Theme.color.primary : Theme.color.onSurface
                                 }
-                            ]
-                            delegate: Item {
-                                id: nav
-                                required property int index
-                                required property var modelData
-                                readonly property bool selected: root.safePage === nav.index
-                                width: navCol.width
-                                height: root.isCompact ? 54 : 60
-                                scale: navMouse.pressed ? 0.97 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
-                                Rectangle {
+                                Text {
                                     visible: !root.isCompact
-                                    anchors.fill: parent
-                                    radius: 28
-                                    color: "transparent"
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: parent.radius
-                                        color: LivePalette.color.onSurface
-                                        opacity: navMouse.pressed ? 0.12 : navMouse.containsMouse ? 0.06 : 0
-                                        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                                    }
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 14
-                                        spacing: 12
-
-                                        Rectangle {
-                                            Layout.preferredWidth: 38
-                                            Layout.preferredHeight: 38
-                                            radius: 19
-                                            color: nav.selected
-                                                ? LivePalette.color.primary
-                                                : LivePalette.color.surfaceContainerHigh
-                                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                            SymbolIcon {
-                                                anchors.centerIn: parent
-                                                implicitWidth: 18
-                                                implicitHeight: 18
-                                                iconName: nav.modelData.icon
-                                                tint: nav.selected ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
-                                            }
-                                        }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 1
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                font.family: root.uiFont
-                                                text: nav.modelData.name
-                                                color: LivePalette.color.onSurface
-                                                font.pixelSize: 14
-                                                font.weight: nav.selected ? Font.DemiBold : Font.Medium
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                font.family: root.uiFont
-                                                text: nav.modelData.sub
-                                                color: nav.selected ? LivePalette.color.onSurface : LivePalette.color.onSurfaceVariant
-                                                opacity: nav.selected ? 0.82 : 1.0
-                                                font.pixelSize: 12
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                    }
+                                    Layout.fillWidth: true
+                                    font.family: Theme.font.ui
+                                    text: nav.modelData.name
+                                    color: Theme.color.onSurface
+                                    font.pixelSize: 14
+                                    font.weight: nav.selected ? Font.Medium : Font.Normal
+                                    elide: Text.ElideRight
                                 }
+                            }
 
-                                ColumnLayout {
-                                    visible: root.isCompact
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Rectangle {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        width: 56
-                                        height: 34
-                                        radius: 17
-                                        color: "transparent"
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: parent.radius
-                                            color: LivePalette.color.onSurface
-                                            opacity: navMouse.pressed ? 0.12 : navMouse.containsMouse ? 0.06 : 0
-                                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                                        }
-
-                                        SymbolIcon {
-                                            anchors.centerIn: parent
-                                            implicitWidth: 20
-                                            implicitHeight: 20
-                                            iconName: nav.modelData.icon
-                                            tint: nav.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: navMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.page = nav.index
-                                }
+                            MouseArea {
+                                id: navMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.page = nav.index
                             }
                         }
                     }
                 }
 
                 Item { Layout.fillHeight: true }
+            }
+
+            Rectangle {
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                width: 1; color: Theme.color.outlineVariant
             }
         }
 
@@ -750,30 +694,30 @@ Window {
 
                     Item { height: root.isCompact ? 12 : 20 }
 
-                    // Android M3 Expressive Large Page Title
+                    // Windows 11 Settings Page Title
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
 
                         Text {
-                            font.family: root.uiFont
-                            text: ["Network & internet", "Connected devices", "Sound & display", "System", "About device"][root.safePage]
-                            color: LivePalette.color.onSurface
-                            font.pixelSize: root.isCompact ? 26 : 32
-                            font.weight: Font.Bold
+                            font.family: Theme.font.ui
+                            text: ["ネットワークとインターネット", "Bluetooth とデバイス", "サウンドとディスプレイ", "個人用設定とシステム", "バージョン情報"][root.safePage]
+                            color: Theme.color.onSurface
+                            font.pixelSize: root.isCompact ? 24 : 28
+                            font.weight: Font.DemiBold
                         }
                         Text {
-                            font.family: root.uiFont
+                            font.family: Theme.font.ui
                             Layout.fillWidth: true
                             text: [
-                                "Wi-Fi networks, saved profiles, and connection settings",
-                                "Bluetooth power, paired peripherals, and pairing",
-                                "PipeWire audio output and monitor brightness",
-                                "System monitor, session logs, updates, and shell",
-                                "Hardware, displays, kernel, and OS details"
+                                "Wi-Fi ネットワーク、保存済みプロファイル、接続設定",
+                                "Bluetooth のオン/オフ、ペアリング済みデバイス管理",
+                                "オーディオ出力、音量、ディスプレイの明るさ",
+                                "タスクバー、壁紙、個人用設定、システム管理",
+                                "デバイスの仕様、ハードウェア、OS のバージョン情報"
                             ][root.safePage]
-                            color: LivePalette.color.onSurfaceVariant
-                            font.pixelSize: 14
+                            color: Theme.color.onSurfaceMuted
+                            font.pixelSize: 13
                             wrapMode: Text.Wrap
                         }
                     }
@@ -791,9 +735,10 @@ Window {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                topLeftRadius: 22; topRightRadius: 22
-                                bottomLeftRadius: 6; bottomRightRadius: 6
-                                color: LivePalette.color.surfaceContainer
+                                radius: Theme.shape.controlRadius
+                                color: Theme.color.surfaceCard
+                                border.width: 1
+                                border.color: Theme.color.outlineVariant
                                 implicitHeight: joinRow.implicitHeight + 24
 
                                 RowLayout {
@@ -804,23 +749,28 @@ Window {
                                     TextField {
                                         id: newSsid
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 44
-                                        font.family: root.uiFont
-                                        font.pixelSize: 14
-                                        placeholderText: "Add network by SSID…"
-                                        color: LivePalette.color.onSurface
-                                        placeholderTextColor: LivePalette.color.onSurfaceVariant
-                                        leftPadding: 16
+                                        Layout.preferredHeight: 34
+                                        font.family: Theme.font.ui
+                                        font.pixelSize: 13
+                                        placeholderText: "SSID を入力してネットワークに接続"
+                                        color: Theme.color.onSurface
+                                        placeholderTextColor: Theme.color.onSurfaceMuted
+                                        leftPadding: 12
                                         background: Rectangle {
-                                            radius: 22
-                                            color: LivePalette.color.surfaceContainerHigh
-                                            border.width: newSsid.activeFocus ? 2 : 0
-                                            border.color: LivePalette.color.primary
+                                            radius: Theme.shape.controlRadius
+                                            color: "#1c1c1c"
+                                            border.width: 1
+                                            border.color: newSsid.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+                                            Rectangle {
+                                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                                height: newSsid.activeFocus ? 2 : 1
+                                                color: newSsid.activeFocus ? Theme.color.primary : Theme.color.outline
+                                            }
                                         }
                                     }
 
                                     SettingsActionButton {
-                                        text: "Join"
+                                        text: "接続"
                                         primary: true
                                         enabled: newSsid.text.length > 0 && !newSsid.text.startsWith("-") && !connectWifi.running
                                         onClicked: root.connectToSsid(newSsid.text)
@@ -831,10 +781,10 @@ Window {
                             SettingsCard {
                                 Layout.fillWidth: true
                                 position: "middle"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "view-refresh-symbolic"
-                                title: wifiScan.running ? "Scanning for networks…" : "Scan for Wi-Fi networks"
-                                subtitle: "Refresh nearby access points and saved profiles"
+                                title: wifiScan.running ? "ネットワークをスキャン中..." : "Wi-Fi ネットワークをスキャン"
+                                subtitle: "近くのアクセス ポイントと保存済みプロファイルを更新"
                                 busy: wifiScan.running
                                 showChevron: true
                                 onClicked: { wifiScan.running = true; savedWifi.running = true; }
@@ -843,10 +793,10 @@ Window {
                             SettingsCard {
                                 Layout.fillWidth: true
                                 position: "bottom"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "preferences-system-network-symbolic"
-                                title: "Network connection editor"
-                                subtitle: "Manage VPN, Ethernet, and advanced NM profiles"
+                                title: "ネットワークの詳細設定"
+                                subtitle: "VPN、イーサネット、NetworkManager プロファイルを管理"
                                 showChevron: true
                                 onClicked: Quickshell.execDetached(["nm-connection-editor"])
                             }
@@ -867,12 +817,12 @@ Window {
                             spacing: 8
 
                             Text {
-                                Layout.leftMargin: 6
-                                text: "Available networks"
-                                font.family: root.uiFont
+                                Layout.leftMargin: 2
+                                text: "利用可能なネットワーク"
+                                font.family: Theme.font.ui
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                color: LivePalette.color.primary
+                                color: Theme.color.onSurface
                             }
 
                             ColumnLayout {
@@ -906,11 +856,11 @@ Window {
 
                             Text {
                                 visible: root.parsedWifiNetworks.length === 0
-                                Layout.leftMargin: 6
-                                text: wifiScan.running ? "Scanning nearby Wi-Fi networks…" : "No Wi-Fi networks found."
-                                font.family: root.uiFont
+                                Layout.leftMargin: 2
+                                text: wifiScan.running ? "近くの Wi-Fi ネットワークを検索しています..." : "Wi-Fi ネットワークが見つかりません。"
+                                font.family: Theme.font.ui
                                 font.pixelSize: 13
-                                color: LivePalette.color.onSurfaceVariant
+                                color: Theme.color.onSurfaceMuted
                             }
                         }
                     }
@@ -921,73 +871,70 @@ Window {
                         Layout.fillWidth: true
                         spacing: 18
 
-                        // Android M3 Expressive Hero Master Switch Banner
+                        // Windows 11 Bluetooth Master Toggle Card
                         Rectangle {
                             id: btHero
                             Layout.fillWidth: true
-                            implicitHeight: 72
-                            radius: btHeroMouse.pressed ? 20 : 28
-                            color: root.bluetoothPowered ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
-                            opacity: (!!root.bluetoothStatus && !bluetooth.running && !bluetoothPower.running) ? 1.0 : 0.6
-                            scale: btHeroMouse.pressed ? 0.985 : 1.0
-                            Behavior on radius { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                            implicitHeight: 68
+                            radius: Theme.shape.controlRadius
+                            color: btHeroMouse.containsMouse ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
+                            border.width: 1
+                            border.color: Theme.color.outlineVariant
+                            opacity: (!!root.bluetoothStatus && !bluetooth.running && !bluetoothPower.running) ? 1.0 : 0.55
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                             RowLayout {
-                                anchors { fill: parent; leftMargin: 22; rightMargin: 20 }
+                                anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                                 spacing: 14
+
+                                FluentIcon {
+                                    implicitWidth: 19; implicitHeight: 19
+                                    name: "bluetooth"
+                                    tint: root.bluetoothPowered ? Theme.color.primary : Theme.color.onSurface
+                                }
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 2
                                     Text {
-                                        text: "Use Bluetooth"
-                                        font.family: root.uiFont
-                                        font.pixelSize: 16
-                                        font.weight: Font.Medium
-                                        color: LivePalette.color.onSurface
+                                        text: "Bluetooth"
+                                        font.family: Theme.font.ui
+                                        font.pixelSize: 14
+                                        color: Theme.color.onSurface
                                     }
                                     Text {
-                                        text: bluetooth.running ? "Checking controller…"
-                                            : !root.bluetoothStatus ? "No Bluetooth adapter found"
-                                            : root.bluetoothPowered ? "Visible to paired devices" : "Off"
-                                        font.family: root.uiFont
+                                        text: bluetooth.running ? "アダプターを確認中..."
+                                            : !root.bluetoothStatus ? "Bluetooth アダプターが見つかりません"
+                                            : root.bluetoothPowered ? "ペアリング済みデバイスから検出可能" : "オフ"
+                                        font.family: Theme.font.ui
                                         font.pixelSize: 12
-                                        color: LivePalette.color.onSurfaceVariant
+                                        color: Theme.color.onSurfaceMuted
                                     }
                                 }
 
-                                // Android 16 M3 Expressive Switch
+                                Text {
+                                    text: root.bluetoothPowered ? "オン" : "オフ"
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: 13
+                                    color: Theme.color.onSurface
+                                }
+
+                                // Authentic WinUI 3 40x20 ToggleSwitch
                                 Rectangle {
-                                    width: 52
-                                    height: 32
-                                    radius: 16
-                                    color: root.bluetoothPowered ? LivePalette.color.primary : LivePalette.color.surfaceContainer
-                                    border.width: root.bluetoothPowered ? 0 : 2
-                                    border.color: LivePalette.color.outlineVariant
+                                    width: 40; height: 20; radius: 10
+                                    color: root.bluetoothPowered ? Theme.color.primary : "transparent"
+                                    border.width: root.bluetoothPowered ? 0 : 1
+                                    border.color: "#9e9e9e"
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                     Rectangle {
-                                        readonly property real thumbSize: btHeroMouse.pressed ? 26 : (root.bluetoothPowered ? 24 : 16)
-                                        width: thumbSize
-                                        height: thumbSize
-                                        radius: thumbSize / 2
+                                        width: btHeroMouse.containsMouse ? 14 : 12
+                                        height: width
+                                        radius: width / 2
                                         anchors.verticalCenter: parent.verticalCenter
-                                        x: root.bluetoothPowered ? (parent.width - width - 4) : (btHeroMouse.pressed ? 3 : 8)
-                                        color: root.bluetoothPowered ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
-                                        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
-                                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                                        Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-
-                                        SymbolIcon {
-                                            anchors.centerIn: parent
-                                            visible: root.bluetoothPowered
-                                            implicitWidth: 14
-                                            implicitHeight: 14
-                                            iconName: "object-select-symbolic"
-                                            tint: LivePalette.color.primary
-                                        }
+                                        x: root.bluetoothPowered ? (parent.width - width - 4) : 4
+                                        color: root.bluetoothPowered ? Theme.color.onPrimary : "#cccccc"
+                                        Behavior on x { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
                                     }
                                 }
                             }
@@ -1127,8 +1074,9 @@ Window {
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    topLeftRadius: 22; topRightRadius: 22
-                                    bottomLeftRadius: 6; bottomRightRadius: 6
+                                    radius: Theme.shape.controlRadius
+                                    border.width: 1
+                                    border.color: Theme.color.outlineVariant
                                     color: LivePalette.color.surfaceContainer
                                     implicitHeight: audioCardCol.implicitHeight + 32
 
@@ -1215,7 +1163,7 @@ Window {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                radius: 22
+                                radius: Theme.shape.cardRadius
                                 color: LivePalette.color.surfaceContainer
                                 implicitHeight: dispCardCol.implicitHeight + 32
 
@@ -1303,7 +1251,7 @@ Window {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            radius: 22
+                            radius: Theme.shape.cardRadius
                             color: LivePalette.color.surfaceContainer
                             implicitHeight: superCardCol.implicitHeight + 32
 

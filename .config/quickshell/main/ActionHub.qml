@@ -290,6 +290,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     Timer { id: closeTimer; interval: Theme.motion.exit + 30; onTriggered: root.closing = false }
@@ -689,7 +690,7 @@ PanelWindow {
                 visible: root.powerExpanded
                 Layout.fillWidth: true
                 implicitHeight: 54
-                radius: 18
+                radius: Theme.shape.cardRadius
                 color: LivePalette.color.surfaceContainerHigh
 
                 RowLayout {

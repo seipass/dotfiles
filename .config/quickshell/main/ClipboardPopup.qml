@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
 
+// Authentic Windows 11 Clipboard History Flyout (Win + V)
 PanelWindow {
     id: root
     property var shellState
@@ -15,8 +16,8 @@ PanelWindow {
     property real cursorY: 120
     property int selectedIndex: 0
 
-    readonly property real cardWidth: 364
-    readonly property real cardHeight: 452
+    readonly property real cardWidth: 360
+    readonly property real cardHeight: 444
     readonly property var rawHistory: root.shellState ? (root.shellState.clipboardHistory || []) : []
     readonly property var filteredHistory: {
         const q = searchInput.text.trim().toLowerCase();
@@ -36,7 +37,6 @@ PanelWindow {
         if (b >= 1024) return Math.round(b / 1024) + " KB";
         return b + " B";
     }
-
     function formatMime(mime) {
         const parts = String(mime || "image/png").split("/");
         return (parts.length > 1 ? parts[1] : parts[0]).toUpperCase();
@@ -47,10 +47,7 @@ PanelWindow {
     }
 
     function togglePopup() {
-        if (opened) {
-            closePopup();
-            return;
-        }
+        if (opened) { closePopup(); return; }
         if (!cursorProcess.running) cursorProcess.running = true;
     }
 
@@ -58,10 +55,8 @@ PanelWindow {
         if (targetScreen) root.screen = targetScreen;
         const sw = (root.screen ? root.screen.width : 1920);
         const sh = (root.screen ? root.screen.height : 1080);
-        const px = Math.max(12, Math.min(sw - cardWidth - 12, localX + 14));
-        const py = Math.max(12, Math.min(sh - cardHeight - 12, localY + 14));
-        cursorX = px;
-        cursorY = py;
+        cursorX = Math.max(12, Math.min(sw - cardWidth - 12, localX + 12));
+        cursorY = Math.max(12, Math.min(sh - cardHeight - Theme.shape.taskbarHeight - 12, localY + 12));
         searchInput.text = "";
         selectedIndex = 0;
         closeTimer.stop();
@@ -88,6 +83,8 @@ PanelWindow {
     IpcHandler {
         target: "clipboard"
         function toggle(): void { root.togglePopup(); }
+        function open(): void { if (!root.opened) root.togglePopup(); }
+        function close(): void { root.closePopup(); }
     }
 
     Process {
@@ -106,19 +103,18 @@ PanelWindow {
             onStreamFinished: {
                 const parts = this.text.trim().split("|");
                 let match = Quickshell.screens.length ? Quickshell.screens[0] : null;
-                let lx = 200;
-                let ly = 160;
+                let lx = 780, ly = 320;
                 if (parts.length === 3) {
                     const found = Quickshell.screens.find(s => s.name === parts[0]);
                     if (found) match = found;
-                    lx = Number(parts[1]) || 200;
-                    ly = Number(parts[2]) || 160;
+                    lx = Number(parts[1]) || 780;
+                    ly = Number(parts[2]) || 320;
                 }
                 root.openAt(match, lx, ly);
             }
         }
         onExited: code => {
-            if (code !== 0 && !root.opened) root.openAt(Quickshell.screens[0] || null, 200, 160);
+            if (code !== 0 && !root.opened) root.openAt(Quickshell.screens[0] || null, 780, 320);
         }
     }
 
@@ -128,15 +124,14 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: root.opened ? null : emptyRegion
     Region { id: emptyRegion; width: 0; height: 0 }
-
     anchors { left: true; right: true; top: true; bottom: true }
 
     Timer { id: closeTimer; interval: Theme.motion.fast + 20; onTriggered: root.closing = false }
 
-    // Outside click dismiss
     MouseArea {
         anchors.fill: parent
         enabled: root.opened
@@ -144,352 +139,299 @@ PanelWindow {
         onClicked: root.closePopup()
     }
 
-    // M3 Extra-Large Floating Clipboard Card near cursor
+    // Windows 11 Win+V Acrylic Flyout
     Rectangle {
         id: card
         x: root.cursorX
         y: root.cursorY
         width: root.cardWidth
         height: root.cardHeight
-        radius: 26
-        color: LivePalette.color.surfaceContainer
-        opacity: root.opened ? 1 : 0
-        scale: root.opened ? 1 : 0.93
+        radius: Theme.shape.flyoutRadius
+        color: Theme.color.surfaceContainer
+        border.width: 1
+        border.color: Theme.color.outline
+        clip: true
+        opacity: root.opened ? 1.0 : 0.0
+        scale: root.opened ? 1.0 : 0.96
         transformOrigin: Item.TopLeft
 
         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-        Behavior on scale {
-            NumberAnimation {
-                duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.opened ? Theme.motion.overshootStandard : 0
-            }
-        }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutExpo } }
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
+            spacing: 0
 
-            // Header
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "Clipboard"
-                    font.family: Theme.font.display
-                    font.pixelSize: 20
-                    color: LivePalette.color.onSurface
-                }
-
-                Rectangle {
-                    height: 22
-                    radius: 11
-                    color: LivePalette.color.primaryContainer
-                    width: cntText.implicitWidth + 14
-                    Text {
-                        id: cntText
-                        anchors.centerIn: parent
-                        text: String(root.rawHistory.length)
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        color: LivePalette.color.primary
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Rectangle {
-                    visible: root.rawHistory.length > 0
-                    height: 30
-                    radius: clearMouse.pressed ? 10 : 15
-                    color: LivePalette.color.surfaceContainerHigh
-                    width: clearLabel.implicitWidth + 20
-                    scale: clearMouse.pressed ? 0.90 : (clearMouse.containsMouse ? 1.04 : 1.0)
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Rectangle {
-                        anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
-                        opacity: clearMouse.pressed ? 0.14 : clearMouse.containsMouse ? 0.08 : 0
-                        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                    }
-                    Text {
-                        id: clearLabel
-                        anchors.centerIn: parent
-                        text: "Clear"
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                        color: LivePalette.color.onSurface
-                    }
-                    MouseArea {
-                        id: clearMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.shellState) root.shellState.clearClipboard()
-                    }
-                }
-
-                HeaderIconButton {
-                    implicitWidth: 30
-                    implicitHeight: 30
-                    radius: 15
-                    iconName: "window-close-symbolic"
-                    label: "Close clipboard"
-                    onClicked: root.closePopup()
-                }
-            }
-
-            // M3 Search Pill
+            // Top Win11 Emoji/Clipboard Tab Header Strip
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 40
-                radius: 20
-                color: LivePalette.color.surfaceContainerHigh
+                Layout.preferredHeight: 40
+                color: Theme.color.surfaceFooter
 
-                SymbolIcon {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 13
-                    anchors.verticalCenter: parent.verticalCenter
-                    implicitWidth: 15
-                    implicitHeight: 15
-                    iconName: "system-search-symbolic"
-                    tint: LivePalette.color.primary
-                }
-
-                TextInput {
-                    id: searchInput
+                RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 36
-                    anchors.rightMargin: 14
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: LivePalette.color.onSurface
-                    selectionColor: LivePalette.color.primaryContainer
-                    selectedTextColor: LivePalette.color.onSurface
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 13
-                    clip: true
-                    onAccepted: root.selectCurrent()
-                    Keys.onPressed: function(event) {
-                        if (event.key === Qt.Key_Escape) {
-                            root.closePopup();
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Down) {
-                            if (root.filteredHistory.length > 0)
-                                root.selectedIndex = Math.min(root.filteredHistory.length - 1, root.selectedIndex + 1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
-                            if (root.filteredHistory.length > 0)
-                                root.selectedIndex = Math.max(0, root.selectedIndex - 1);
-                            event.accepted = true;
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 6
+                    spacing: 4
+
+                    // Active Clipboard Tab Icon
+                    Item {
+                        width: 34; height: 34
+                        Rectangle {
+                            anchors.fill: parent; radius: Theme.shape.controlRadius
+                            color: Theme.color.surfaceHover
+                        }
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 16; implicitHeight: 16; name: "clipboard"; tint: Theme.color.primary }
+                        Rectangle {
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                            width: 16; height: 2.5; radius: 1.25; color: Theme.color.primary
+                        }
+                    }
+
+                    // Emoji Picker Shortcut Tab
+                    Rectangle {
+                        width: 34; height: 34; radius: Theme.shape.controlRadius
+                        color: emojiTabMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 16; implicitHeight: 16; name: "emoji"; tint: Theme.color.onSurfaceVariant }
+                        MouseArea {
+                            id: emojiTabMouse
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.closePopup();
+                                Quickshell.execDetached(["qs", "ipc", "--config", "main", "call", "launcher", "emoji"]);
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        width: 30; height: 30; radius: Theme.shape.controlRadius
+                        color: clipCloseMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; name: "close"; tint: Theme.color.onSurfaceVariant }
+                        MouseArea {
+                            id: clipCloseMouse
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.closePopup()
                         }
                     }
                 }
 
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 36
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: searchInput.text.length === 0
-                    text: "履歴を検索… (テキスト・画像)"
-                    font.pixelSize: 12
-                    color: LivePalette.color.onSurfaceVariant
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: 1; color: Theme.color.outlineVariant
                 }
             }
 
-            // History List (Text + Image Thumbnails with 2-spring stretch highlight)
-            ListView {
-                id: clipList
+            // Content Body
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                spacing: 6
-                model: root.filteredHistory
-                currentIndex: root.selectedIndex
-                highlightFollowsCurrentItem: false
-                ScrollBar.vertical: ScrollBar { active: true }
+                Layout.margins: 12
+                spacing: 10
 
-                onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
-
-                highlight: Rectangle {
-                    readonly property Item cur: clipList.currentItem
-                    readonly property real targetTop: cur ? cur.y : 0
-                    readonly property real targetBot: cur ? (cur.y + cur.height) : 0
-                    property real headTop: targetTop
-                    property real tailTop: targetTop
-                    property real headBot: targetBot
-                    property real tailBot: targetBot
-
-                    Behavior on headTop { SpringAnimation { spring: Theme.motion.springLead; damping: Theme.motion.dampingLead } }
-                    Behavior on tailTop { SpringAnimation { spring: Theme.motion.springTrail; damping: Theme.motion.dampingTrail } }
-                    Behavior on headBot { SpringAnimation { spring: Theme.motion.springLead; damping: Theme.motion.dampingLead } }
-                    Behavior on tailBot { SpringAnimation { spring: Theme.motion.springTrail; damping: Theme.motion.dampingTrail } }
-
-                    width: clipList.width - 4
-                    y: Math.min(headTop, tailTop)
-                    height: Math.max(0, Math.max(headBot, tailBot) - y)
-                    radius: 18
-                    visible: !!cur && clipList.count > 0
-                    color: LivePalette.color.primaryContainer
-                    z: -1
+                // Section Header ("クリップボード" + "すべてクリア")
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: "クリップボード"
+                        font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.color.onSurface
+                    }
+                    Item { Layout.fillWidth: true }
+                    Rectangle {
+                        visible: root.rawHistory.length > 0
+                        implicitWidth: clrAllTxt.implicitWidth + 16
+                        implicitHeight: 26
+                        radius: Theme.shape.controlRadius
+                        color: clrAllMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                        border.width: 1; border.color: Theme.color.outlineVariant
+                        Text { id: clrAllTxt; anchors.centerIn: parent; text: "すべてクリア"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                        MouseArea {
+                            id: clrAllMouse
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: if (root.shellState) root.shellState.clearClipboard()
+                        }
+                    }
                 }
 
-                delegate: Rectangle {
-                    id: clipRow
-                    required property var modelData
-                    required property int index
-                    readonly property bool isImage: modelData.type === "image"
-                    readonly property bool selected: root.selectedIndex === index
-                    width: clipList.width - 4
-                    implicitHeight: isImage ? 88 : Math.min(68, clipText.implicitHeight + 24)
-                    radius: selected ? 18 : 16
-                    color: selected ? "transparent" : LivePalette.color.surfaceContainerHigh
-                    scale: rowMouse.pressed ? 0.97 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                // WinUI 3 Search Input
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: Theme.shape.controlRadius
+                    color: "#1b1b1b"
+                    border.width: 1; border.color: Theme.color.outlineVariant
+                    clip: true
 
                     Rectangle {
-                        anchors.fill: parent
-                        radius: parent.radius
-                        color: LivePalette.color.onSurface
-                        opacity: rowMouse.pressed ? 0.12 : rowMouse.containsMouse ? 0.07 : 0
-                        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: searchInput.activeFocus ? 2 : 1
+                        color: searchInput.activeFocus ? Theme.color.primary : Theme.color.outline
                     }
 
-                    // Text Entry Layout
-                    RowLayout {
-                        visible: !clipRow.isImage
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 10
-                        spacing: 8
-
-                        Text {
-                            id: clipText
-                            Layout.fillWidth: true
-                            text: (clipRow.modelData.text || "").replace(/\s+/g, " ")
-                            textFormat: Text.PlainText
-                            font.pixelSize: 12
-                            font.weight: clipRow.selected ? Font.Medium : Font.Normal
-                            color: LivePalette.color.onSurface
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: clipRow.modelData.time || ""
-                            font.pixelSize: 10
-                            color: clipRow.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                        }
+                    FluentIcon {
+                        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                        implicitWidth: 13; implicitHeight: 13; name: "search"; tint: Theme.color.onSurfaceVariant
                     }
 
-                    // Image Entry Layout
-                    RowLayout {
-                        visible: clipRow.isImage
+                    TextInput {
+                        id: searchInput
                         anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 10
-
-                        Rectangle {
-                            Layout.preferredWidth: 108
-                            Layout.preferredHeight: 72
-                            radius: 12
-                            color: LivePalette.color.surface
-                            clip: true
-
-                            Image {
-                                anchors.fill: parent
-                                source: clipRow.isImage && clipRow.modelData.path ? ("file://" + clipRow.modelData.path) : ""
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                cache: false
-                                smooth: true
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: 4
-
-                            RowLayout {
-                                spacing: 6
-                                Rectangle {
-                                    radius: 999
-                                    color: clipRow.selected
-                                        ? Qt.alpha(LivePalette.color.primary, 0.24)
-                                        : LivePalette.color.primaryContainer
-                                    implicitWidth: imgBadgeTxt.implicitWidth + 12
-                                    implicitHeight: 20
-                                    Text {
-                                        id: imgBadgeTxt
-                                        anchors.centerIn: parent
-                                        text: root.formatMime(clipRow.modelData.mime)
-                                        font.family: "Ioskeley Mono Term"
-                                        font.pixelSize: 10
-                                        font.weight: Font.Bold
-                                        color: LivePalette.color.primary
-                                    }
-                                }
-                                Item { Layout.fillWidth: true }
-                                Text {
-                                    text: clipRow.modelData.time || ""
-                                    font.pixelSize: 10
-                                    color: clipRow.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                }
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: (clipRow.modelData.width > 0 && clipRow.modelData.height > 0)
-                                    ? (clipRow.modelData.width + " × " + clipRow.modelData.height)
-                                    : "Image"
-                                font.family: "Ioskeley Mono Term"
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: LivePalette.color.onSurface
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.formatSize(clipRow.modelData.size)
-                                font.family: "Ioskeley Mono Term"
-                                font.pixelSize: 11
-                                color: LivePalette.color.onSurfaceVariant
+                        anchors.leftMargin: 32; anchors.rightMargin: 10
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.color.onSurface
+                        selectionColor: Theme.color.primaryContainer
+                        selectedTextColor: Theme.color.onSurface
+                        font.family: Theme.font.ui; font.pixelSize: 12; clip: true
+                        onAccepted: root.selectCurrent()
+                        Keys.onPressed: function(event) {
+                            if (event.key === Qt.Key_Escape) { root.closePopup(); event.accepted = true; }
+                            else if (event.key === Qt.Key_Down && root.filteredHistory.length > 0) {
+                                root.selectedIndex = Math.min(root.filteredHistory.length - 1, root.selectedIndex + 1);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Up && root.filteredHistory.length > 0) {
+                                root.selectedIndex = Math.max(0, root.selectedIndex - 1);
+                                event.accepted = true;
                             }
                         }
                     }
-
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: root.selectedIndex = clipRow.index
-                        onClicked: {
-                            const item = clipRow.modelData;
-                            const st = root.shellState;
-                            root.closePopup();
-                            if (st) st.copyClipboardEntry(item);
-                        }
+                    Text {
+                        anchors { left: parent.left; leftMargin: 32; verticalCenter: parent.verticalCenter }
+                        visible: searchInput.text.length === 0
+                        text: "クリップボードを検索"
+                        font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceMuted
                     }
                 }
 
-                Text {
-                    anchors.centerIn: parent
-                    visible: clipList.count === 0
-                    text: root.rawHistory.length === 0 ? "コピーしたテキスト・画像が表示されます" : "一致する履歴がありません"
-                    font.pixelSize: 12
-                    color: LivePalette.color.onSurfaceVariant
+                // Clipboard Cards List
+                ListView {
+                    id: clipList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 6
+                    model: root.filteredHistory
+                    currentIndex: root.selectedIndex
+                    onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+
+                    delegate: Rectangle {
+                        id: clipCard
+                        required property var modelData
+                        required property int index
+                        readonly property bool isImage: modelData.type === "image"
+                        readonly property bool selected: root.selectedIndex === index
+                        width: clipList.width
+                        implicitHeight: isImage ? 92 : Math.max(54, clipText.implicitHeight + 22)
+                        radius: Theme.shape.controlRadius
+                        color: selected ? "#2e353b" : (rowMouse.containsMouse ? "#353535" : Theme.color.surfaceContainerHigh)
+                        border.width: 1
+                        border.color: selected ? "#6660cdff" : Theme.color.outlineVariant
+
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: root.selectedIndex = clipCard.index
+                            onClicked: {
+                                const item = clipCard.modelData;
+                                const st = root.shellState;
+                                root.closePopup();
+                                if (st) st.copyClipboardEntry(item);
+                            }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 8
+
+                            // Text entry
+                            Text {
+                                id: clipText
+                                visible: !clipCard.isImage
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: (clipCard.modelData.text || "").replace(/\s+/g, " ")
+                                textFormat: Text.PlainText
+                                font.family: Theme.font.ui; font.pixelSize: 12
+                                color: Theme.color.onSurface
+                                wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                            }
+
+                            // Image entry
+                            RowLayout {
+                                visible: clipCard.isImage
+                                Layout.fillWidth: true
+                                spacing: 10
+                                Rectangle {
+                                    Layout.preferredWidth: 104; Layout.preferredHeight: 72
+                                    radius: Theme.shape.controlRadius; color: "#191919"; clip: true
+                                    Image {
+                                        anchors.fill: parent
+                                        source: clipCard.isImage && clipCard.modelData.path ? ("file://" + clipCard.modelData.path) : ""
+                                        fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; smooth: true
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 3
+                                    Text {
+                                        text: root.formatMime(clipCard.modelData.mime) + " 画像"
+                                        font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.color.onSurface
+                                    }
+                                    Text {
+                                        text: (clipCard.modelData.width > 0 ? (clipCard.modelData.width + "×" + clipCard.modelData.height + " · ") : "") + root.formatSize(clipCard.modelData.size)
+                                        font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceMuted
+                                    }
+                                }
+                            }
+
+                            // Pin & Delete Action Buttons (Authentic Win11 Clipboard Card top-right actions)
+                            Column {
+                                Layout.alignment: Qt.AlignTop
+                                spacing: 2
+
+                                Rectangle {
+                                    width: 24; height: 24; radius: Theme.shape.controlRadius
+                                    color: pinBtnM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                    FluentIcon {
+                                        anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
+                                        name: "pin"
+                                        tint: clipCard.modelData.pinned ? Theme.color.primary : Theme.color.onSurfaceMuted
+                                    }
+                                    MouseArea {
+                                        id: pinBtnM
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (root.shellState) root.shellState.togglePinClipboardEntry(clipCard.modelData)
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 24; height: 24; radius: Theme.shape.controlRadius
+                                    color: delBtnM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                    FluentIcon {
+                                        anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
+                                        name: "delete"
+                                        tint: delBtnM.containsMouse ? Theme.color.error : Theme.color.onSurfaceMuted
+                                    }
+                                    MouseArea {
+                                        id: delBtnM
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (root.shellState) root.shellState.removeClipboardEntry(clipCard.modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: clipList.count === 0
+                        text: root.rawHistory.length === 0 ? "コピーした項目がここに表示されます" : "一致する履歴がありません"
+                        font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceMuted
+                    }
                 }
             }
         }

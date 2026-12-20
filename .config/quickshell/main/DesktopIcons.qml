@@ -62,10 +62,10 @@ PanelWindow {
         : ((root.menuOpen || root.selectedNames.length > 0) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.left: Theme.shape.railReservation + 8 + root.leftDockOffset
-    margins.top: Theme.shape.islandReservation + 6
+    margins.left: 8 + root.leftDockOffset
+    margins.top: 8
     margins.right: Theme.shape.frameEdge + 6
-    margins.bottom: Theme.shape.frameEdge + 6
+    margins.bottom: Theme.shape.taskbarHeight + 8
 
     function gridArgs() {
         return [
@@ -915,7 +915,7 @@ PanelWindow {
                     leftPadding: 14
                     rightPadding: 14
                     background: Rectangle {
-                        radius: 14
+                        radius: Theme.shape.controlRadius
                         color: LivePalette.color.surfaceContainerHigh
                         border.width: renameInput.activeFocus ? 2 : 0
                         border.color: LivePalette.color.primary
@@ -933,7 +933,7 @@ PanelWindow {
                     Rectangle {
                         implicitWidth: cancelLbl.implicitWidth + 28
                         implicitHeight: 36
-                        radius: 18
+                        radius: Theme.shape.flyoutRadius
                         color: cancelMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
                         Text {
                             id: cancelLbl
@@ -956,7 +956,7 @@ PanelWindow {
                     Rectangle {
                         implicitWidth: okLbl.implicitWidth + 32
                         implicitHeight: 36
-                        radius: 18
+                        radius: Theme.shape.flyoutRadius
                         color: LivePalette.color.primary
                         scale: okMouse.pressed ? 0.96 : 1.0
                         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }

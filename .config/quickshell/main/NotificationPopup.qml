@@ -9,10 +9,10 @@ PanelWindow {
     id: root
     property var notifications
     property bool selectingScreen: false
+    property bool suppressed: false
     readonly property var hyprMonitor: Hyprland.monitorFor(root.screen)
     readonly property bool fullscreenActive: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
 
-    // Windows 11 Toast notifications slide in at Bottom-Right above the Taskbar
     anchors { bottom: true; right: true }
     margins { bottom: Theme.shape.taskbarHeight + 12; right: 12 }
     implicitWidth: 364
@@ -20,7 +20,8 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    mask: root.fullscreenActive ? emptyRegion : contentRegion
+    WlrLayershell.namespace: "win11-acrylic"
+    mask: (root.fullscreenActive || root.suppressed) ? emptyRegion : contentRegion
     Region { id: emptyRegion; width: 0; height: 0 }
     Region { id: contentRegion; item: content }
 
@@ -32,8 +33,8 @@ PanelWindow {
         verticalLayoutDirection: ListView.BottomToTop
         spacing: 10
         clip: true
-        opacity: root.selectingScreen || root.fullscreenActive ? 0 : 1
-        enabled: !root.fullscreenActive
+        opacity: (root.selectingScreen || root.fullscreenActive || root.suppressed) ? 0 : 1
+        enabled: !root.fullscreenActive && !root.suppressed
 
         add: Transition {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.standard; easing.type: Easing.OutCubic }
@@ -99,12 +100,16 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 8
 
+                    FluentIcon {
+                        implicitWidth: 14; implicitHeight: 14
+                        name: "bell"
+                        tint: Theme.color.primary
+                    }
                     Text {
                         text: card.modelData.appName || "通知"
                         font.family: Theme.font.ui
                         color: Theme.color.onSurfaceVariant
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -115,17 +120,15 @@ PanelWindow {
                         radius: Theme.shape.controlRadius
                         color: closeMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
-                        SymbolIcon {
+                        FluentIcon {
                             anchors.centerIn: parent
-                            implicitWidth: 12; implicitHeight: 12
-                            iconName: "window-close-symbolic"
+                            implicitWidth: 11; implicitHeight: 11
+                            name: "close"
                             tint: Theme.color.onSurfaceVariant
                         }
                         MouseArea {
                             id: closeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: card.closeCard(false)
                         }
                     }
@@ -167,7 +170,7 @@ PanelWindow {
                             width: Math.max(88, actionText.implicitWidth + 24)
                             height: 30
                             radius: Theme.shape.controlRadius
-                            color: actMouse.containsMouse ? "#3d3d3d" : "#303030"
+                            color: actMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                             border.width: 1
                             border.color: Theme.color.outlineVariant
 
@@ -178,13 +181,10 @@ PanelWindow {
                                 font.family: Theme.font.ui
                                 color: Theme.color.onSurface
                                 font.pixelSize: 12
-                                font.weight: Font.Medium
                             }
                             MouseArea {
                                 id: actMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: actPill.modelData.invoke()
                             }
                         }

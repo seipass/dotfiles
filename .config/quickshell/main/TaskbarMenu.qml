@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
 
+// Windows 11 WinUI 3 MenuFlyout
 Menu {
     id: root
     property bool pinned: false
@@ -13,20 +14,21 @@ Menu {
     signal closeRequested()
     signal newWindowRequested()
     popupType: Popup.Window
-    padding: 8
-    implicitWidth: 232
+    padding: 5
+    implicitWidth: 236
 
     enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 120; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
     }
     exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 90; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 80; easing.type: Easing.OutCubic }
     }
 
-    // M3 Borderless Elevated Menu Container
     background: Rectangle {
-        radius: 20
-        color: LivePalette.color.surfaceContainerHigh
+        radius: Theme.shape.flyoutRadius
+        color: "#f22b2b2b"
+        border.width: 1
+        border.color: Theme.color.outlineStrong
     }
 
     MenuItem {
@@ -34,75 +36,57 @@ Menu {
         visible: root.canLaunchNew
         enabled: root.canLaunchNew
         height: visible ? implicitHeight : 0
-        implicitHeight: visible ? 40 : 0
-        leftPadding: 14
-        rightPadding: 14
+        implicitHeight: visible ? 34 : 0
+        leftPadding: 10
+        rightPadding: 10
         text: "新しいウィンドウを開く"
         contentItem: RowLayout {
             spacing: 10
-            SymbolIcon {
-                implicitWidth: 16
-                implicitHeight: 16
-                iconName: "window-new-symbolic"
-                tint: LivePalette.color.primary
-                scale: newWindowItem.highlighted ? 1.1 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            }
+            FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "window-new"; tint: Theme.color.onSurface }
             Text {
                 Layout.fillWidth: true
                 text: newWindowItem.text
-                color: LivePalette.color.onSurface
-                font.pixelSize: 13
-                font.weight: Font.Medium
+                color: Theme.color.onSurface
+                font.family: Theme.font.ui
+                font.pixelSize: 12
                 verticalAlignment: Text.AlignVCenter
             }
         }
         background: Rectangle {
-            radius: newWindowItem.pressed ? 10 : height / 2
-            scale: newWindowItem.pressed ? 0.96 : 1.0
-            color: newWindowItem.highlighted ? LivePalette.color.primaryContainer : "transparent"
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+            radius: Theme.shape.controlRadius
+            color: newWindowItem.highlighted ? Theme.color.surfaceHover : "transparent"
         }
         onTriggered: root.newWindowRequested()
     }
 
     MenuItem {
         id: pinItem
-        text: !root.canPin ? "固定不可 (.desktop 未検出)"
-            : (root.pinned ? "固定を解除" : "タスクバーに固定")
+        text: !root.canPin ? "ピン留め不可 (.desktop 未検出)"
+            : (root.pinned ? "タスクバーからピン留めを外す" : "タスクバーにピン留めする")
         enabled: root.canPin
-        implicitHeight: 40
-        leftPadding: 14
-        rightPadding: 14
+        implicitHeight: 34
+        leftPadding: 10
+        rightPadding: 10
         contentItem: RowLayout {
             spacing: 10
-            SymbolIcon {
-                implicitWidth: 16
-                implicitHeight: 16
-                iconName: root.pinned ? "list-remove-symbolic" : "view-pin-symbolic"
-                tint: pinItem.enabled ? LivePalette.color.primary : LivePalette.color.outlineVariant
-                scale: pinItem.highlighted ? 1.1 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            FluentIcon {
+                implicitWidth: 15; implicitHeight: 15
+                name: "pin"
+                tint: pinItem.enabled ? Theme.color.onSurface : Theme.color.onSurfaceMuted
             }
             Text {
                 Layout.fillWidth: true
                 text: pinItem.text
-                color: pinItem.enabled ? LivePalette.color.onSurface : LivePalette.color.outlineVariant
-                font.pixelSize: 13
-                font.weight: Font.Medium
+                color: pinItem.enabled ? Theme.color.onSurface : Theme.color.onSurfaceMuted
+                font.family: Theme.font.ui
+                font.pixelSize: 12
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
         }
         background: Rectangle {
-            radius: pinItem.pressed ? 10 : height / 2
-            scale: pinItem.pressed ? 0.96 : 1.0
-            color: pinItem.highlighted ? LivePalette.color.primaryContainer : "transparent"
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+            radius: Theme.shape.controlRadius
+            color: pinItem.highlighted ? Theme.color.surfaceHover : "transparent"
         }
         onTriggered: root.toggleRequested()
     }
@@ -112,36 +96,25 @@ Menu {
         visible: root.canClose
         enabled: root.canClose
         height: visible ? implicitHeight : 0
-        implicitHeight: visible ? 40 : 0
-        leftPadding: 14
-        rightPadding: 14
-        text: "終了"
+        implicitHeight: visible ? 34 : 0
+        leftPadding: 10
+        rightPadding: 10
+        text: "ウィンドウを閉じる"
         contentItem: RowLayout {
             spacing: 10
-            SymbolIcon {
-                implicitWidth: 16
-                implicitHeight: 16
-                iconName: "window-close-symbolic"
-                tint: LivePalette.color.error
-                scale: closeItem.highlighted ? 1.1 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            }
+            FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "close"; tint: Theme.color.onSurface }
             Text {
                 Layout.fillWidth: true
                 text: closeItem.text
-                color: LivePalette.color.error
-                font.pixelSize: 13
-                font.weight: Font.Medium
+                color: Theme.color.onSurface
+                font.family: Theme.font.ui
+                font.pixelSize: 12
                 verticalAlignment: Text.AlignVCenter
             }
         }
         background: Rectangle {
-            radius: closeItem.pressed ? 10 : height / 2
-            scale: closeItem.pressed ? 0.96 : 1.0
-            color: closeItem.highlighted ? LivePalette.color.errorContainer : "transparent"
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+            radius: Theme.shape.controlRadius
+            color: closeItem.highlighted ? Theme.color.surfaceHover : "transparent"
         }
         onTriggered: root.closeRequested()
     }

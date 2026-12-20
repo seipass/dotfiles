@@ -18,6 +18,7 @@ PanelWindow {
     property bool emojiMode: false
     property bool allAppsMode: false
     property bool powerPopupOpen: false
+    property int pinnedPage: 0
     property var toolResult: ({})
     readonly property var toolMatch: searchInput.text.match(/^\/(calc|time|color|qr|weather)[ \t]+(.*)$/i)
     readonly property string mode: emojiMode ? "emoji" : toolMatch ? toolMatch[1].toLowerCase() : ""
@@ -86,7 +87,6 @@ PanelWindow {
     }
 
     ListModel { id: appListModel }
-
     onFilteredEntriesChanged: syncAppListModel()
 
     function syncAppListModel(): void {
@@ -116,33 +116,32 @@ PanelWindow {
             .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     }
 
-    // Pinned Grid: taskbar pinned apps first, then filled up to 18 apps
-    property var pinnedGridEntries: {
+    // All pinned-eligible apps ordered with taskbar pins first (supports pagination 18 per page)
+    property var pinnedAllEntries: {
         const list = [];
         const seen = {};
         if (taskbarController && taskbarController.pinnedIds) {
             for (const id of taskbarController.pinnedIds) {
                 const d = DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id);
-                if (d && !seen[d.id]) {
-                    seen[d.id] = true;
-                    list.push(d);
-                }
+                if (d && !seen[d.id]) { seen[d.id] = true; list.push(d); }
             }
         }
         for (const app of allApplications) {
-            if (list.length >= 18) break;
-            if (app && !seen[app.id]) {
-                seen[app.id] = true;
-                list.push(app);
-            }
+            if (list.length >= 36) break;
+            if (app && !seen[app.id]) { seen[app.id] = true; list.push(app); }
         }
-        return list.slice(0, 18);
+        return list;
     }
 
-    // Recommended items: next apps not in pinned grid (up to 6)
+    readonly property int pinnedPageCount: Math.max(1, Math.ceil(pinnedAllEntries.length / 18))
+    readonly property var pinnedGridEntries: {
+        const p = Math.max(0, Math.min(pinnedPageCount - 1, pinnedPage));
+        return pinnedAllEntries.slice(p * 18, p * 18 + 18);
+    }
+
     property var recommendedEntries: {
         const pinnedSet = {};
-        for (const p of pinnedGridEntries) pinnedSet[p.id] = true;
+        for (const p of pinnedAllEntries.slice(0, 18)) pinnedSet[p.id] = true;
         const rec = [];
         for (const app of allApplications) {
             if (rec.length >= 6) break;
@@ -173,18 +172,13 @@ PanelWindow {
     color: "transparent"
     mask: null
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+    anchors { top: true; bottom: true; left: true; right: true }
 
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: launcherOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    // Outside click dismisses Start Menu
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
@@ -197,6 +191,8 @@ PanelWindow {
         target: "launcher"
         function toggle(): void { launcherWindow.toggleLauncher(false); }
         function emoji(): void { launcherWindow.toggleLauncher(true); }
+        function open(): void { if (!launcherWindow.launcherOpen) launcherWindow.toggleLauncher(false); }
+        function close(): void { launcherWindow.closeLauncher(); }
         function isOpen(): bool { return launcherWindow.launcherOpen; }
     }
 
@@ -215,6 +211,7 @@ PanelWindow {
         emojiMode = emoji;
         allAppsMode = false;
         powerPopupOpen = false;
+        pinnedPage = 0;
 
         for (let i = 0; i < Quickshell.screens.length; ++i) {
             const candidate = Quickshell.screens[i];
@@ -283,14 +280,14 @@ PanelWindow {
         else if (id === "logout") Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit");
     }
 
-    // Windows 11 Start Menu Floating Panel
+    // Authentic Windows 11 Start Menu Floating Panel (640x714, 8px radius, Acrylic Dark)
     Rectangle {
         id: startCard
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.shape.taskbarHeight + 12
         width: Math.min(640, parent.width - 24)
-        height: Math.min(676, parent.height - Theme.shape.taskbarHeight - 28)
+        height: Math.min(714, parent.height - Theme.shape.taskbarHeight - 24)
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
         border.width: 1
@@ -315,7 +312,6 @@ PanelWindow {
             }
         }
 
-        // Absorb clicks inside the Start Menu
         MouseArea {
             anchors.fill: parent
             onClicked: launcherWindow.powerPopupOpen = false
@@ -325,37 +321,31 @@ PanelWindow {
             anchors.fill: parent
             spacing: 0
 
-            // Top Content Area (Search + Pinned/Recommended or Results)
+            // Top Main Area
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.leftMargin: 28
-                Layout.rightMargin: 28
-                Layout.topMargin: 24
-                Layout.bottomMargin: 16
-                spacing: 18
+                Layout.leftMargin: 32
+                Layout.rightMargin: 32
+                Layout.topMargin: 28
+                Layout.bottomMargin: 18
+                spacing: 20
 
-                // Windows 11 Search Box (Pill with subtle bottom accent on focus)
+                // Windows 11 Start Search Pill (Height 36, full pill)
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 38
-                    radius: 19
+                    Layout.preferredHeight: 36
+                    radius: 18
                     color: "#1b1b1b"
                     border.width: 1
-                    border.color: searchInput.activeFocus ? "#40ffffff" : Theme.color.outline
+                    border.color: searchInput.activeFocus ? "#5560cdff" : "#22ffffff"
                     clip: true
 
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: 2
-                        color: searchInput.activeFocus ? Theme.color.primary : "transparent"
-                    }
-
-                    SymbolIcon {
+                    FluentIcon {
                         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                         implicitWidth: 15; implicitHeight: 15
-                        iconName: "system-search-symbolic"
-                        tint: Theme.color.onSurfaceVariant
+                        name: "search"
+                        tint: Theme.color.onSurface
                     }
 
                     TextInput {
@@ -397,10 +387,10 @@ PanelWindow {
 
                     Text {
                         anchors { left: parent.left; leftMargin: 40; verticalCenter: parent.verticalCenter }
-                        text: launcherWindow.emojiMode ? "絵文字を検索..." : "アプリ、設定、ドキュメントを検索"
+                        text: launcherWindow.emojiMode ? "絵文字を検索" : "アプリ、設定、ドキュメントを検索"
                         font.family: Theme.font.ui
                         font.pixelSize: 13
-                        color: Theme.color.onSurfaceVariant
+                        color: Theme.color.onSurfaceMuted
                         visible: searchInput.text.length === 0
                         enabled: false
                     }
@@ -410,10 +400,10 @@ PanelWindow {
                         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         width: 24; height: 24; radius: 12
                         color: clearSearchMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
-                        SymbolIcon {
+                        FluentIcon {
                             anchors.centerIn: parent
-                            implicitWidth: 12; implicitHeight: 12
-                            iconName: "window-close-symbolic"
+                            implicitWidth: 11; implicitHeight: 11
+                            name: "close"
                             tint: Theme.color.onSurfaceVariant
                         }
                         MouseArea {
@@ -424,38 +414,39 @@ PanelWindow {
                     }
                 }
 
-                // HOME VIEW: Pinned 6x3 Grid + Recommended 2x3 Grid
+                // HOME VIEW: Pinned 6x3 Grid (+ Pagination Dots) & Recommended 2x3 Grid
                 ColumnLayout {
                     visible: launcherWindow.showingHomeGrid
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 14
 
-                    // Pinned Header
+                    // Pinned Header Row
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.leftMargin: 12
+                        Layout.rightMargin: 12
                         Text {
                             text: "ピン留め済み"
                             font.family: Theme.font.ui
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             color: Theme.color.onSurface
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            implicitWidth: allAppsLabel.implicitWidth + 18
+                            implicitWidth: allAppsRow.implicitWidth + 18
                             implicitHeight: 26
                             radius: Theme.shape.controlRadius
-                            color: allAppsBtnMouse.containsMouse ? Theme.color.surfaceHover : "#12ffffff"
+                            color: allAppsBtnMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                             border.width: 1
                             border.color: Theme.color.outlineVariant
-                            Text {
-                                id: allAppsLabel
+                            Row {
+                                id: allAppsRow
                                 anchors.centerIn: parent
-                                text: "すべてのアプリ  ›"
-                                font.family: Theme.font.ui
-                                font.pixelSize: 11
-                                color: Theme.color.onSurface
+                                spacing: 5
+                                Text { text: "すべて"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                                FluentIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 11; implicitHeight: 11; name: "chevron-right"; tint: Theme.color.onSurface }
                             }
                             MouseArea {
                                 id: allAppsBtnMouse
@@ -465,98 +456,137 @@ PanelWindow {
                         }
                     }
 
-                    // 6-column Pinned App Grid
-                    GridLayout {
+                    // Pinned 6-col Grid + Right-edge Vertical Pagination Dots
+                    Item {
                         Layout.fillWidth: true
-                        columns: 6
-                        columnSpacing: 4
-                        rowSpacing: 4
+                        Layout.preferredHeight: 256
 
-                        Repeater {
-                            model: launcherWindow.pinnedGridEntries
-                            delegate: Rectangle {
-                                id: pinTile
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 82
-                                radius: Theme.shape.controlRadius
-                                color: pinMouse.pressed ? Theme.color.surfacePressed : (pinMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
-                                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                        WheelHandler {
+                            onWheel: event => {
+                                if (launcherWindow.pinnedPageCount <= 1) return;
+                                const dir = event.angleDelta.y < 0 ? 1 : -1;
+                                launcherWindow.pinnedPage = Math.max(0, Math.min(launcherWindow.pinnedPageCount - 1, launcherWindow.pinnedPage + dir));
+                            }
+                        }
 
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 6
-                                    spacing: 6
+                        GridLayout {
+                            anchors.fill: parent
+                            anchors.rightMargin: 12
+                            columns: 6
+                            columnSpacing: 4
+                            rowSpacing: 4
 
-                                    Item { Layout.fillHeight: true }
-                                    IconImage {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        source: Quickshell.iconPath(pinTile.modelData.icon, "application-x-executable")
-                                        implicitSize: 32
-                                        scale: pinMouse.pressed ? 0.88 : 1.0
-                                        Behavior on scale { NumberAnimation { duration: Theme.motion.fast } }
+                            Repeater {
+                                model: launcherWindow.pinnedGridEntries
+                                delegate: Rectangle {
+                                    id: pinTile
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 82
+                                    radius: Theme.shape.controlRadius
+                                    color: pinMouse.pressed ? Theme.color.surfacePressed : (pinMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 6
+                                        spacing: 6
+
+                                        Item { Layout.fillHeight: true }
+                                        IconImage {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            source: Quickshell.iconPath(pinTile.modelData.icon, "application-x-executable")
+                                            implicitSize: 32
+                                            scale: pinMouse.pressed ? 0.88 : 1.0
+                                            Behavior on scale { NumberAnimation { duration: Theme.motion.fast } }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: pinTile.modelData.name || ""
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: 11
+                                            color: Theme.color.onSurface
+                                            elide: Text.ElideRight
+                                            maximumLineCount: 2
+                                            wrapMode: Text.Wrap
+                                        }
+                                        Item { Layout.fillHeight: true }
                                     }
-                                    Text {
-                                        Layout.fillWidth: true
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: pinTile.modelData.name || ""
-                                        font.family: Theme.font.ui
-                                        font.pixelSize: 11
-                                        color: Theme.color.onSurface
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 2
-                                        wrapMode: Text.WordWrap
+
+                                    TaskbarMenu {
+                                        id: gridMenu
+                                        pinned: !!(launcherWindow.taskbarController && launcherWindow.taskbarController.isPinned(pinTile.modelData.id))
+                                        onToggleRequested: if (launcherWindow.taskbarController) launcherWindow.taskbarController.togglePin(pinTile.modelData.id)
                                     }
-                                    Item { Layout.fillHeight: true }
-                                }
 
-                                TaskbarMenu {
-                                    id: gridMenu
-                                    pinned: !!(launcherWindow.taskbarController && launcherWindow.taskbarController.isPinned(pinTile.modelData.id))
-                                    onToggleRequested: if (launcherWindow.taskbarController) launcherWindow.taskbarController.togglePin(pinTile.modelData.id)
+                                    MouseArea {
+                                        id: pinMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: function(event) {
+                                            if (event.button === Qt.RightButton) gridMenu.popup();
+                                            else launcherWindow.launchEntry(pinTile.modelData);
+                                        }
+                                    }
                                 }
+                            }
+                        }
 
-                                MouseArea {
-                                    id: pinMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: function(event) {
-                                        if (event.button === Qt.RightButton) gridMenu.popup();
-                                        else launcherWindow.launchEntry(pinTile.modelData);
+                        // Authentic Win11 Right-Edge Vertical Pagination Dots
+                        Column {
+                            visible: launcherWindow.pinnedPageCount > 1
+                            anchors { right: parent.right; rightMargin: -18; verticalCenter: parent.verticalCenter }
+                            spacing: 6
+                            Repeater {
+                                model: launcherWindow.pinnedPageCount
+                                delegate: Rectangle {
+                                    required property int index
+                                    readonly property bool active: index === launcherWindow.pinnedPage
+                                    width: active ? 6 : 4
+                                    height: active ? 10 : 4
+                                    radius: 3
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    color: active ? Theme.color.onSurfaceVariant : Theme.color.onSurfaceMuted
+                                    Behavior on height { NumberAnimation { duration: Theme.motion.fast } }
+                                    MouseArea {
+                                        anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                                        onClicked: launcherWindow.pinnedPage = index
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Recommended Header
+                    // Recommended Header Row
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: 6
+                        Layout.leftMargin: 12
+                        Layout.rightMargin: 12
+                        Layout.topMargin: 8
                         Text {
                             text: "おすすめ"
                             font.family: Theme.font.ui
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             color: Theme.color.onSurface
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            implicitWidth: moreRecLabel.implicitWidth + 18
+                            implicitWidth: moreRecRow.implicitWidth + 18
                             implicitHeight: 26
                             radius: Theme.shape.controlRadius
-                            color: moreRecMouse.containsMouse ? Theme.color.surfaceHover : "#12ffffff"
+                            color: moreRecMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                             border.width: 1
                             border.color: Theme.color.outlineVariant
-                            Text {
-                                id: moreRecLabel
+                            Row {
+                                id: moreRecRow
                                 anchors.centerIn: parent
-                                text: "その他  ›"
-                                font.family: Theme.font.ui
-                                font.pixelSize: 11
-                                color: Theme.color.onSurface
+                                spacing: 5
+                                Text { text: "その他"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                                FluentIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 11; implicitHeight: 11; name: "chevron-right"; tint: Theme.color.onSurface }
                             }
                             MouseArea {
                                 id: moreRecMouse
@@ -566,11 +596,13 @@ PanelWindow {
                         }
                     }
 
-                    // 2-column Recommended Grid
+                    // Recommended 2-col Grid
                     GridLayout {
                         Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
                         columns: 2
-                        columnSpacing: 12
+                        columnSpacing: 14
                         rowSpacing: 4
 
                         Repeater {
@@ -579,7 +611,7 @@ PanelWindow {
                                 id: recTile
                                 required property var modelData
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 48
+                                Layout.preferredHeight: 50
                                 radius: Theme.shape.controlRadius
                                 color: recMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
@@ -607,10 +639,10 @@ PanelWindow {
                                         }
                                         Text {
                                             Layout.fillWidth: true
-                                            text: recTile.modelData.genericName || recTile.modelData.comment || "アプリケーション"
+                                            text: recTile.modelData.genericName || recTile.modelData.comment || "よく使うアプリ"
                                             font.family: Theme.font.ui
                                             font.pixelSize: 11
-                                            color: Theme.color.onSurfaceVariant
+                                            color: Theme.color.onSurfaceMuted
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -618,9 +650,7 @@ PanelWindow {
 
                                 MouseArea {
                                     id: recMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: launcherWindow.launchEntry(recTile.modelData)
                                 }
                             }
@@ -630,7 +660,7 @@ PanelWindow {
                     Item { Layout.fillHeight: true }
                 }
 
-                // ALL APPS / SEARCH / EMOJI LIST VIEW
+                // ALL APPS / SEARCH / EMOJI VIEW
                 ColumnLayout {
                     visible: !launcherWindow.showingHomeGrid && (!launcherWindow.mode || launcherWindow.emojiMode)
                     Layout.fillWidth: true
@@ -640,28 +670,29 @@ PanelWindow {
                     RowLayout {
                         visible: launcherWindow.allAppsMode && searchInput.text.trim().length === 0
                         Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
                         Text {
-                            text: "すべてのアプリ"
+                            text: "すべて"
                             font.family: Theme.font.ui
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             color: Theme.color.onSurface
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            implicitWidth: backLabel.implicitWidth + 18
+                            implicitWidth: backRow.implicitWidth + 18
                             implicitHeight: 26
                             radius: Theme.shape.controlRadius
-                            color: backBtnMouse.containsMouse ? Theme.color.surfaceHover : "#12ffffff"
+                            color: backBtnMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                             border.width: 1
                             border.color: Theme.color.outlineVariant
-                            Text {
-                                id: backLabel
+                            Row {
+                                id: backRow
                                 anchors.centerIn: parent
-                                text: "‹  戻る"
-                                font.family: Theme.font.ui
-                                font.pixelSize: 11
-                                color: Theme.color.onSurface
+                                spacing: 5
+                                FluentIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 11; implicitHeight: 11; name: "chevron-left"; tint: Theme.color.onSurface }
+                                Text { text: "戻る"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
                             }
                             MouseArea {
                                 id: backBtnMouse
@@ -692,15 +723,15 @@ PanelWindow {
                             readonly property bool selected: appList.currentIndex === index
 
                             width: appList.width
-                            height: 44
+                            height: 42
                             radius: Theme.shape.controlRadius
                             color: selected ? Theme.color.surfaceActive : (appMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
 
-                            // WinUI 3 Left Selection Indicator Pill
+                            // WinUI 3 Left Selection Pill
                             Rectangle {
                                 visible: appRow.selected
                                 anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 2 }
-                                width: 3; height: 18; radius: 1.5
+                                width: 3; height: 16; radius: 1.5
                                 color: Theme.color.primary
                             }
 
@@ -713,7 +744,7 @@ PanelWindow {
                                 IconImage {
                                     visible: !launcherWindow.emojiMode && !!appRow.appEntry
                                     source: visible ? Quickshell.iconPath(appRow.appEntry.icon, "application-x-executable") : ""
-                                    implicitSize: 24
+                                    implicitSize: 22
                                 }
                                 Text {
                                     visible: launcherWindow.emojiMode
@@ -739,7 +770,7 @@ PanelWindow {
                                         text: visible ? (appRow.appEntry.genericName || appRow.appEntry.comment || "") : ""
                                         font.family: Theme.font.ui
                                         font.pixelSize: 11
-                                        color: Theme.color.onSurfaceVariant
+                                        color: Theme.color.onSurfaceMuted
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -775,7 +806,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: appList.count === 0
-                            text: launcherWindow.webSearch ? "Enter キーで Web を検索" : "一致する結果がありません"
+                            text: launcherWindow.webSearch ? "Enter キーで Web を検索" : "一致する結果が見つかりません"
                             font.family: Theme.font.ui
                             font.pixelSize: 13
                             color: Theme.color.onSurfaceVariant
@@ -789,7 +820,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Theme.shape.cardRadius
-                    color: "#1e1e1e"
+                    color: "#1b1b1b"
                     border.width: 1
                     border.color: Theme.color.outlineVariant
 
@@ -830,10 +861,10 @@ PanelWindow {
                 }
             }
 
-            // Windows 11 Start Menu Bottom Footer Bar (User Profile + Settings + Power)
+            // Windows 11 Start Menu Bottom Slab (64px)
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 60
+                Layout.preferredHeight: 64
                 color: Theme.color.surfaceFooter
 
                 Rectangle {
@@ -844,50 +875,55 @@ PanelWindow {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 28
-                    anchors.rightMargin: 28
+                    anchors.leftMargin: 36
+                    anchors.rightMargin: 36
                     spacing: 8
 
-                    // User Profile Button
+                    // User Account Button
                     Rectangle {
                         implicitWidth: userRow.implicitWidth + 18
-                        implicitHeight: 40
+                        implicitHeight: 42
                         radius: Theme.shape.controlRadius
                         color: userMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
                         RowLayout {
                             id: userRow
                             anchors.centerIn: parent
-                            spacing: 10
+                            spacing: 11
 
+                            // Windows 11 Default User Avatar Circle
                             Rectangle {
-                                width: 30; height: 30; radius: 15
-                                color: "#2d5a88"
+                                width: 32; height: 32; radius: 16
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: "#4da3e8" }
+                                    GradientStop { position: 1.0; color: "#1d5fa3" }
+                                }
                                 border.width: 1
-                                border.color: "#44ffffff"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: launcherWindow.userName.slice(0, 1).toUpperCase()
-                                    font.family: Theme.font.ui
-                                    font.pixelSize: 13
-                                    font.weight: Font.DemiBold
-                                    color: "#ffffff"
+                                border.color: "#38ffffff"
+                                clip: true
+
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: 7; width: 10; height: 10; radius: 5
+                                    color: "#e8f4ff"
+                                }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: 19; width: 19; height: 14; radius: 8
+                                    color: "#e8f4ff"
                                 }
                             }
                             Text {
                                 text: launcherWindow.userName
                                 font.family: Theme.font.ui
                                 font.pixelSize: 12
-                                font.weight: Font.Medium
                                 color: Theme.color.onSurface
                             }
                         }
 
                         MouseArea {
                             id: userMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 launcherWindow.closeLauncher();
                                 if (launcherWindow.shellState) launcherWindow.shellState.openSettings(launcherWindow.screen);
@@ -897,17 +933,25 @@ PanelWindow {
 
                     Item { Layout.fillWidth: true }
 
-                    // Settings Shortcut
+                    // Folders / Settings shortcuts (Windows 11 Start Footer optional icons)
                     Rectangle {
-                        width: 38; height: 38
-                        radius: Theme.shape.controlRadius
-                        color: settingsBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
-                        SymbolIcon {
-                            anchors.centerIn: parent
-                            implicitWidth: 16; implicitHeight: 16
-                            iconName: "emblem-system-symbolic"
-                            tint: Theme.color.onSurface
+                        width: 40; height: 40; radius: Theme.shape.controlRadius
+                        color: filesBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 17; implicitHeight: 17; name: "folder"; tint: Theme.color.onSurface }
+                        MouseArea {
+                            id: filesBtnMouse
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                launcherWindow.closeLauncher();
+                                Quickshell.execDetached(["dolphin", Quickshell.env("HOME")]);
+                            }
                         }
+                    }
+
+                    Rectangle {
+                        width: 40; height: 40; radius: Theme.shape.controlRadius
+                        color: settingsBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 17; implicitHeight: 17; name: "settings"; tint: Theme.color.onSurface }
                         MouseArea {
                             id: settingsBtnMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -920,16 +964,9 @@ PanelWindow {
 
                     // Power Menu Button
                     Rectangle {
-                        id: powerBtn
-                        width: 38; height: 38
-                        radius: Theme.shape.controlRadius
+                        width: 40; height: 40; radius: Theme.shape.controlRadius
                         color: launcherWindow.powerPopupOpen ? Theme.color.surfaceActive : (powerBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
-                        SymbolIcon {
-                            anchors.centerIn: parent
-                            implicitWidth: 16; implicitHeight: 16
-                            iconName: "system-shutdown-symbolic"
-                            tint: Theme.color.onSurface
-                        }
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 17; implicitHeight: 17; name: "power"; tint: Theme.color.onSurface }
                         MouseArea {
                             id: powerBtnMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -940,19 +977,19 @@ PanelWindow {
             }
         }
 
-        // Windows 11 Compact Power Flyout above Power Button
+        // Authentic Windows 11 Compact Power MenuFlyout
         Rectangle {
             visible: launcherWindow.powerPopupOpen
             anchors {
                 right: parent.right
                 bottom: parent.bottom
-                rightMargin: 24
-                bottomMargin: 64
+                rightMargin: 28
+                bottomMargin: 68
             }
-            width: 176
-            height: powerMenuCol.implicitHeight + 10
+            width: 172
+            height: powerMenuCol.implicitHeight + 8
             radius: Theme.shape.flyoutRadius
-            color: "#f52b2b2b"
+            color: "#f22c2c2c"
             border.width: 1
             border.color: Theme.color.outlineStrong
             z: 20
@@ -960,15 +997,15 @@ PanelWindow {
             ColumnLayout {
                 id: powerMenuCol
                 anchors.fill: parent
-                anchors.margins: 5
+                anchors.margins: 4
                 spacing: 2
 
                 Repeater {
                     model: [
-                        { id: "suspend", label: "スリープ", icon: "weather-clear-night-symbolic" },
-                        { id: "poweroff", label: "シャットダウン", icon: "system-shutdown-symbolic" },
-                        { id: "reboot", label: "再起動", icon: "system-reboot-symbolic" },
-                        { id: "logout", label: "サインアウト", icon: "system-log-out-symbolic" }
+                        { id: "suspend", label: "スリープ", icon: "night-light" },
+                        { id: "poweroff", label: "シャットダウン", icon: "power" },
+                        { id: "reboot", label: "再起動", icon: "restart" },
+                        { id: "logout", label: "サインアウト", icon: "signout" }
                     ]
                     delegate: Rectangle {
                         id: pItem
@@ -979,21 +1016,9 @@ PanelWindow {
                         color: pMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
                         RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 10
-                            SymbolIcon {
-                                implicitWidth: 15; implicitHeight: 15
-                                iconName: pItem.modelData.icon
-                                tint: Theme.color.onSurface
-                            }
-                            Text {
-                                text: pItem.modelData.label
-                                font.family: Theme.font.ui
-                                font.pixelSize: 12
-                                color: Theme.color.onSurface
-                            }
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                            FluentIcon { implicitWidth: 15; implicitHeight: 15; name: pItem.modelData.icon; tint: Theme.color.onSurface }
+                            Text { text: pItem.modelData.label; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
                         }
 
                         MouseArea {

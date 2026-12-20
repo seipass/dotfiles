@@ -58,6 +58,7 @@ ShellRoot {
     property var notificationHistory: []
     property int unreadNotifications: 0
     property bool doNotDisturb: false
+    property bool rightFlyoutOpen: false
     property var clipboardHistory: []
     property var latestClipboardEntry: null
     Settings {
@@ -1349,6 +1350,7 @@ ShellRoot {
         notifications: notificationServer.trackedNotifications
         screen: root.notificationScreen || (Quickshell.screens.length ? Quickshell.screens[0] : null)
         selectingScreen: root.selectingNotificationScreen
+        suppressed: root.rightFlyoutOpen
     }
 
     SystemClock {
@@ -1397,6 +1399,27 @@ ShellRoot {
         running: true
         repeat: true
         onTriggered: networkProcess.running = true
+    }
+
+    signal win11Command(string monitorName, string cmd)
+    function dispatchWin11(cmd) {
+        let targetName = "";
+        for (let i = 0; i < Quickshell.screens.length; ++i) {
+            const sc = Quickshell.screens[i];
+            const mon = Hyprland.monitorFor(sc);
+            if (mon && mon.focused) { targetName = sc.name; break; }
+        }
+        if (!targetName && Quickshell.screens.length > 0) targetName = Quickshell.screens[0].name;
+        win11Command(targetName, cmd);
+    }
+
+    IpcHandler {
+        target: "win11"
+        function quickSettings(): void { root.dispatchWin11("quickSettings"); }
+        function notifications(): void { root.dispatchWin11("notifications"); }
+        function widgets(): void { root.dispatchWin11("widgets"); }
+        function trayOverflow(): void { root.dispatchWin11("trayOverflow"); }
+        function closeAll(): void { root.dispatchWin11("closeAll"); }
     }
 
     Variants {

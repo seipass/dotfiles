@@ -14,8 +14,8 @@ PanelWindow {
     readonly property bool fullscreenActive: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
 
     anchors { bottom: true; right: true }
-    margins { bottom: Theme.shape.taskbarHeight + 12; right: 12 }
-    implicitWidth: 364
+    margins { bottom: Theme.shape.taskbarHeight + 12; right: 0 }
+    implicitWidth: 376
     implicitHeight: Math.max(1, Math.min(600, (root.screen ? root.screen.height : 1080) - Theme.shape.taskbarHeight - 32))
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -27,7 +27,7 @@ PanelWindow {
 
     ListView {
         id: content
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; rightMargin: 12; bottom: parent.bottom }
         height: Math.min(contentHeight, root.implicitHeight)
         implicitHeight: height
         verticalLayoutDirection: ListView.BottomToTop
@@ -37,15 +37,13 @@ PanelWindow {
         enabled: !root.fullscreenActive && !root.suppressed
 
         add: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
-            NumberAnimation { property: "x"; from: 36; to: 0; duration: Theme.motion.flyoutEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
+            NumberAnimation { property: "x"; from: 380; to: 0; duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
         }
         remove: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.motion.flyoutExit; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
-            NumberAnimation { property: "x"; to: 42; duration: Theme.motion.flyoutExit; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
+            NumberAnimation { property: "x"; to: 380; duration: 165; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
         }
         displaced: Transition {
-            NumberAnimation { properties: "x,y"; duration: Theme.motion.standard; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
+            NumberAnimation { properties: "x,y"; duration: 210; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.standardCurve }
         }
 
         model: root.notifications
@@ -63,20 +61,22 @@ PanelWindow {
             }
 
             width: content.width
-            height: closing ? 0 : Math.min(220, bodyColumn.implicitHeight + 28)
-            opacity: closing ? 0 : 1
+            height: Math.min(220, bodyColumn.implicitHeight + 28)
             clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceContainer
             border.width: 1
             border.color: Theme.color.outline
-
-            Behavior on height { NumberAnimation { duration: Theme.motion.exit; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: Theme.motion.exit; easing.type: Easing.OutCubic } }
+            transform: Translate {
+                x: card.closing ? (content.width + 24) : 0
+                Behavior on x {
+                    NumberAnimation { duration: 165; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
+                }
+            }
 
             Timer {
                 id: closeDelay
-                interval: Theme.motion.exit + 20
+                interval: 175
                 onTriggered: {
                     if (card.expired) card.modelData.expire();
                     else card.modelData.dismiss();

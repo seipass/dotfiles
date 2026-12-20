@@ -39,25 +39,18 @@ PanelWindow {
         else openFlyout();
     }
     function openFlyout() {
-        closeTimer.stop();
         closing = false;
         subPage = "";
         opened = true;
         if (shellState) shellState.rightFlyoutOpen = true;
-        metricsProc.running = true;
-        btStateProc.running = true;
-        wifiRadioProc.running = true;
-        if (root.screen && root.screen.name && !brightnessReadProc.running) {
-            brightnessReadProc.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/main/monitor-brightness.py", root.screen.name, "read"];
-            brightnessReadProc.running = true;
-        }
+        motion.open();
     }
     function closeFlyout() {
-        if (!opened) return;
+        if (!opened && !motion.windowVisible) return;
         opened = false;
         if (shellState) shellState.rightFlyoutOpen = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
     function setVolumePercent(pct) {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
@@ -75,18 +68,51 @@ PanelWindow {
         if (!btListProc.running) btListProc.running = true;
     }
 
-    visible: opened || closing
-    anchors { left: true; right: true; top: true; bottom: true }
+    visible: motion.windowVisible
+    anchors { right: true; bottom: true }
+    margins { right: 12; bottom: Theme.shape.taskbarHeight }
+    implicitWidth: 364
+    implicitHeight: Math.min(680, (root.screen ? root.screen.height : 1080) - Theme.shape.taskbarHeight - 8)
     color: "transparent"
     focusable: opened
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    mask: opened ? null : emptyRegion
-    Region { id: emptyRegion; width: 0; height: 0 }
 
-    Timer { id: closeTimer; interval: 150; onTriggered: root.closing = false }
+    PanelWindow {
+        id: scrimWin
+        screen: root.screen
+        visible: root.opened
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closeFlyout()
+        }
+    }
+
+    Win11Motion {
+        id: motion
+        enterDuration: 270
+        exitDuration: 170
+        onEntered: {
+            metricsProc.running = true;
+            btStateProc.running = true;
+            wifiRadioProc.running = true;
+            if (root.screen && root.screen.name && !brightnessReadProc.running) {
+                brightnessReadProc.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/main/monitor-brightness.py", root.screen.name, "read"];
+                brightnessReadProc.running = true;
+            }
+        }
+        onExited: root.closing = false
+    }
 
     Process {
         id: metricsProc
@@ -192,29 +218,14 @@ PanelWindow {
         anchors {
             right: parent.right
             bottom: parent.bottom
-            rightMargin: 12
-            bottomMargin: Theme.shape.taskbarHeight + 12
+            bottomMargin: 12
         }
         width: 360
         spacing: 10
 
-        opacity: root.opened ? 1.0 : 0.0
+        // Authentic Win11 Quick Settings: slides cleanly up from behind Taskbar seam (zero blur pop)
         transform: Translate {
-            y: root.opened ? 0 : 44
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.opened ? 235 : 130
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.opened ? 90 : 110
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
+            y: (1.0 - motion.progress) * (flyoutStack.height + 28)
         }
 
         // Docked Windows 11 Media Control Card (above Quick Settings when media active)

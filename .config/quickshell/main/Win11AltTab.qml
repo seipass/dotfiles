@@ -90,9 +90,9 @@ PanelWindow {
         for (let i = 0; i < Quickshell.screens.length; ++i) {
             const candidate = Quickshell.screens[i];
             const mon = Hyprland.monitorFor(candidate);
-            if (mon && mon.focused) { screen = candidate; return; }
+            if (mon && mon.focused) { if (screen !== candidate) screen = candidate; return; }
         }
-        if (Quickshell.screens.length > 0) screen = Quickshell.screens[0];
+        if (Quickshell.screens.length > 0 && screen !== Quickshell.screens[0]) screen = Quickshell.screens[0];
     }
 
     function step(delta) {
@@ -101,9 +101,9 @@ PanelWindow {
             rebuildWindowList();
             if (windowList.length === 0) return;
             selectedIndex = windowList.length > 1 ? (delta > 0 ? 1 : windowList.length - 1) : 0;
-            closeTimer.stop();
             closing = false;
             opened = true;
+            motion.open();
             Qt.callLater(() => switcherCard.forceActiveFocus());
         } else {
             if (windowList.length === 0) { cancelSwitcher(); return; }
@@ -116,9 +116,9 @@ PanelWindow {
         rebuildWindowList();
         if (windowList.length === 0) return;
         selectedIndex = windowList.length > 1 ? 1 : 0;
-        closeTimer.stop();
         closing = false;
         opened = true;
+        motion.open();
         Qt.callLater(() => switcherCard.forceActiveFocus());
     }
 
@@ -147,10 +147,10 @@ PanelWindow {
     }
 
     function cancelSwitcher() {
-        if (!opened) return;
+        if (!opened && !motion.windowVisible) return;
         opened = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
 
     IpcHandler {
@@ -162,59 +162,58 @@ PanelWindow {
         function close(): void { root.cancelSwitcher(); }
     }
 
+    readonly property int cols: Math.min(5, Math.max(1, windowList.length))
+    readonly property int rows: Math.max(1, Math.ceil(windowList.length / cols))
+    readonly property real cardW: Math.min((root.screen ? root.screen.width : 1920) - 80, root.cols * 244 + (root.cols - 1) * 12 + 36)
+    readonly property real cardH: Math.min((root.screen ? root.screen.height : 1080) - 140, root.rows * 174 + (root.rows - 1) * 12 + 36)
+
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-    visible: opened || closing
+    visible: motion.windowVisible
     focusable: opened
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: opened ? null : emptyRegion
-    Region { id: emptyRegion; width: 0; height: 0 }
-    anchors { left: true; right: true; top: true; bottom: true }
+    implicitWidth: cardW + 24
+    implicitHeight: cardH + 24
 
-    Timer { id: closeTimer; interval: Theme.motion.flyoutExit + 20; onTriggered: root.closing = false }
-
-    // Outside click commits or dismisses
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.opened
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: root.cancelSwitcher()
+    PanelWindow {
+        screen: root.screen
+        visible: root.opened
+        anchors { left: true; right: true; top: true; bottom: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: root.cancelSwitcher()
+        }
     }
 
-    readonly property int cols: Math.min(5, Math.max(1, windowList.length))
-    readonly property int rows: Math.max(1, Math.ceil(windowList.length / cols))
+    Win11Motion {
+        id: motion
+        enterDuration: 155
+        exitDuration: 100
+        onEntered: switcherCard.forceActiveFocus()
+        onExited: root.closing = false
+    }
 
-    // Authentic Windows 11 Alt + Tab Floating Acrylic Container
+    // Authentic Windows 11 Alt + Tab Floating Acrylic Container (VSync-synced, zero blur pop!)
     Rectangle {
         id: switcherCard
         anchors.centerIn: parent
-        width: Math.min((root.screen ? root.screen.width : 1920) - 80, root.cols * 244 + (root.cols - 1) * 12 + 36)
-        height: Math.min((root.screen ? root.screen.height : 1080) - 140, root.rows * 174 + (root.rows - 1) * 12 + 36)
+        width: root.cardW
+        height: root.cardH
         radius: 10
         color: Theme.color.surfaceContainer
         border.width: 1
         border.color: Theme.color.outline
         focus: root.opened
-        opacity: root.opened ? 1.0 : 0.0
-        scale: root.opened ? 1.0 : 0.96
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.opened ? 140 : 95
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: root.opened ? 160 : 95
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
-        }
+        opacity: 0.30 + 0.70 * motion.progress
+        scale: 0.94 + 0.06 * motion.progress
 
         Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {

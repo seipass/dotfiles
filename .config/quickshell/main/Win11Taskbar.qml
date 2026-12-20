@@ -232,32 +232,49 @@ PanelWindow {
         }
     }
 
-    // Authentic Windows 11 Japanese IME Right-Click Context Menu above Taskbar
+    // Authentic Windows 11 Japanese IME Right-Click Context Menu above Taskbar (WinUI 3 MenuFlyout unfurl)
     PanelWindow {
         id: imeMenuWin
         screen: root.screen
-        visible: root.imeMenuOpen && !root.fullscreenActive
-        anchors { left: true; right: true; top: true; bottom: true }
+        readonly property bool active: root.imeMenuOpen && !root.fullscreenActive
+        onActiveChanged: if (active) imeMenuMotion.open(); else imeMenuMotion.close();
+        visible: imeMenuMotion.windowVisible
+        anchors { right: true; bottom: true }
+        margins { right: 128; bottom: Theme.shape.taskbarHeight + 8 }
+        implicitWidth: 214
+        implicitHeight: Math.max(48, imeMenuCol.implicitHeight + 10)
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "win11-acrylic"
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: root.imeMenuOpen = false
+        PanelWindow {
+            screen: root.screen
+            visible: imeMenuWin.active
+            anchors { left: true; right: true; top: true; bottom: true }
+            margins.bottom: Theme.shape.taskbarHeight
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "win11-scrim"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: root.imeMenuOpen = false
+            }
+        }
+
+        Win11Motion {
+            id: imeMenuMotion
+            enterDuration: Theme.motion.menuEnter
+            exitDuration: Theme.motion.menuExit
         }
 
         Rectangle {
-            anchors {
-                right: parent.right
-                bottom: parent.bottom
-                rightMargin: 128
-                bottomMargin: Theme.shape.taskbarHeight + 8
-            }
-            width: 214
-            height: imeMenuCol.implicitHeight + 10
+            readonly property real fullH: imeMenuCol.implicitHeight + 10
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Math.max(12, fullH * (0.28 + 0.72 * imeMenuMotion.progress))
+            clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceFlyout
             border.width: 1
@@ -267,9 +284,9 @@ PanelWindow {
 
             ColumnLayout {
                 id: imeMenuCol
-                anchors.fill: parent
-                anchors.margins: 5
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 }
                 spacing: 2
+                transform: Translate { y: (1.0 - imeMenuMotion.progress) * 10 }
 
                 Repeater {
                     model: [
@@ -397,36 +414,55 @@ PanelWindow {
         launcher: root.launcherController
     }
 
-    // Windows 11 System Tray Overflow Flyout (floating grid above ^ chevron)
+    // Windows 11 System Tray Overflow Flyout (WinUI 3 upward unfurl above ^ chevron)
     PanelWindow {
         id: trayOverflowWin
         screen: root.screen
         readonly property var trayItems: SystemTray.items.values || []
-        visible: root.trayOverflowOpen && !root.fullscreenActive && trayItems.length > 0
-        anchors { left: true; right: true; top: true; bottom: true }
+        readonly property int cols: Math.min(4, Math.max(1, trayItems.length))
+        readonly property int rows: Math.max(1, Math.ceil(trayItems.length / cols))
+        readonly property bool active: root.trayOverflowOpen && !root.fullscreenActive && trayItems.length > 0
+        onActiveChanged: if (active) trayOvMotion.open(); else trayOvMotion.close();
+        visible: trayOvMotion.windowVisible
+        anchors { right: true; bottom: true }
+        margins { right: 196; bottom: Theme.shape.taskbarHeight + 10 }
+        implicitWidth: cols * 40 + 16
+        implicitHeight: rows * 40 + 16
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "win11-acrylic"
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: root.trayOverflowOpen = false
+        PanelWindow {
+            screen: root.screen
+            visible: trayOverflowWin.active
+            anchors { left: true; right: true; top: true; bottom: true }
+            margins.bottom: Theme.shape.taskbarHeight
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "win11-scrim"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: root.trayOverflowOpen = false
+            }
+        }
+
+        Win11Motion {
+            id: trayOvMotion
+            enterDuration: Theme.motion.menuEnter
+            exitDuration: Theme.motion.menuExit
         }
 
         Rectangle {
             id: trayFlyoutCard
-            readonly property int cols: Math.min(4, Math.max(1, trayOverflowWin.trayItems.length))
-            readonly property int rows: Math.max(1, Math.ceil(trayOverflowWin.trayItems.length / cols))
-            anchors {
-                right: parent.right
-                bottom: parent.bottom
-                rightMargin: 196
-                bottomMargin: Theme.shape.taskbarHeight + 10
-            }
-            width: cols * 40 + 16
-            height: rows * 40 + 16
+            readonly property int cols: trayOverflowWin.cols
+            readonly property int rows: trayOverflowWin.rows
+            readonly property real fullH: rows * 40 + 16
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Math.max(14, fullH * (0.28 + 0.72 * trayOvMotion.progress))
+            clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceContainer
             border.width: 1
@@ -435,7 +471,10 @@ PanelWindow {
             MouseArea { anchors.fill: parent }
 
             Grid {
-                anchors.centerIn: parent
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 8
+                transform: Translate { y: (1.0 - trayOvMotion.progress) * 10 }
                 columns: trayFlyoutCard.cols
                 spacing: 0
 
@@ -484,34 +523,28 @@ PanelWindow {
         }
     }
 
-    // Authentic Windows 11 App Window Hover Preview Cards (Gap-free hover bridge + HoverHandler + smooth DWM X-glide!)
+    // Authentic Windows 11 App Window Hover Preview Cards (VSync edge-clipped rise + smooth DWM X-glide & width morph!)
     PanelWindow {
         id: appPreviewWindow
         screen: root.screen
         property var cachedEntry: null
         property bool closing: false
+        property bool liveReady: false
         readonly property bool shown: !root.fullscreenActive && !!root.hoveredAppEntry && (root.hoveredAppEntry.windows ? root.hoveredAppEntry.windows.length > 0 : false) && !root.contextEntry
         readonly property var entry: shown ? root.hoveredAppEntry : cachedEntry
         readonly property var wins: entry && entry.windows ? entry.windows : []
         onShownChanged: {
             if (shown) {
-                previewCloseTimer.stop();
                 closing = false;
                 cachedEntry = root.hoveredAppEntry;
+                liveReady = false;
+                previewMotion.open();
             } else if (cachedEntry) {
                 closing = true;
-                previewCloseTimer.restart();
+                previewMotion.close();
             }
         }
-        Timer {
-            id: previewCloseTimer
-            interval: Theme.motion.flyoutExit + 20
-            onTriggered: {
-                appPreviewWindow.closing = false;
-                if (!appPreviewWindow.shown) appPreviewWindow.cachedEntry = null;
-            }
-        }
-        visible: shown || closing
+        visible: previewMotion.windowVisible
         anchors { left: true; right: true; bottom: true }
         margins.bottom: Theme.shape.taskbarHeight
         implicitHeight: 184
@@ -522,6 +555,18 @@ PanelWindow {
         WlrLayershell.namespace: "win11-acrylic"
         mask: Region { item: previewHoverZone }
 
+        Win11Motion {
+            id: previewMotion
+            enterDuration: 195
+            exitDuration: 135
+            onEntered: appPreviewWindow.liveReady = true
+            onExited: {
+                appPreviewWindow.closing = false;
+                appPreviewWindow.liveReady = false;
+                if (!appPreviewWindow.shown) appPreviewWindow.cachedEntry = null;
+            }
+        }
+
         // Invisible bottom hover bridge extending right down to the taskbar edge so cursor NEVER loses hover!
         Item {
             id: previewHoverZone
@@ -530,14 +575,23 @@ PanelWindow {
             x: targetX
             y: parent.height - height
             width: targetW
-            height: 180
+            height: 182
+            clip: true
 
             Behavior on x {
-                enabled: appPreviewWindow.shown && !appPreviewWindow.closing
+                enabled: appPreviewWindow.shown && previewMotion.progress > 0.25
                 NumberAnimation {
-                    duration: 180
+                    duration: 210
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.motion.enterCurve
+                    easing.bezierCurve: Theme.motion.standardCurve
+                }
+            }
+            Behavior on width {
+                enabled: appPreviewWindow.shown && previewMotion.progress > 0.25
+                NumberAnimation {
+                    duration: 195
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.motion.standardCurve
                 }
             }
 
@@ -557,23 +611,9 @@ PanelWindow {
                 color: Theme.color.surfaceContainer
                 border.width: 1
                 border.color: Theme.color.outline
-                opacity: appPreviewWindow.shown ? 1.0 : 0.0
+                // Slides cleanly up from behind Taskbar seam at full Acrylic alpha (ZERO blur pop!)
                 transform: Translate {
-                    y: appPreviewWindow.shown ? 0 : 12
-                    Behavior on y {
-                        NumberAnimation {
-                            duration: appPreviewWindow.shown ? 175 : Theme.motion.flyoutExit
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                        }
-                    }
-                }
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: appPreviewWindow.shown ? 130 : Theme.motion.flyoutExit
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                    }
+                    y: (1.0 - previewMotion.progress) * (previewFrame.height + 16)
                 }
 
                 // Subtle top glass specular highlight
@@ -657,8 +697,8 @@ PanelWindow {
 
                                     ScreencopyView {
                                         anchors.fill: parent
-                                        captureSource: appPreviewWindow.shown ? winCard.modelData.wayland : null
-                                        live: appPreviewWindow.shown
+                                        captureSource: (appPreviewWindow.shown || appPreviewWindow.closing) ? winCard.modelData.wayland : null
+                                        live: appPreviewWindow.shown && appPreviewWindow.liveReady
                                         paintCursor: false
                                     }
                                 }
@@ -681,31 +721,65 @@ PanelWindow {
         }
     }
 
-    // Windows 11 App Right-Click Jump List Menu
+    // Windows 11 App Right-Click Jump List Menu (Tight-fitted WinUI 3 upward MenuFlyout unfurl)
     PanelWindow {
         id: contextMenuWindow
         screen: root.screen
-        readonly property var entry: root.contextEntry
+        property var cachedEntry: null
+        readonly property bool active: !!root.contextEntry && !root.fullscreenActive
+        readonly property var entry: active ? root.contextEntry : cachedEntry
         readonly property bool isPinned: !!(entry && root.taskbarController && root.taskbarController.isPinned(entry.id))
         readonly property bool hasWindows: !!(entry && entry.windows && entry.windows.length > 0)
-        visible: !!entry && !root.fullscreenActive
-        anchors { left: true; right: true; top: true; bottom: true }
+        readonly property real screenW: root.screen ? root.screen.width : 1920
+        onActiveChanged: {
+            if (active) {
+                cachedEntry = root.contextEntry;
+                ctxMenuMotion.open();
+            } else {
+                ctxMenuMotion.close();
+            }
+        }
+        visible: ctxMenuMotion.windowVisible
+        anchors { left: true; bottom: true }
+        margins {
+            left: Math.max(12, Math.min(screenW - 262 - 12, Math.round(root.contextX - 131)))
+            bottom: Theme.shape.taskbarHeight + 10
+        }
+        implicitWidth: 262
+        implicitHeight: Math.max(46, ctxCol.implicitHeight + 10)
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "win11-acrylic"
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: root.contextEntry = null
+        PanelWindow {
+            screen: root.screen
+            visible: contextMenuWindow.active
+            anchors { left: true; right: true; top: true; bottom: true }
+            margins.bottom: Theme.shape.taskbarHeight
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "win11-scrim"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: root.contextEntry = null
+            }
+        }
+
+        Win11Motion {
+            id: ctxMenuMotion
+            enterDuration: Theme.motion.menuEnter
+            exitDuration: Theme.motion.menuExit
+            onExited: if (!contextMenuWindow.active) contextMenuWindow.cachedEntry = null
         }
 
         Rectangle {
-            x: Math.max(12, Math.min(parent.width - width - 12, Math.round(root.contextX - width / 2)))
-            y: parent.height - Theme.shape.taskbarHeight - height - 10
-            width: 262
-            height: ctxCol.implicitHeight + 10
+            readonly property real fullH: ctxCol.implicitHeight + 10
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Math.max(12, fullH * (0.28 + 0.72 * ctxMenuMotion.progress))
+            clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceFlyout
             border.width: 1
@@ -715,9 +789,9 @@ PanelWindow {
 
             ColumnLayout {
                 id: ctxCol
-                anchors.fill: parent
-                anchors.margins: 5
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 }
                 spacing: 2
+                transform: Translate { y: (1.0 - ctxMenuMotion.progress) * 10 }
 
                 // Open new instance / App entry
                 Rectangle {
@@ -808,28 +882,53 @@ PanelWindow {
         }
     }
 
-    // Authentic Windows 11 Empty Taskbar Right-Click Menu (タスク マネージャー / タスクバーの設定)
+    // Authentic Windows 11 Empty Taskbar Right-Click Menu (Tight-fitted WinUI 3 upward MenuFlyout unfurl)
     PanelWindow {
         id: barMenuWin
         screen: root.screen
-        visible: root.barMenuOpen && !root.fullscreenActive
-        anchors { left: true; right: true; top: true; bottom: true }
+        readonly property bool active: root.barMenuOpen && !root.fullscreenActive
+        readonly property real screenW: root.screen ? root.screen.width : 1920
+        onActiveChanged: if (active) barMenuMotion.open(); else barMenuMotion.close();
+        visible: barMenuMotion.windowVisible
+        anchors { left: true; bottom: true }
+        margins {
+            left: Math.max(12, Math.min(screenW - 224 - 12, Math.round(root.barMenuX - 112)))
+            bottom: Theme.shape.taskbarHeight + 8
+        }
+        implicitWidth: 224
+        implicitHeight: Math.max(46, barMenuCol.implicitHeight + 10)
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "win11-acrylic"
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: root.barMenuOpen = false
+        PanelWindow {
+            screen: root.screen
+            visible: barMenuWin.active
+            anchors { left: true; right: true; top: true; bottom: true }
+            margins.bottom: Theme.shape.taskbarHeight
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "win11-scrim"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: root.barMenuOpen = false
+            }
+        }
+
+        Win11Motion {
+            id: barMenuMotion
+            enterDuration: Theme.motion.menuEnter
+            exitDuration: Theme.motion.menuExit
         }
 
         Rectangle {
-            x: Math.max(12, Math.min(parent.width - width - 12, Math.round(root.barMenuX - width / 2)))
-            y: parent.height - Theme.shape.taskbarHeight - height - 8
-            width: 224
-            height: barMenuCol.implicitHeight + 10
+            readonly property real fullH: barMenuCol.implicitHeight + 10
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Math.max(12, fullH * (0.28 + 0.72 * barMenuMotion.progress))
+            clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceFlyout
             border.width: 1
@@ -839,9 +938,9 @@ PanelWindow {
 
             ColumnLayout {
                 id: barMenuCol
-                anchors.fill: parent
-                anchors.margins: 5
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 }
                 spacing: 2
+                transform: Translate { y: (1.0 - barMenuMotion.progress) * 10 }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -890,14 +989,17 @@ PanelWindow {
         anchors.fill: parent
         color: Theme.color.taskbarBg
 
-        // Empty-space right click -> Task Manager & Taskbar Settings
+        // Empty-space left click dismisses flyouts/Start; right click -> Task Manager & Taskbar Settings
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.RightButton
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: function(event) {
                 root.closeAllFlyouts();
-                root.barMenuX = event.x;
-                root.barMenuOpen = true;
+                if (root.launcherController && root.launcherController.launcherOpen) root.launcherController.closeLauncher();
+                if (event.button === Qt.RightButton) {
+                    root.barMenuX = event.x;
+                    root.barMenuOpen = true;
+                }
             }
         }
 
@@ -1000,8 +1102,14 @@ PanelWindow {
                     sourceSize.height: 48
                     smooth: true
                     mipmap: true
-                    scale: startMouse.pressed ? 0.85 : 1.0
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+                    scale: startMouse.pressed ? 0.84 : 1.0
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: startMouse.pressed ? 80 : 180
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.motion.enterCurve
+                        }
+                    }
                 }
 
                 MouseArea {
@@ -1179,11 +1287,20 @@ PanelWindow {
 
                     IconImage {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: appMouse.pressed && !appTile.isBeingDragged ? 1 : -1
+                        anchors.verticalCenterOffset: appTile.isBeingDragged ? -2 : (appMouse.pressed ? 1.5 : -1)
                         source: Quickshell.iconPath(appTile.modelData.desktop?.icon || appTile.modelData.appId, "application-x-executable")
                         implicitSize: 24
-                        scale: appTile.isBeingDragged ? 1.06 : (appMouse.pressed ? 0.86 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+                        scale: appTile.isBeingDragged ? 1.06 : (appMouse.pressed ? 0.85 : 1.0)
+                        Behavior on anchors.verticalCenterOffset {
+                            NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
+                        }
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: appMouse.pressed ? 80 : 180
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.motion.enterCurve
+                            }
+                        }
                     }
 
                     // Windows 11 Running / Active Pill Indicator at bottom edge
@@ -1198,7 +1315,7 @@ PanelWindow {
                         radius: 1.5
                         color: appTile.isActive ? Theme.color.primary : "#a0a0a0"
                         visible: appTile.isRunning
-                        Behavior on width { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
+                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     }
 

@@ -169,15 +169,15 @@ hl.config({
 
         blur = {
             enabled           = true,
-            size              = 14,
-            passes            = 4,
+            size              = 8,
+            passes            = 3,
             new_optimizations = true,
             xray              = false,
-            noise             = 0.016,
-            contrast          = 1.05,
-            brightness        = 0.88,
-            vibrancy          = 0.42,
-            vibrancy_darkness = 0.24,
+            noise             = 0.014,
+            contrast          = 1.04,
+            brightness        = 0.89,
+            vibrancy          = 0.30,
+            vibrancy_darkness = 0.20,
         },
     },
 
@@ -186,28 +186,29 @@ hl.config({
     },
 })
 
--- Authentic Windows 11 Fluent Motion curves (zero bounce, crisp WinUI 3 deceleration)
-hl.curve("win11Decel",     { type = "bezier", points = { {0.1, 0.9},   {0.2, 1.0}   } })
-hl.curve("win11Accel",     { type = "bezier", points = { {0.7, 0.0},   {1.0, 0.5}   } })
-hl.curve("win11Standard",  { type = "bezier", points = { {0.2, 0.0},   {0.0, 1.0}   } })
+-- Authentic Windows 11 DWM & Fluent 2 curves (buttery smooth exponential decel, crisp accel, zero bounce)
+hl.curve("win11Decel",     { type = "bezier", points = { {0.16, 1.0},  {0.30, 1.0}  } })
+hl.curve("win11Accel",     { type = "bezier", points = { {0.55, 0.0},  {1.0,  0.45} } })
+hl.curve("win11Standard",  { type = "bezier", points = { {0.22, 1.0},  {0.36, 1.0}  } })
 
-hl.animation({ leaf = "global",        enabled = true,  speed = 4,    bezier = "win11Decel" })
-hl.animation({ leaf = "border",        enabled = true,  speed = 2.5,  bezier = "win11Decel" })
-hl.animation({ leaf = "windows",       enabled = true,  speed = 2.2,  bezier = "win11Decel" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 2.0,  bezier = "win11Decel",  style = "popin 95%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.5,  bezier = "win11Accel",  style = "popin 95%" })
-hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.8,  bezier = "win11Decel" })
-hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.3,  bezier = "win11Accel" })
-hl.animation({ leaf = "fade",          enabled = true,  speed = 2.0,  bezier = "win11Standard" })
-hl.animation({ leaf = "layers",        enabled = true,  speed = 1.8,  bezier = "win11Decel" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 1.8,  bezier = "win11Decel",  style = "fade" })
-hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.2,  bezier = "win11Accel",  style = "fade" })
-hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.6,  bezier = "win11Decel" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.2,  bezier = "win11Accel" })
-hl.animation({ leaf = "workspaces",    enabled = true,  speed = 2.6,  bezier = "win11Decel",  style = "slide" })
-hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 2.6,  bezier = "win11Decel",  style = "slide" })
-hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 2.6,  bezier = "win11Decel",  style = "slide" })
-hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 3.5,  bezier = "win11Decel" })
+hl.animation({ leaf = "global",        enabled = true,  speed = 3.2,  bezier = "win11Standard" })
+hl.animation({ leaf = "border",        enabled = true,  speed = 2.4,  bezier = "win11Standard" })
+hl.animation({ leaf = "windows",       enabled = true,  speed = 2.8,  bezier = "win11Standard" })
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 2.5,  bezier = "win11Decel",    style = "popin 92%" })
+hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.7,  bezier = "win11Accel",    style = "popin 92%" })
+hl.animation({ leaf = "windowsMove",   enabled = true,  speed = 3.0,  bezier = "win11Standard" })
+hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 2.2,  bezier = "win11Decel" })
+hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.6,  bezier = "win11Accel" })
+hl.animation({ leaf = "fade",          enabled = true,  speed = 2.4,  bezier = "win11Standard" })
+hl.animation({ leaf = "layers",        enabled = true,  speed = 2.2,  bezier = "win11Decel" })
+hl.animation({ leaf = "layersIn",      enabled = true,  speed = 2.2,  bezier = "win11Decel",    style = "fade" })
+hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.5,  bezier = "win11Accel",    style = "fade" })
+hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 2.0,  bezier = "win11Decel" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.4,  bezier = "win11Accel" })
+hl.animation({ leaf = "workspaces",    enabled = true,  speed = 3.2,  bezier = "win11Standard", style = "slide" })
+hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 3.2,  bezier = "win11Standard", style = "slide" })
+hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 3.2,  bezier = "win11Standard", style = "slide" })
+hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 3.2,  bezier = "win11Decel" })
 
 -- Ref https://wiki.hypr.land/configuring/core/rules/workspace-rules/
 -- "Smart gaps" / "No gaps when only"
@@ -429,6 +430,14 @@ hl.layer_rule({
     match = { namespace = "^win11-acrylic$" },
     blur = true,
     ignore_alpha = 0.12,
+    no_anim = true,
+})
+
+-- Zero-blur transparent click-outside dismiss scrim for tight-fitted Win11 flyouts
+hl.layer_rule({
+    name  = "win11-scrim-plain",
+    match = { namespace = "^win11-scrim$" },
+    blur = false,
     no_anim = true,
 })
 

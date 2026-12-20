@@ -767,62 +767,75 @@ PanelWindow {
 
     }
 
-    // Authentic Windows 11 Acrylic Desktop Context Menu & WinUI 3 Rename ContentDialog (Overlay layer for real Acrylic blur!)
+    // Authentic Windows 11 Acrylic Desktop Context Menu (Tight-fitted PanelWindow + WinUI 3 downward MenuFlyout unfurl!)
     PanelWindow {
         id: overlayDialogs
         screen: root.screen
-        visible: root.menuOpen || root.renameOpen || contextMenuCard.opacity > 0.01 || renameDialog.opacity > 0.01
-        focusable: root.menuOpen || root.renameOpen
+        readonly property real screenW: root.screen ? root.screen.width : 1920
+        readonly property real screenH: root.screen ? root.screen.height : 1080
+        readonly property real menuFullH: Math.max(48, ctxCol.implicitHeight + 10)
+        readonly property real clampedX: Math.max(8, Math.min(screenW - 268 - 8, Math.round(root.menuX)))
+        readonly property real clampedY: Math.max(8, Math.min(screenH - Theme.shape.taskbarHeight - menuFullH - 10, Math.round(root.menuY)))
+        onVisibleChanged: if (visible) contextMenuCard.forceActiveFocus()
+        Connections {
+            target: root
+            function onMenuOpenChanged() {
+                if (root.menuOpen) ctxMenuMotion.open();
+                else ctxMenuMotion.close();
+            }
+        }
+        visible: ctxMenuMotion.windowVisible
+        focusable: root.menuOpen
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "win11-acrylic"
-        WlrLayershell.keyboardFocus: root.renameOpen
-            ? WlrKeyboardFocus.Exclusive
-            : (root.menuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
-        anchors { left: true; right: true; top: true; bottom: true }
+        WlrLayershell.keyboardFocus: root.menuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        anchors { left: true; top: true }
+        margins { left: clampedX; top: clampedY }
+        implicitWidth: 268
+        implicitHeight: Math.min(screenH - Theme.shape.taskbarHeight - 16, Math.max(menuFullH, 420))
+
+        PanelWindow {
+            screen: root.screen
+            visible: root.menuOpen
+            anchors { left: true; right: true; top: true; bottom: true }
+            margins.bottom: Theme.shape.taskbarHeight
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "win11-scrim"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: root.menuOpen = false
+            }
+        }
+
+        Win11Motion {
+            id: ctxMenuMotion
+            enterDuration: Theme.motion.menuEnter
+            exitDuration: Theme.motion.menuExit
+        }
 
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: {
-                root.menuOpen = false;
-                root.renameOpen = false;
-            }
+            onClicked: root.menuOpen = false
         }
 
-        // Authentic Windows 11 Desktop Context Menu (Acrylic 8px, Top Command Bar for files, Japanese Win11 hierarchy)
+        // Authentic Windows 11 Desktop Context Menu (Acrylic 8px, Top Command Bar for files, WinUI 3 downward unfurl)
         Rectangle {
             id: contextMenuCard
             z: 80
-            x: root.menuX
-            y: Math.min(parent.height - Theme.shape.taskbarHeight - height - 10, root.menuY)
-            width: 268
-            height: ctxCol.implicitHeight + 10
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: Math.max(14, overlayDialogs.menuFullH * (0.28 + 0.72 * ctxMenuMotion.progress))
+            clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceFlyout
             border.width: 1
             border.color: Theme.color.outline
             focus: root.menuOpen
-            visible: opacity > 0.01
-            opacity: root.menuOpen ? 1.0 : 0.0
-            transform: Translate {
-                y: root.menuOpen ? 0 : -6
-                Behavior on y {
-                    NumberAnimation {
-                        duration: root.menuOpen ? 150 : 95
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.menuOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                    }
-                }
-            }
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: root.menuOpen ? 130 : 95
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.menuOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
 
             Keys.onEscapePressed: root.menuOpen = false
             MouseArea { anchors.fill: parent }
@@ -837,6 +850,7 @@ PanelWindow {
                 id: ctxCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 5 }
                 spacing: 2
+                transform: Translate { y: -(1.0 - ctxMenuMotion.progress) * 10 }
 
                 // Signature Windows 11 File/Folder Top Command Bar (切り取り / コピー / 名前の変更 / 削除)
                 RowLayout {
@@ -1142,11 +1156,53 @@ PanelWindow {
                 }
             }
         }
+    }
 
-        // Authentic WinUI 3 ContentDialog for Rename
+    // Authentic WinUI 3 ContentDialog for Rename (Tight-fitted centered PanelWindow + smooth VSync scale)
+    PanelWindow {
+        id: renameDialogWin
+        screen: root.screen
+        Connections {
+            target: root
+            function onRenameOpenChanged() {
+                if (root.renameOpen) renameMotion.open();
+                else renameMotion.close();
+            }
+        }
+        visible: renameMotion.windowVisible
+        focusable: root.renameOpen
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "win11-acrylic"
+        WlrLayershell.keyboardFocus: root.renameOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        implicitWidth: 404
+        implicitHeight: Math.max(196, renameBody.implicitHeight + 92)
+
+        PanelWindow {
+            screen: root.screen
+            visible: root.renameOpen
+            anchors { left: true; right: true; top: true; bottom: true }
+            color: "#44000000"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "win11-scrim"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: root.renameOpen = false
+            }
+        }
+
+        Win11Motion {
+            id: renameMotion
+            enterDuration: 185
+            exitDuration: 115
+            onEntered: renameInput.forceActiveFocus()
+        }
+
         Rectangle {
             id: renameDialog
-            z: 90
             anchors.centerIn: parent
             width: 380
             height: renameBody.implicitHeight + 68
@@ -1155,12 +1211,8 @@ PanelWindow {
             border.width: 1
             border.color: Theme.color.outline
             clip: true
-            visible: opacity > 0.01
-            opacity: root.renameOpen ? 1.0 : 0.0
-            scale: root.renameOpen ? 1.0 : 0.96
-
-            Behavior on opacity { NumberAnimation { duration: root.renameOpen ? 140 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.renameOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
-            Behavior on scale { NumberAnimation { duration: root.renameOpen ? 160 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.renameOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
+            opacity: 0.30 + 0.70 * renameMotion.progress
+            scale: 0.94 + 0.06 * renameMotion.progress
 
             MouseArea { anchors.fill: parent }
 

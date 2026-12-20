@@ -17,18 +17,18 @@ PanelWindow {
 
     function showMenu(handle, targetScreen, screenY) {
         if (!handle) return;
-        closeTimer.stop();
         closing = false;
-        if (targetScreen) root.screen = targetScreen;
+        if (targetScreen && root.screen !== targetScreen) root.screen = targetScreen;
         menuPath = [handle];
         menuHandle = handle;
         shown = true;
+        motion.open();
     }
     function closeMenu() {
-        if (!shown) return;
+        if (!shown && !motion.windowVisible) return;
         shown = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
     function openSubmenu(entry) {
         const path = menuPath.slice();
@@ -44,61 +44,67 @@ PanelWindow {
         menuHandle = path[path.length - 1];
     }
 
-    visible: shown || closing
-    anchors { left: true; right: true; top: true; bottom: true }
+    visible: motion.windowVisible
+    anchors { right: true; bottom: true }
+    margins { right: 140; bottom: Theme.shape.taskbarHeight + 10 }
+    implicitWidth: 264
+    implicitHeight: Math.max(46, Math.min(menuLayout.implicitHeight + 12, (root.screen ? root.screen.height : 1080) - 100))
     color: "transparent"
     focusable: false
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
 
-    Timer {
-        id: closeTimer
-        interval: Theme.motion.exit
-        onTriggered: {
+    PanelWindow {
+        screen: root.screen
+        visible: root.shown
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closeMenu()
+        }
+    }
+
+    Win11Motion {
+        id: motion
+        enterDuration: Theme.motion.menuEnter
+        exitDuration: Theme.motion.menuExit
+        onExited: {
             root.closing = false;
-            root.menuHandle = null;
-            root.menuPath = [];
+            if (!root.shown) {
+                root.menuHandle = null;
+                root.menuPath = [];
+            }
         }
     }
 
     QsMenuOpener { id: opener; menu: root.menuHandle }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: root.closeMenu()
-    }
-
     Rectangle {
         id: menuCard
-        anchors {
-            right: parent.right
-            bottom: parent.bottom
-            rightMargin: 140
-            bottomMargin: Theme.shape.taskbarHeight + 10
-        }
-        width: 264
-        height: Math.min(menuLayout.implicitHeight + 12, (root.screen ? root.screen.height : 1080) - 100)
+        readonly property real fullH: Math.max(46, Math.min(menuLayout.implicitHeight + 12, (root.screen ? root.screen.height : 1080) - 100))
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: Math.max(14, fullH * (0.28 + 0.72 * motion.progress))
+        clip: true
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceFlyout
         border.width: 1
         border.color: Theme.color.outline
-        opacity: root.shown ? 1.0 : 0.0
-        transform: Translate {
-            y: root.shown ? 0 : 8
-            Behavior on y { NumberAnimation { duration: root.shown ? 150 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
-        }
-        Behavior on opacity { NumberAnimation { duration: root.shown ? 130 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
 
         HoverHandler { id: hover }
         MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: menuLayout
-            anchors.fill: parent
-            anchors.margins: 6
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
             spacing: 2
+            transform: Translate { y: (1.0 - motion.progress) * 10 }
 
             // Back button when inside submenu
             Rectangle {

@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
@@ -59,25 +60,25 @@ PanelWindow {
     }
 
     function openAt(targetScreen, localX, localY) {
-        if (targetScreen) root.screen = targetScreen;
+        if (targetScreen && root.screen !== targetScreen) root.screen = targetScreen;
         const sw = (root.screen ? root.screen.width : 1920);
         const sh = (root.screen ? root.screen.height : 1080);
-        cursorX = Math.max(12, Math.min(sw - cardWidth - 12, localX + 12));
-        cursorY = Math.max(12, Math.min(sh - cardHeight - Theme.shape.taskbarHeight - 12, localY + 12));
+        cursorX = Math.max(12, Math.min(sw - cardWidth - 12, Math.round(localX + 12)));
+        cursorY = Math.max(12, Math.min(sh - cardHeight - Theme.shape.taskbarHeight - 12, Math.round(localY + 12)));
         selectedIndex = 0;
         menuOpenIndex = -1;
-        closeTimer.stop();
         closing = false;
         opened = true;
+        motion.open();
         Qt.callLater(() => card.forceActiveFocus());
     }
 
     function closePopup() {
-        if (!opened) return;
+        if (!opened && !motion.windowVisible) return;
         menuOpenIndex = -1;
         opened = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
 
     function copyTextAndClose(str) {
@@ -108,28 +109,34 @@ PanelWindow {
         function close(): void { root.closePopup(); }
     }
 
+    // Ultra-fast single hyprctl cursorpos lookup (~3ms instead of spawning Python!)
     Process {
         id: cursorProcess
-        command: ["python3", "-c",
-            "import json,subprocess\n"
-            + "def get(*a): return json.loads(subprocess.check_output(a, timeout=2))\n"
-            + "p=get('hyprctl','cursorpos','-j'); ms=get('hyprctl','monitors','-j')\n"
-            + "for m in ms:\n"
-            + " w,h=m['width'],m['height']\n"
-            + " if m.get('transform',0)%2: w,h=h,w\n"
-            + " w/=m['scale']; h/=m['scale']\n"
-            + " if m['x']<=p['x']<m['x']+w and m['y']<=p['y']<m['y']+h:\n"
-            + "  print(f\"{m['name']}|{round(p['x']-m['x'])}|{round(p['y']-m['y'])}\"); break\n"]
+        command: ["hyprctl", "cursorpos"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const parts = this.text.trim().split("|");
+                const m = this.text.trim().match(/^(-?\d+)\s*,\s*(-?\d+)/);
                 let match = Quickshell.screens.length ? Quickshell.screens[0] : null;
                 let lx = 780, ly = 320;
-                if (parts.length === 3) {
-                    const found = Quickshell.screens.find(s => s.name === parts[0]);
-                    if (found) match = found;
-                    lx = Number(parts[1]) || 780;
-                    ly = Number(parts[2]) || 320;
+                if (m) {
+                    const gx = parseInt(m[1], 10);
+                    const gy = parseInt(m[2], 10);
+                    for (let i = 0; i < Quickshell.screens.length; ++i) {
+                        const s = Quickshell.screens[i];
+                        const hm = Hyprland.monitorFor(s);
+                        if (hm) {
+                            const mx = hm.x || 0;
+                            const my = hm.y || 0;
+                            const mw = s.width || 1920;
+                            const mh = s.height || 1080;
+                            if (gx >= mx && gx < mx + mw && gy >= my && gy < my + mh) {
+                                match = s;
+                                lx = gx - mx;
+                                ly = gy - my;
+                                break;
+                            }
+                        }
+                    }
                 }
                 root.openAt(match, lx, ly);
             }
@@ -140,58 +147,53 @@ PanelWindow {
     }
 
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-    visible: opened || closing
+    visible: motion.windowVisible
     focusable: opened
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    mask: root.opened ? null : emptyRegion
-    Region { id: emptyRegion; width: 0; height: 0 }
-    anchors { left: true; right: true; top: true; bottom: true }
+    anchors { left: true; top: true }
+    margins { left: root.cursorX; top: root.cursorY }
+    implicitWidth: root.cardWidth
+    implicitHeight: root.cardHeight
 
-    Timer { id: closeTimer; interval: Theme.motion.fast + 20; onTriggered: root.closing = false }
-
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.opened
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: root.closePopup()
+    PanelWindow {
+        screen: root.screen
+        visible: root.opened
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closePopup()
+        }
     }
 
-    // Exact Windows 11 Win+V Acrylic Flyout
+    Win11Motion {
+        id: motion
+        enterDuration: 195
+        exitDuration: 120
+        onEntered: card.forceActiveFocus()
+        onExited: root.closing = false
+    }
+
+    // Exact Windows 11 Win+V Acrylic Flyout (WinUI 3 downward vertical unfurl, zero blur pop!)
     Rectangle {
         id: card
-        x: root.cursorX
-        y: root.cursorY
-        width: root.cardWidth
-        height: root.cardHeight
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: Math.max(24, root.cardHeight * (0.28 + 0.72 * motion.progress))
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
         border.width: 1
         border.color: Theme.color.outline
         clip: true
         focus: root.opened
-        opacity: root.opened ? 1.0 : 0.0
-        transform: Translate {
-            y: root.opened ? 0 : 14
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.opened ? 180 : 105
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.opened ? 100 : 100
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
-        }
 
         Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {
@@ -219,8 +221,11 @@ PanelWindow {
         }
 
         ColumnLayout {
-            anchors.fill: parent
+            x: 0; y: 0
+            width: root.cardWidth
+            height: root.cardHeight
             spacing: 0
+            transform: Translate { y: -(1.0 - motion.progress) * 14 }
 
             // Top Windows 11 Drag Grip Bar + Close Button
             Item {

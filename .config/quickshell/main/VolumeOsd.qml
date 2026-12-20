@@ -24,52 +24,51 @@ PanelWindow {
     function flash() {
         if (!ready || !available || !monitor?.focused || monitor?.activeWorkspace?.hasFullscreen) return;
         showing = true;
+        osdMotion.open();
         hideDelay.restart();
     }
     Component.onCompleted: ready = true
     onPercentChanged: flash()
     onMutedChanged: flash()
 
-    visible: showing || chip.opacity > 0.01
+    visible: osdMotion.windowVisible
     anchors.bottom: true
-    margins.bottom: Theme.shape.taskbarHeight + 14
+    margins.bottom: Theme.shape.taskbarHeight
     implicitWidth: 212
-    implicitHeight: 54
+    implicitHeight: 64
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: false
     mask: Region { width: 0; height: 0 }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
-    Timer { id: hideDelay; interval: 1400; onTriggered: root.showing = false }
+    Timer {
+        id: hideDelay
+        interval: 1400
+        onTriggered: {
+            root.showing = false;
+            osdMotion.close();
+        }
+    }
 
-    // Authentic Windows 11 22H2+ Compact Hardware Indicator Flyout
+    Win11Motion {
+        id: osdMotion
+        enterDuration: 190
+        exitDuration: 135
+    }
+
+    // Authentic Windows 11 22H2+ Compact Hardware Indicator Flyout (slides cleanly up from Taskbar seam, zero blur pop)
     Rectangle {
         id: chip
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 14 }
         height: 48
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
         border.width: 1
         border.color: Theme.color.outline
-        opacity: root.showing ? 1.0 : 0.0
 
         transform: Translate {
-            y: root.showing ? 0 : 10
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.showing ? Theme.motion.standard : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.showing ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.showing ? 120 : 95
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.showing ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
+            y: (1.0 - osdMotion.progress) * 66
         }
 
         RowLayout {

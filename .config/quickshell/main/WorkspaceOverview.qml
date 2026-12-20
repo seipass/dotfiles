@@ -185,7 +185,6 @@ PanelWindow {
     function openOverview() {
         if (launcherController && launcherController.launcherOpen) launcherController.closeLauncher();
         if (actionHubController && actionHubController.opened) actionHubController.closeHub();
-        closeTimer.stop();
         draggingWin = null;
         dropTargetWs = -1;
 
@@ -193,7 +192,7 @@ PanelWindow {
             const candidate = Quickshell.screens[i];
             const monitor = Hyprland.monitorFor(candidate);
             if (monitor !== null && monitor.focused) {
-                screen = candidate;
+                if (screen !== candidate) screen = candidate;
                 break;
             }
         }
@@ -202,22 +201,23 @@ PanelWindow {
         Hyprland.refreshWorkspaces();
         refreshTick += 1;
         viewedWorkspaceId = currentActiveWsId;
-        opened = true;
         closing = false;
+        opened = true;
+        motion.open();
         Qt.callLater(() => rootItem.forceActiveFocus());
     }
 
     function closeOverview() {
-        if (!opened) return;
+        if (!opened && !motion.windowVisible) return;
         draggingWin = null;
         dropTargetWs = -1;
         opened = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
 
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-    visible: opened || closing
+    visible: motion.windowVisible
     focusable: opened
     color: "transparent"
     mask: null
@@ -227,7 +227,13 @@ PanelWindow {
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    Timer { id: closeTimer; interval: Theme.motion.exit + 20; onTriggered: root.closing = false }
+    Win11Motion {
+        id: motion
+        enterDuration: 250
+        exitDuration: 165
+        onEntered: rootItem.forceActiveFocus()
+        onExited: root.closing = false
+    }
     Timer {
         id: refreshTimer
         interval: 120
@@ -253,13 +259,12 @@ PanelWindow {
 
         Keys.onEscapePressed: root.closeOverview()
 
-        // Fullscreen Windows 11 Task View Dimmed Acrylic Surface (No floating box!)
+        // Fullscreen Windows 11 Task View Dimmed Acrylic Surface (VSync-synced, zero blur pop!)
         Rectangle {
             anchors.fill: parent
             anchors.bottomMargin: Theme.shape.taskbarHeight
             color: "#a8141414"
-            opacity: root.opened ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutCubic } }
+            opacity: 0.24 + 0.76 * motion.progress
 
             MouseArea {
                 anchors.fill: parent
@@ -267,7 +272,7 @@ PanelWindow {
             }
         }
 
-        // UPPER MAIN AREA: Floating Window Thumbnails Grid
+        // UPPER MAIN AREA: Floating Window Thumbnails Grid (authentic Win11 zoom-out 1.05 -> 1.0!)
         Item {
             id: windowStage
             anchors {
@@ -280,22 +285,8 @@ PanelWindow {
                 topMargin: 56
                 bottomMargin: 32
             }
-            opacity: root.opened ? 1.0 : 0.0
-            scale: root.opened ? 1.0 : 0.97
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: root.opened ? 160 : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: root.opened ? 200 : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
+            opacity: motion.progress
+            scale: 1.05 - 0.05 * motion.progress
 
             readonly property int winCount: root.displayedWindows.length
             readonly property int cols: winCount <= 1 ? 1 : (winCount <= 4 ? 2 : (winCount <= 9 ? 3 : 4))
@@ -453,23 +444,9 @@ PanelWindow {
             }
             height: 152
             color: "#cc191919"
-            opacity: root.opened ? 1.0 : 0.0
+            // Authentic Win11 Virtual Desktops strip glides cleanly up from behind Taskbar seam!
             transform: Translate {
-                y: root.opened ? 0 : 28
-                Behavior on y {
-                    NumberAnimation {
-                        duration: root.opened ? 200 : Theme.motion.flyoutExit
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                    }
-                }
-            }
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: root.opened ? 160 : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
+                y: (1.0 - motion.progress) * 156
             }
 
             Rectangle {

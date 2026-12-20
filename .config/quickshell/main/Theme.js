@@ -90,22 +90,26 @@ var spacing = {
 };
 
 var motion = {
-    // Exact Windows 11 WinUI 3 Fluent Motion timing & cubic-bezier control points
+    // Authentic Windows 11 (24H2) Fluent 2 / WinUI 3 motion timings (ms)
     fast: 100,
-    standard: 167,
-    emphasized: 220,
-    exit: 105,
-    flyoutEnter: 185,
-    flyoutExit: 105,
+    standard: 180,
+    emphasized: 260,
+    exit: 155,
+    flyoutEnter: 190,
+    flyoutExit: 120,
+    sheetEnter: 280,
+    sheetExit: 175,
+    menuEnter: 185,
+    menuExit: 115,
 
-    // Cubic-bezier curves for QML Easing.BezierSpline: [x1, y1, x2, y2, 1, 1]
-    enterCurve: [0.1, 0.9, 0.2, 1.0, 1.0, 1.0],
-    exitCurve: [0.7, 0.0, 1.0, 0.5, 1.0, 1.0],
-    standardCurve: [0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+    // Smooth Windows 11 exponential deceleration / crisp acceleration curves for Qt Easing.BezierSpline
+    enterCurve: [0.16, 1.0, 0.30, 1.0, 1.0, 1.0],
+    exitCurve: [0.55, 0.0, 1.0, 0.45, 1.0, 1.0],
+    standardCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0],
 
-    spatialFast: 140,
-    spatial: 185,
-    spatialSlow: 240,
+    spatialFast: 150,
+    spatial: 210,
+    spatialSlow: 280,
     overshootFast: 0.0,
     overshootStandard: 0.0,
     overshootGentle: 0.0,

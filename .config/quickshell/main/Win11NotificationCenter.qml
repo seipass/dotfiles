@@ -23,7 +23,6 @@ PanelWindow {
         else openFlyout();
     }
     function openFlyout() {
-        closeTimer.stop();
         closing = false;
         displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         opened = true;
@@ -31,13 +30,14 @@ PanelWindow {
             shellState.rightFlyoutOpen = true;
             shellState.unreadNotifications = 0;
         }
+        motion.open();
     }
     function closeFlyout() {
-        if (!opened) return;
+        if (!opened && !motion.windowVisible) return;
         opened = false;
         if (shellState) shellState.rightFlyoutOpen = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
     function changeMonth(offset) {
         displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + offset, 1);
@@ -66,18 +66,42 @@ PanelWindow {
         return cells;
     }
 
-    visible: opened || closing
-    anchors { left: true; right: true; top: true; bottom: true }
+    visible: motion.windowVisible
+    anchors { right: true; bottom: true }
+    margins.bottom: Theme.shape.taskbarHeight
+    implicitWidth: 356
+    implicitHeight: Math.min(860, (root.screen ? root.screen.height : 1080) - Theme.shape.taskbarHeight - 8)
     color: "transparent"
     focusable: opened
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    mask: opened ? null : emptyRegion
-    Region { id: emptyRegion; width: 0; height: 0 }
 
-    Timer { id: closeTimer; interval: 165; onTriggered: root.closing = false }
+    PanelWindow {
+        id: scrimWin
+        screen: root.screen
+        visible: root.opened
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closeFlyout()
+        }
+    }
+
+    Win11Motion {
+        id: motion
+        enterDuration: 280
+        exitDuration: 175
+        onExited: root.closing = false
+    }
 
     MouseArea {
         anchors.fill: parent
@@ -87,32 +111,19 @@ PanelWindow {
     }
 
     ColumnLayout {
+        id: notifStack
         anchors {
             right: parent.right
             bottom: parent.bottom
             rightMargin: 12
-            bottomMargin: Theme.shape.taskbarHeight + 12
+            bottomMargin: 12
         }
         width: 336
         spacing: 10
 
-        opacity: root.opened ? 1.0 : 0.0
+        // Authentic Win11 Notification Center: glides cleanly in from right screen edge (zero blur pop)
         transform: Translate {
-            x: root.opened ? 0 : 356
-            Behavior on x {
-                NumberAnimation {
-                    duration: root.opened ? 255 : 145
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.opened ? 110 : 120
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
+            x: (1.0 - motion.progress) * (notifStack.width + 24)
         }
 
         // TOP CARD: Windows 11 Notification Center

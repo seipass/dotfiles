@@ -29,30 +29,54 @@ PanelWindow {
         else openBoard();
     }
     function openBoard() {
-        closeTimer.stop();
         closing = false;
         opened = true;
-        statsProc.running = true;
+        motion.open();
     }
     function closeBoard() {
-        if (!opened) return;
+        if (!opened && !motion.windowVisible) return;
         opened = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
 
-    visible: opened || closing
-    anchors { left: true; right: true; top: true; bottom: true }
+    visible: motion.windowVisible
+    anchors { left: true; bottom: true }
+    margins.bottom: Theme.shape.taskbarHeight
+    implicitWidth: 484
+    implicitHeight: Math.min(860, (root.screen ? root.screen.height : 1080) - Theme.shape.taskbarHeight - 8)
     color: "transparent"
     focusable: opened
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    mask: opened ? null : emptyRegion
-    Region { id: emptyRegion; width: 0; height: 0 }
 
-    Timer { id: closeTimer; interval: 175; onTriggered: root.closing = false }
+    PanelWindow {
+        id: scrimWin
+        screen: root.screen
+        visible: root.opened
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closeBoard()
+        }
+    }
+
+    Win11Motion {
+        id: motion
+        enterDuration: 300
+        exitDuration: 185
+        onEntered: statsProc.running = true
+        onExited: root.closing = false
+    }
 
     Process {
         id: statsProc
@@ -81,33 +105,19 @@ PanelWindow {
             left: parent.left
             bottom: parent.bottom
             leftMargin: 12
-            bottomMargin: Theme.shape.taskbarHeight + 12
+            bottomMargin: 12
         }
-        width: Math.min(460, parent.width - 24)
-        height: Math.min(parent.height - Theme.shape.taskbarHeight - 24, Math.max(540, boardCol.implicitHeight + 40))
+        width: 460
+        height: Math.min(parent.height - 20, Math.max(540, boardCol.implicitHeight + 40))
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
         border.width: 1
         border.color: Theme.color.outline
         clip: true
 
-        opacity: root.opened ? 1.0 : 0.0
+        // Authentic Win11 Widgets Board: glides cleanly in from left screen edge (zero blur pop)
         transform: Translate {
-            x: root.opened ? 0 : -480
-            Behavior on x {
-                NumberAnimation {
-                    duration: root.opened ? 265 : 155
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.opened ? 115 : 125
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
+            x: -(1.0 - motion.progress) * (boardCard.width + 24)
         }
 
         MouseArea { anchors.fill: parent }

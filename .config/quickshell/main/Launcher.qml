@@ -236,22 +236,56 @@ PanelWindow {
     }
 
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-    visible: launcherOpen || closing
+    visible: motion.windowVisible
     focusable: launcherOpen
     color: "transparent"
-    mask: null
 
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors { bottom: true }
+    margins.bottom: Theme.shape.taskbarHeight
+    implicitWidth: Math.min(664, (screen ? screen.width : 1920) - 16)
+    implicitHeight: Math.min(738, (screen ? screen.height : 1080) - Theme.shape.taskbarHeight)
 
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    // Zero-blur click-outside dismiss scrim (leaves taskbar directly clickable like real Win11!)
+    PanelWindow {
+        id: scrimWin
+        screen: launcherWindow.screen
+        visible: launcherWindow.launcherOpen
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: launcherWindow.closeLauncher()
+            onWheel: function(wheel) { wheel.accepted = true; }
+        }
+    }
+
+    Win11Motion {
+        id: motion
+        enterDuration: 290
+        exitDuration: 180
+        onEntered: {
+            if (!recentFilesProc.running) recentFilesProc.running = true;
+            searchInput.forceActiveFocus();
+        }
+        onExited: {
+            launcherWindow.closing = false;
+        }
+    }
+
     MouseArea {
         anchors.fill: parent
-        hoverEnabled: true
-        preventStealing: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: launcherWindow.closeLauncher()
         onWheel: function(wheel) { wheel.accepted = true; }
     }
@@ -266,14 +300,7 @@ PanelWindow {
         function isOpen(): bool { return launcherWindow.launcherOpen; }
     }
 
-    Timer {
-        id: closeTimer
-        interval: 155
-        onTriggered: launcherWindow.closing = false
-    }
-
     function openPanel(emoji, asSearch): void {
-        closeTimer.stop();
         emojiMode = !!emoji;
         searchMode = !!asSearch;
         searchTab = "all";
@@ -285,17 +312,17 @@ PanelWindow {
             const candidate = Quickshell.screens[i];
             const monitor = Hyprland.monitorFor(candidate);
             if (monitor !== null && monitor.focused) {
-                screen = candidate;
+                if (screen !== candidate) screen = candidate;
                 break;
             }
         }
 
-        searchInput.text = "";
-        syncAppListModel();
+        if (searchInput.text !== "") searchInput.text = "";
+        if (appListModel.count === 0) syncAppListModel();
         appList.currentIndex = 0;
-        launcherOpen = true;
         closing = false;
-        if (!recentFilesProc.running) recentFilesProc.running = true;
+        launcherOpen = true;
+        motion.open();
         if (emoji) toolDelay.restart();
         Qt.callLater(() => searchInput.forceActiveFocus());
     }
@@ -317,10 +344,11 @@ PanelWindow {
     }
 
     function closeLauncher(): void {
+        if (!launcherOpen && !motion.windowVisible) return;
         powerPopupOpen = false;
         launcherOpen = false;
         closing = true;
-        closeTimer.restart();
+        motion.close();
     }
 
     function launchEntry(entry): void {
@@ -365,14 +393,14 @@ PanelWindow {
         else if (id === "logout") Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit");
     }
 
-    // Authentic Windows 11 Start Menu Floating Panel (640x714, 8px radius, Acrylic Dark)
+    // Authentic Windows 11 Start Menu Floating Panel (640x714, emerges cleanly from behind Taskbar seam!)
     Rectangle {
         id: startCard
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.shape.taskbarHeight + 12
-        width: Math.min(640, parent.width - 24)
-        height: Math.min(714, parent.height - Theme.shape.taskbarHeight - 24)
+        anchors.bottomMargin: 12
+        width: Math.min(640, parent.width - 16)
+        height: Math.min(714, parent.height - 20)
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
         border.width: 1
@@ -380,23 +408,9 @@ PanelWindow {
         clip: true
         enabled: launcherWindow.launcherOpen
 
-        opacity: launcherWindow.launcherOpen ? 1.0 : 0.0
+        // Full Acrylic alpha throughout slide -> ZERO Hyprland ignore_alpha blur popping!
         transform: Translate {
-            y: launcherWindow.launcherOpen ? 0 : 56
-            Behavior on y {
-                NumberAnimation {
-                    duration: launcherWindow.launcherOpen ? 245 : 135
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: launcherWindow.launcherOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: launcherWindow.launcherOpen ? 95 : 115
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: launcherWindow.launcherOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
+            y: (1.0 - motion.progress) * (startCard.height + 24)
         }
 
         MouseArea {
@@ -1327,9 +1341,10 @@ PanelWindow {
             }
         }
 
-        // Authentic Windows 11 Compact Power MenuFlyout
+        // Authentic Windows 11 Compact Power MenuFlyout (WinUI 3 vertical unfurl)
         Rectangle {
-            visible: launcherWindow.powerPopupOpen
+            readonly property real fullH: powerMenuCol.implicitHeight + 8
+            visible: launcherWindow.powerPopupOpen || height > 4
             anchors {
                 right: parent.right
                 bottom: parent.bottom
@@ -1337,18 +1352,27 @@ PanelWindow {
                 bottomMargin: 68
             }
             width: 184
-            height: powerMenuCol.implicitHeight + 8
+            height: launcherWindow.powerPopupOpen ? fullH : 0
+            clip: true
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceFlyout
             border.width: 1
             border.color: Theme.color.outline
             z: 20
 
+            Behavior on height {
+                NumberAnimation {
+                    duration: launcherWindow.powerPopupOpen ? Theme.motion.menuEnter : Theme.motion.menuExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: launcherWindow.powerPopupOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
+
             ColumnLayout {
                 id: powerMenuCol
-                anchors.fill: parent
-                anchors.margins: 4
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4 }
                 spacing: 2
+                transform: Translate { y: launcherWindow.powerPopupOpen ? 0 : 10 }
 
                 Repeater {
                     model: [

@@ -539,13 +539,7 @@ PanelWindow {
         }
     }
 
-    onOpenedChanged: if (opened) {
-        if (_pendingOpenPage) {
-            detailPage = _pendingOpenPage;
-            _pendingOpenPage = "";
-        } else if (!pinned) {
-            detailPage = "";
-        }
+    function _refreshDeferredData() {
         if (alertsOnly) {
             if (shellState) shellState.unreadNotifications = 0;
         } else {
@@ -559,17 +553,26 @@ PanelWindow {
         }
     }
 
+    onOpenedChanged: if (opened) {
+        if (_pendingOpenPage) {
+            detailPage = _pendingOpenPage;
+            _pendingOpenPage = "";
+        } else if (!pinned) {
+            detailPage = "";
+        }
+    }
+
     function toggle() {
         if (opened) closeTools();
         else openTools();
     }
 
     function openTools() {
-        closeTimer.stop();
         closing = false;
         captureHidden = false;
         captureSawActive = false;
         opened = true;
+        sidebarMotion.open();
     }
 
     function openDropShelf() {
@@ -598,13 +601,13 @@ PanelWindow {
     }
 
     function closeTools() {
-        if (!opened) return;
+        if (!opened && !sidebarMotion.windowVisible) return;
         pinned = false;
         captureHidden = false;
         captureSawActive = false;
         opened = false;
         closing = true;
-        closeTimer.restart();
+        sidebarMotion.close();
     }
 
     function togglePin() {
@@ -627,22 +630,41 @@ PanelWindow {
         WlrLayershell.layer: WlrLayer.Top
     }
 
-    visible: (opened || closing) && !fullscreenActive && !captureHidden
-    anchors { left: true; right: true; top: true; bottom: true }
+    visible: sidebarMotion.windowVisible && !fullscreenActive && !captureHidden
+    anchors { left: !root.alertsOnly; right: root.alertsOnly; top: true; bottom: true }
+    margins.bottom: Theme.shape.taskbarHeight
+    implicitWidth: Math.max(240, reveal.panelWidth + 24)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: opened && !captureHidden && (detailPage === "Daily Tools" || detailPage === "Clipboard" || detailPage === "Drop Shelf" || detailPage === "Bar & Weather") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
-    mask: (root.opened && !root.captureHidden) ? (root.alertsOnly ? null : panelInput) : emptyInput
+    mask: (root.opened && !root.captureHidden) ? panelInput : emptyInput
     Region { id: panelInput; item: panel }
     Region { id: emptyInput; width: 0; height: 0 }
 
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.alertsOnly && root.opened
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: root.closeTools()
+    Win11Motion {
+        id: sidebarMotion
+        enterDuration: 280
+        exitDuration: 175
+        onEntered: root._refreshDeferredData()
+        onExited: root.closing = false
+    }
+
+    PanelWindow {
+        screen: root.screen
+        visible: root.alertsOnly && root.opened && !root.fullscreenActive && !root.captureHidden
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "win11-scrim"
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closeTools()
+        }
     }
     IpcHandler {
         target: (root.alertsOnly ? "alerts_" : "quickTools_") + (root.screen?.name ?? "unknown")
@@ -656,15 +678,9 @@ PanelWindow {
         function unpin(): void { root.pinned = false; }
     }
 
-    Timer {
-        id: closeTimer
-        interval: Theme.motion.exit + 20
-        onTriggered: root.closing = false
-    }
-
     Item {
         id: reveal
-        readonly property real screenW: root.screen ? root.screen.width : parent.width
+        readonly property real screenW: root.screen ? root.screen.width : 1920
         readonly property real maxAllowedWidth: Math.max(root.minPanelWidth, Math.min(root.maxPanelWidth, screenW - Theme.shape.railWidth - 64))
         readonly property real panelWidth: root.alertsOnly
             ? Math.min(392, Math.max(1, screenW - Theme.shape.railWidth - 16))
@@ -677,70 +693,29 @@ PanelWindow {
                 root.flushDockWidth();
             }
         }
-        property real slideWidth: root.opened ? panelWidth : 0
-        readonly property real slideRatio: panelWidth > 0 ? Math.max(0, Math.min(1, slideWidth / panelWidth)) : 0
-        readonly property real activeConcave: root.concaveRadius * slideRatio
-        Behavior on slideWidth {
-            enabled: !root.alertsOnly && !root.resizing && !root.widthResetting
-            NumberAnimation {
-                duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
-        }
+        readonly property real slideWidth: panelWidth * sidebarMotion.progress
+        readonly property real slideRatio: sidebarMotion.progress
+        readonly property real activeConcave: 0
         x: root.alertsOnly ? (parent.width - panelWidth - 12) : 12
         anchors.top: parent.top
         anchors.topMargin: 12
-        height: root.alertsOnly ? Math.min(560, parent.height - Theme.shape.taskbarHeight - 24) : (parent.height - Theme.shape.taskbarHeight - 24)
-        width: root.alertsOnly ? panelWidth : (slideWidth + activeConcave)
-        clip: !root.alertsOnly
+        height: root.alertsOnly ? Math.min(560, parent.height - 24) : (parent.height - 24)
+        width: panelWidth
+        clip: true
     }
 
     Item {
         id: panel
         parent: reveal
-        x: root.alertsOnly ? 0 : (reveal.slideWidth - width)
+        x: 0
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: reveal.panelWidth
-        opacity: root.alertsOnly ? (root.opened ? 1.0 : 0.0) : 1.0
-        scale: root.alertsOnly ? (root.opened ? 1.0 : 0.96) : 1.0
-        transformOrigin: root.alertsOnly ? Item.TopRight : Item.Left
+        // Pure GPU Translate slide from left/right edge at full Acrylic alpha (ZERO layout thrashing, ZERO blur pop!)
         transform: Translate {
-            x: root.alertsOnly ? (root.opened ? 0 : 18) : 0
-            y: root.alertsOnly ? (root.opened ? 0 : -10) : 0
-            Behavior on x {
-                enabled: root.alertsOnly
-                NumberAnimation {
-                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-            Behavior on y {
-                enabled: root.alertsOnly
-                NumberAnimation {
-                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-                }
-            }
-        }
-        Behavior on opacity {
-            enabled: root.alertsOnly
-            NumberAnimation {
-                duration: root.opened ? 140 : Theme.motion.flyoutExit
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
-        }
-        Behavior on scale {
-            enabled: root.alertsOnly
-            NumberAnimation {
-                duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
+            x: root.alertsOnly
+                ? (1.0 - sidebarMotion.progress) * (reveal.panelWidth + 24)
+                : -(1.0 - sidebarMotion.progress) * (reveal.panelWidth + 24)
         }
 
         // Alerts popup background (standard rounded floating sheet)

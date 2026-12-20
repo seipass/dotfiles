@@ -22,6 +22,7 @@ PanelWindow {
     readonly property bool notificationsOpen: alertsOnly
     property string detailPage: ""
     property bool navigatingBack: false
+    signal backToWidgets()
 
     property bool captureHidden: false
     property bool captureSawActive: false
@@ -631,6 +632,7 @@ PanelWindow {
     }
 
     visible: sidebarMotion.windowVisible && !fullscreenActive && !captureHidden
+    focusable: opened && !captureHidden
     anchors { left: !root.alertsOnly; right: root.alertsOnly; top: true; bottom: true }
     margins.bottom: Theme.shape.taskbarHeight
     implicitWidth: Math.max(240, reveal.panelWidth + 24)
@@ -639,8 +641,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: opened && !captureHidden && (detailPage === "Daily Tools" || detailPage === "Clipboard" || detailPage === "Drop Shelf" || detailPage === "Bar & Weather") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
-    mask: (root.opened && !root.captureHidden) ? panelInput : emptyInput
-    Region { id: panelInput; item: panel }
+    // Tight-fitted PanelWindow: mask:null receives 100% of mouse/scroll/DnD events without transformed-item Region bugs!
+    mask: (root.opened && !root.captureHidden) ? null : emptyInput
     Region { id: emptyInput; width: 0; height: 0 }
 
     Win11Motion {
@@ -782,20 +784,16 @@ PanelWindow {
             anchors.fill: parent
             padding: 18
             clip: true
-            opacity: root.alertsOnly ? 1.0 : Math.min(1.0, Math.pow(reveal.slideRatio, 0.72))
-            transform: Translate {
-                x: root.alertsOnly ? 0 : (1.0 - reveal.slideRatio) * -14
-            }
-            font.family: toolsFont.status === FontLoader.Ready ? toolsFont.name : Qt.application.font.family
-            palette.window: LivePalette.color.surfaceContainer
-            palette.base: LivePalette.color.surface
-            palette.button: LivePalette.color.surfaceContainerHigh
-            palette.windowText: LivePalette.color.onSurface
-            palette.buttonText: LivePalette.color.onSurface
-            palette.text: LivePalette.color.onSurface
-            palette.highlight: LivePalette.color.primaryContainer
-            palette.highlightedText: LivePalette.color.onSurface
-            palette.placeholderText: LivePalette.color.onSurfaceVariant
+            font.family: Theme.font.ui
+            palette.window: Theme.color.surfaceContainer
+            palette.base: Theme.color.surface
+            palette.button: Theme.color.surfaceControl
+            palette.windowText: Theme.color.onSurface
+            palette.buttonText: Theme.color.onSurface
+            palette.text: Theme.color.onSurface
+            palette.highlight: Theme.color.primaryContainer
+            palette.highlightedText: Theme.color.onSurface
+            palette.placeholderText: Theme.color.onSurfaceVariant
 
             Item { id: toolsFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
 
@@ -807,30 +805,39 @@ PanelWindow {
             contentItem: ColumnLayout {
                 spacing: 14
 
-                // ================= HEADER =================
+                // ================= HEADER (Authentic WinUI 3 Back + Title + Pin/Close) =================
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
 
-                    Item {
-                        Layout.preferredWidth: root.detailPage ? 38 : 0
-                        Layout.preferredHeight: 38
-                        clip: false
-                        visible: Layout.preferredWidth > 1 || backBtn.opacity > 0.01
-                        Behavior on Layout.preferredWidth {
-                            NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
-                        }
-                        HeaderIconButton {
-                            id: backBtn
+                    // Always-available WinUI 3 Back button (subpage -> Home; Home -> Widgets Board)
+                    Rectangle {
+                        id: backBtn
+                        visible: !root.alertsOnly
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        radius: Theme.shape.controlRadius
+                        color: backBtnM.pressed ? Theme.color.surfacePressed
+                            : (backBtnM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                        FluentIcon {
                             anchors.centerIn: parent
-                            iconName: "go-previous-symbolic"
-                            label: "Back"
-                            opacity: root.detailPage ? 1.0 : 0.0
-                            scale: root.detailPage ? 1.0 : 0.55
-                            enabled: !!root.detailPage
-                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                            onClicked: root.navigateBack()
+                            implicitWidth: 14
+                            implicitHeight: 14
+                            name: "chevron-left"
+                            tint: Theme.color.onSurface
+                        }
+                        MouseArea {
+                            id: backBtnM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            Accessible.name: root.detailPage ? "クイック ツールに戻る" : "ウィジェットに戻る"
+                            onClicked: {
+                                if (root.detailPage) root.navigateBack();
+                                else root.backToWidgets();
+                            }
                         }
                     }
 
@@ -1286,7 +1293,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     iconName: "applications-graphics-symbolic"
                                     title: "Colors"
-                                    subtitle: "Material You dynamic theme & presets"
+                                    subtitle: "アクセントカラーとテーマ設定"
                                     onClicked: root.detailPage = "Colors"
                                 }
                                 ToolCard {
@@ -2328,13 +2335,13 @@ PanelWindow {
             property real startWidth: 392
             onPressed: function(e) {
                 resetWidthAnim.stop();
-                startRootX = mapToItem(root, e.x, 0).x;
+                startRootX = mapToItem(reveal, e.x, 0).x;
                 startWidth = reveal.panelWidth;
                 root.resizing = true;
             }
             onPositionChanged: function(e) {
                 if (!pressed || !root.resizing) return;
-                const curX = mapToItem(root, e.x, 0).x;
+                const curX = mapToItem(reveal, e.x, 0).x;
                 const next = Math.round(startWidth + (curX - startRootX));
                 root.desiredPanelWidth = Math.max(root.minPanelWidth, Math.min(reveal.maxAllowedWidth, next));
             }
@@ -2357,21 +2364,19 @@ PanelWindow {
             }
         }
 
-        // Subtle M3 vertical drag pill indicator on hover / active resize
+        // Subtle Windows 11 right-edge resize hairline indicator
         Rectangle {
             visible: !root.alertsOnly && opacity > 0.01
             z: 51
             anchors.right: parent.right
-            anchors.rightMargin: 3
+            anchors.rightMargin: 2
             anchors.verticalCenter: parent.verticalCenter
-            width: root.resizing ? 4 : 3
-            height: root.resizing ? 58 : (resizeMouse.containsMouse ? 40 : 24)
-            radius: width / 2
-            color: root.resizing ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-            opacity: root.resizing ? 0.95 : (resizeMouse.containsMouse ? 0.58 : 0.0)
-            Behavior on width { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+            width: 2
+            height: root.resizing ? 48 : (resizeMouse.containsMouse ? 32 : 20)
+            radius: 1
+            color: root.resizing ? Theme.color.primary : Theme.color.onSurfaceMuted
+            opacity: root.resizing ? 0.9 : (resizeMouse.containsMouse ? 0.55 : 0.0)
+            Behavior on height { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
         }
 

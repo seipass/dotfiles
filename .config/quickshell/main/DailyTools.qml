@@ -300,51 +300,50 @@ Item {
         anchors.fill: parent
         spacing: 10
 
-        // ================= 2-Spring M3 Expressive Sub-View Switcher =================
+        // ================= Authentic Windows 11 WinUI 3 Pivot Tab Bar =================
         Rectangle {
             id: segTrack
             Layout.fillWidth: true
-            implicitHeight: 38
-            radius: 6
-            color: LivePalette.color.surfaceContainer
+            implicitHeight: 36
+            radius: Theme.shape.controlRadius
+            color: Theme.color.surfaceCard
+            border.width: 1
+            border.color: Theme.color.outlineVariant
 
-            readonly property real slotW: Math.max(1, (width - 8) / 3)
-            property real headX: 4 + root.activeTab * slotW
-            property real tailX: 4 + root.activeTab * slotW
+            readonly property real slotW: Math.max(1, (width - 6) / 3)
 
-            onSlotWChanged: {
-                headX = 4 + root.activeTab * slotW;
-                tailX = 4 + root.activeTab * slotW;
-            }
-            Connections {
-                target: root
-                function onActiveTabChanged() {
-                    segTrack.headX = 4 + root.activeTab * segTrack.slotW;
-                    segTrack.tailX = 4 + root.activeTab * segTrack.slotW;
-                }
-            }
-
-            Behavior on headX { SpringAnimation { spring: Theme.motion.springLead; damping: Theme.motion.dampingLead; epsilon: 0.2 } }
-            Behavior on tailX { SpringAnimation { spring: Theme.motion.springTrail; damping: Theme.motion.dampingTrail; epsilon: 0.2 } }
-
-            // Liquid 2-spring stretching pill thumb
+            // Crisp WinUI 3 active tab surface + 2px accent bottom indicator (zero M3 liquid spring!)
             Rectangle {
-                x: Math.min(segTrack.headX, segTrack.tailX)
-                y: 4
-                width: Math.max(24, segTrack.slotW + Math.abs(segTrack.headX - segTrack.tailX))
-                height: segTrack.height - 8
-                radius: height / 2
-                color: LivePalette.color.primary
+                x: 3 + root.activeTab * segTrack.slotW
+                y: 3
+                width: segTrack.slotW
+                height: segTrack.height - 6
+                radius: Theme.shape.controlRadius
+                color: Theme.color.surfaceActive
+                Behavior on x {
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.motion.enterCurve
+                    }
+                }
+                Rectangle {
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                    width: Math.max(18, parent.width * 0.42)
+                    height: 2.5
+                    radius: 1.25
+                    color: Theme.color.primary
+                }
             }
 
             Row {
                 anchors.fill: parent
-                anchors.margins: 4
+                anchors.margins: 3
                 Repeater {
                     model: [
-                        { label: "Notes", icon: "accessories-text-editor-symbolic", dot: false },
-                        { label: root.activeTodoCount > 0 ? ("Tasks " + root.activeTodoCount) : "Tasks", icon: "view-list-symbolic", dot: false },
-                        { label: "Timer", icon: "alarm-symbolic", dot: root.timerActive || root.swRunning }
+                        { label: "メモ", icon: "accessories-text-editor-symbolic", dot: false },
+                        { label: root.activeTodoCount > 0 ? ("タスク " + root.activeTodoCount) : "タスク", icon: "view-list-symbolic", dot: false },
+                        { label: "タイマー", icon: "alarm-symbolic", dot: root.timerActive || root.swRunning }
                     ]
                     delegate: Item {
                         id: segBtn
@@ -352,31 +351,31 @@ Item {
                         required property int index
                         readonly property bool sel: root.activeTab === index
                         width: segTrack.slotW
-                        height: segTrack.height - 8
+                        height: segTrack.height - 6
 
                         Row {
                             anchors.centerIn: parent
-                            spacing: 5
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                            spacing: 6
 
                             SymbolIcon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                implicitWidth: 13; implicitHeight: 13
+                                implicitWidth: 14; implicitHeight: 14
                                 iconName: segBtn.modelData.icon
-                                tint: segBtn.sel ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
+                                tint: segBtn.sel ? Theme.color.onSurface : Theme.color.onSurfaceVariant
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: segBtn.modelData.label
-                                font.pixelSize: 12
-                                font.weight: segBtn.sel ? Font.DemiBold : Font.Medium
-                                color: segBtn.sel ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
+                                font.family: Theme.font.ui
+                                font.pixelSize: 13
+                                font.weight: segBtn.sel ? Font.DemiBold : Font.Normal
+                                color: segBtn.sel ? Theme.color.onSurface : Theme.color.onSurfaceVariant
                             }
                             Rectangle {
                                 visible: segBtn.modelData.dot && !segBtn.sel
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 5; height: 5; radius: 2.5
-                                color: LivePalette.color.primary
+                                color: Theme.color.primary
                             }
                         }
                         MouseArea {
@@ -591,7 +590,7 @@ Item {
                                     id: prChip
                                     required property var modelData
                                     readonly property bool sel: root.newPriority === modelData.key
-                                    height: 20; radius: sel ? 7 : 10; width: prRow.implicitWidth + 12
+                                    height: 20; radius: Theme.shape.controlRadius; width: prRow.implicitWidth + 12
                                     color: sel
                                         ? (modelData.key === "high" ? LivePalette.color.errorContainer : LivePalette.color.primaryContainer)
                                         : LivePalette.color.surface
@@ -626,23 +625,24 @@ Item {
                         id: tfRow; spacing: 5
                         Repeater {
                             model: [
-                                { k: "all", l: "All " + root.todos.length },
-                                { k: "active", l: "Active " + root.activeTodoCount },
-                                { k: "high", l: "High" },
-                                { k: "done", l: "Done " + root.doneTodoCount }
+                                { k: "all", l: "すべて " + root.todos.length },
+                                { k: "active", l: "未完了 " + root.activeTodoCount },
+                                { k: "high", l: "高優先度" },
+                                { k: "done", l: "完了 " + root.doneTodoCount }
                             ]
                             delegate: Rectangle {
                                 id: stChip
                                 required property var modelData
                                 readonly property bool sel: root.taskFilter === modelData.k && root.taskTagFilter === ""
-                                height: 26; radius: sel ? 9 : 13; width: stTxt.implicitWidth + 14
-                                color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                height: 26; radius: Theme.shape.controlRadius; width: stTxt.implicitWidth + 16
+                                color: sel ? Theme.color.surfaceActive : Theme.color.surfaceCard
+                                border.width: 1
+                                border.color: sel ? Theme.color.primary : Theme.color.outlineVariant
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                 Text {
                                     id: stTxt; anchors.centerIn: parent; text: stChip.modelData.l
-                                    font.pixelSize: 10; font.weight: stChip.sel ? Font.DemiBold : Font.Medium
-                                    color: stChip.sel ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                    font.family: Theme.font.ui; font.pixelSize: 12; font.weight: stChip.sel ? Font.DemiBold : Font.Normal
+                                    color: stChip.sel ? Theme.color.primary : Theme.color.onSurfaceVariant
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.taskFilter = stChip.modelData.k; root.taskTagFilter = ""; } }
                             }
@@ -653,12 +653,14 @@ Item {
                                 id: ttgChip
                                 required property var modelData
                                 readonly property bool sel: root.taskTagFilter === modelData.tag
-                                height: 26; radius: sel ? 9 : 13; width: ttgTxt.implicitWidth + 14
-                                color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
+                                height: 26; radius: Theme.shape.controlRadius; width: ttgTxt.implicitWidth + 16
+                                color: sel ? Theme.color.surfaceActive : Theme.color.surfaceCard
+                                border.width: 1
+                                border.color: sel ? Theme.color.primary : Theme.color.outlineVariant
                                 Text {
                                     id: ttgTxt; anchors.centerIn: parent; text: "#" + ttgChip.modelData.tag
-                                    font.pixelSize: 10; font.weight: ttgChip.sel ? Font.DemiBold : Font.Medium
-                                    color: ttgChip.sel ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                    font.family: Theme.font.ui; font.pixelSize: 12; font.weight: ttgChip.sel ? Font.DemiBold : Font.Normal
+                                    color: ttgChip.sel ? Theme.color.primary : Theme.color.onSurfaceVariant
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.taskTagFilter = ttgChip.sel ? "" : ttgChip.modelData.tag }
                             }
@@ -695,9 +697,10 @@ Item {
 
                         width: ListView.view.width - 2
                         implicitHeight: tItemCol.implicitHeight + 16
-                        radius: isExpanded ? 20 : 16
-                        color: hovered ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                        radius: Theme.shape.cardRadius
+                        color: hovered ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
+                        border.width: 1
+                        border.color: isExpanded ? Theme.color.outlineStrong : Theme.color.outlineVariant
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                         HoverHandler { id: tHover }
@@ -710,24 +713,22 @@ Item {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 7
+                                spacing: 8
 
-                                // Animated M3 Checkbox
+                                // Authentic WinUI 3 CheckBox (18x18, 4px radius)
                                 Rectangle {
-                                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
-                                    Layout.alignment: Qt.AlignTop; Layout.topMargin: 1
-                                    radius: tItem.modelData.done ? 10 : 6
-                                    color: tItem.modelData.done ? LivePalette.color.primary : LivePalette.color.surface
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                    Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                    Layout.alignment: Qt.AlignTop; Layout.topMargin: 2
+                                    radius: Theme.shape.controlRadius
+                                    color: tItem.modelData.done ? Theme.color.primary : "transparent"
+                                    border.width: tItem.modelData.done ? 0 : 1
+                                    border.color: "#9e9e9e"
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                    SymbolIcon {
-                                        anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12
-                                        visible: scale > 0.05
-                                        scale: tItem.modelData.done ? 1.0 : 0.0
-                                        iconName: "object-select-symbolic"
-                                        tint: LivePalette.color.onPrimary
-                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                    FluentIcon {
+                                        anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11
+                                        visible: tItem.modelData.done
+                                        name: "check"
+                                        tint: Theme.color.onPrimary
                                     }
                                     MouseArea { id: tCbM; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleTodo(tItem.modelData.id) }
                                 }
@@ -964,14 +965,15 @@ Item {
                     width: parent.width
                     spacing: 12
 
-                    // Circular Pomodoro Ring Card
+                    // Authentic Windows 11 Clock / Focus Timer Card
                     Rectangle {
                         Layout.fillWidth: true
-                        radius: root.timerRunning ? 28 : 22
-                        color: root.timerRunning ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
+                        radius: Theme.shape.cardRadius
+                        color: Theme.color.surfaceCard
+                        border.width: 1
+                        border.color: root.timerRunning ? Theme.color.primary : Theme.color.outlineVariant
                         implicitHeight: pomoCol.implicitHeight + 28
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
-                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motion.fast } }
 
                         ColumnLayout {
                             id: pomoCol
@@ -999,13 +1001,14 @@ Item {
                                 }
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
-                                    radius: 9; implicitHeight: 20; implicitWidth: pTodayTxt.implicitWidth + 12
-                                    color: Qt.alpha(LivePalette.color.surface, 0.55)
+                                    radius: Theme.shape.controlRadius; implicitHeight: 22; implicitWidth: pTodayTxt.implicitWidth + 14
+                                    color: Theme.color.surfaceControl
+                                    border.width: 1; border.color: Theme.color.outlineVariant
                                     Text {
                                         id: pTodayTxt; anchors.centerIn: parent
-                                        text: "Today " + root.pomoToday
-                                        font.family: Theme.font.mono; font.pixelSize: 10; font.weight: Font.DemiBold
-                                        color: LivePalette.color.primary
+                                        text: "今日の完了: " + root.pomoToday
+                                        font.family: Theme.font.ui; font.pixelSize: 11
+                                        color: Theme.color.onSurfaceVariant
                                     }
                                 }
                             }
@@ -1092,14 +1095,14 @@ Item {
 
                                 SettingsActionButton {
                                     Layout.fillWidth: true
-                                    implicitHeight: 38
+                                    implicitHeight: 36
                                     primary: true
                                     iconName: root.timerRunning ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                                    text: root.timerActive ? (root.timerRunning ? "Pause" : "Resume") : "Start 25m Focus"
+                                    text: root.timerActive ? (root.timerRunning ? "一時停止" : "再開") : "25分 フォーカス開始"
                                     onClicked: {
                                         if (!root.shellState) return;
                                         if (root.timerActive) root.shellState.toggleFocusTimerPause();
-                                        else root.shellState.startFocusTimer(25, "Focus", "focus", taskLabelInput.text.trim());
+                                        else root.shellState.startFocusTimer(25, "フォーカス", "focus", taskLabelInput.text.trim());
                                     }
                                 }
 
@@ -1167,9 +1170,10 @@ Item {
                                 }
                                 Rectangle {
                                     Layout.preferredWidth: 32; implicitHeight: 30
-                                    radius: root.customTimerOpen ? 9 : 15
-                                    color: root.customTimerOpen ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
-                                    SymbolIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; iconName: "list-add-symbolic"; tint: root.customTimerOpen ? LivePalette.color.onPrimary : LivePalette.color.onSurface }
+                                    radius: Theme.shape.controlRadius
+                                    color: root.customTimerOpen ? Theme.color.primary : Theme.color.surfaceControl
+                                    border.width: 1; border.color: root.customTimerOpen ? "transparent" : Theme.color.outlineVariant
+                                    SymbolIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; iconName: "list-add-symbolic"; tint: root.customTimerOpen ? Theme.color.onPrimary : Theme.color.onSurface }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: { root.customTimerOpen = !root.customTimerOpen; if (root.customTimerOpen) Qt.callLater(() => customDurIn.forceActiveFocus()); }
@@ -1224,21 +1228,22 @@ Item {
                                     onTextEdited: if (root.shellState) root.shellState.focusTimerTask = text.trim()
                                 }
                                 Rectangle {
-                                    Layout.preferredWidth: 30; implicitHeight: 30; radius: root.pomoAuto ? 9 : 15
-                                    color: root.pomoAuto ? LivePalette.color.primary : Qt.alpha(LivePalette.color.surface, 0.72)
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                    Layout.preferredWidth: 30; implicitHeight: 30; radius: Theme.shape.controlRadius
+                                    color: root.pomoAuto ? Theme.color.primary : Theme.color.surfaceControl
+                                    border.width: 1; border.color: root.pomoAuto ? "transparent" : Theme.color.outlineVariant
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                    SymbolIcon { anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14; iconName: "media-playlist-repeat-symbolic"; tint: root.pomoAuto ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant }
+                                    SymbolIcon { anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14; iconName: "media-playlist-repeat-symbolic"; tint: root.pomoAuto ? Theme.color.onPrimary : Theme.color.onSurfaceVariant }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.setPomodoroAutoCycle(!root.pomoAuto) }
                                 }
                                 Rectangle {
-                                    Layout.preferredWidth: 30; implicitHeight: 30; radius: root.timerSound ? 9 : 15
-                                    color: root.timerSound ? LivePalette.color.surfaceContainerHigh : Qt.alpha(LivePalette.color.surface, 0.72)
+                                    Layout.preferredWidth: 30; implicitHeight: 30; radius: Theme.shape.controlRadius
+                                    color: root.timerSound ? Theme.color.surfaceActive : Theme.color.surfaceControl
+                                    border.width: 1; border.color: root.timerSound ? Theme.color.primary : Theme.color.outlineVariant
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                     SymbolIcon {
                                         anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14
                                         iconName: root.timerSound ? "audio-volume-high-symbolic" : "audio-volume-muted-symbolic"
-                                        tint: root.timerSound ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                        tint: root.timerSound ? Theme.color.primary : Theme.color.onSurfaceVariant
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.setTimerSoundEnabled(!root.timerSound) }
                                 }
@@ -1246,19 +1251,20 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: (root.pomoAuto ? "自動サイクル ON (25→5→…→15m)" : "自動サイクル OFF") + " · " + (root.timerSound ? "通知音 ON" : "通知音 OFF")
-                                font.pixelSize: 10; color: LivePalette.color.onSurfaceVariant; opacity: 0.78
+                                font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceMuted
                             }
                         }
                     }
 
-                    // ================= Sub-Second Stopwatch & Laps Card =================
+                    // ================= Authentic Windows 11 Stopwatch & Laps Card =================
                     Rectangle {
                         Layout.fillWidth: true
-                        radius: root.swRunning ? 26 : 22
-                        color: root.swRunning ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
+                        radius: Theme.shape.cardRadius
+                        color: Theme.color.surfaceCard
+                        border.width: 1
+                        border.color: root.swRunning ? Theme.color.primary : Theme.color.outlineVariant
                         implicitHeight: swCol.implicitHeight + 28
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
-                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motion.fast } }
 
                         ColumnLayout {
                             id: swCol
@@ -1268,19 +1274,20 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
-                                    text: "Stopwatch"
-                                    font.pixelSize: 12; font.weight: Font.DemiBold
-                                    color: root.swRunning ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                    text: "ストップウォッチ"
+                                    font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold
+                                    color: root.swRunning ? Theme.color.primary : Theme.color.onSurface
                                 }
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
                                     visible: root.swLaps.length > 0
-                                    radius: 9; implicitHeight: 22; implicitWidth: cpLapTxt.implicitWidth + 12
-                                    color: Qt.alpha(LivePalette.color.surface, 0.65)
+                                    radius: Theme.shape.controlRadius; implicitHeight: 24; implicitWidth: cpLapTxt.implicitWidth + 14
+                                    color: Theme.color.surfaceControl
+                                    border.width: 1; border.color: Theme.color.outlineVariant
                                     Text {
                                         id: cpLapTxt; anchors.centerIn: parent
-                                        text: root.lapsCopied ? "Copied" : "Copy laps"
-                                        font.pixelSize: 10; font.weight: Font.DemiBold; color: LivePalette.color.primary
+                                        text: root.lapsCopied ? "コピー済み" : "ラップをコピー"
+                                        font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurface
                                     }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1321,21 +1328,21 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 6
                                 SettingsActionButton {
-                                    Layout.fillWidth: true; implicitHeight: 36
+                                    Layout.fillWidth: true; implicitHeight: 34
                                     primary: !root.swRunning
                                     iconName: root.swRunning ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                                    text: root.swRunning ? "Pause" : (root.swMs > 0 ? "Resume" : "Start")
+                                    text: root.swRunning ? "一時停止" : (root.swMs > 0 ? "再開" : "開始")
                                     onClicked: if (root.shellState) root.shellState.toggleStopwatch()
                                 }
                                 SettingsActionButton {
-                                    implicitHeight: 36; horizontalPadding: 16
-                                    text: "Lap"
+                                    implicitHeight: 34; horizontalPadding: 14
+                                    text: "ラップ"
                                     enabled: root.swRunning
                                     onClicked: if (root.shellState) root.shellState.recordStopwatchLap()
                                 }
                                 SettingsActionButton {
-                                    implicitHeight: 36; horizontalPadding: 14
-                                    text: "Reset"
+                                    implicitHeight: 34; horizontalPadding: 12
+                                    text: "リセット"
                                     enabled: root.swMs > 0 || root.swRunning
                                     onClicked: if (root.shellState) root.shellState.resetStopwatch()
                                 }

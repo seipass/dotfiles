@@ -452,11 +452,12 @@ Item {
             spacing: 5
 
             Text {
-                text: "Shelf (" + root.filteredItems.length
-                    + (root.filteredItems.length !== root.rawItems.length ? " / " + root.rawItems.length : "") + ")"
-                font.pixelSize: 12
+                text: "保管中 (" + root.filteredItems.length
+                    + (root.filteredItems.length !== root.rawItems.length ? " / " + root.rawItems.length : "") + " 件)"
+                font.family: Theme.font.ui
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
-                color: LivePalette.color.onSurfaceVariant
+                color: Theme.color.onSurfaceVariant
             }
 
             Rectangle {
@@ -479,16 +480,15 @@ Item {
             // Collapsible Search toggle
             Rectangle {
                 readonly property bool active: root.searchOpen || root.searchQuery.length > 0
-                Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                radius: 4
-                color: active ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                Layout.preferredWidth: 30; Layout.preferredHeight: 30
+                radius: Theme.shape.controlRadius
+                color: active ? Theme.color.surfaceActive : (sToggleM.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceControl)
+                border.width: 1; border.color: active ? Theme.color.primary : Theme.color.outlineVariant
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
-                    anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
+                    anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14
                     iconName: "system-search-symbolic"
-                    tint: parent.active ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                    tint: parent.active ? Theme.color.primary : Theme.color.onSurface
                 }
                 MouseArea {
                     id: sToggleM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -502,16 +502,15 @@ Item {
 
             // List <-> Grid view toggle
             Rectangle {
-                Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                radius: 4
-                color: root.isGridView ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                Layout.preferredWidth: 30; Layout.preferredHeight: 30
+                radius: Theme.shape.controlRadius
+                color: root.isGridView ? Theme.color.surfaceActive : (vToggleM.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceControl)
+                border.width: 1; border.color: root.isGridView ? Theme.color.primary : Theme.color.outlineVariant
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
-                    anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
+                    anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14
                     iconName: root.isGridView ? "view-list-symbolic" : "view-grid-symbolic"
-                    tint: root.isGridView ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                    tint: root.isGridView ? Theme.color.primary : Theme.color.onSurface
                 }
                 MouseArea {
                     id: vToggleM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -521,16 +520,15 @@ Item {
 
             // Quick add inline input toggle
             Rectangle {
-                Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                radius: 4
-                color: root.quickAddOpen ? LivePalette.color.primary : LivePalette.color.surfaceContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                Layout.preferredWidth: 30; Layout.preferredHeight: 30
+                radius: Theme.shape.controlRadius
+                color: root.quickAddOpen ? Theme.color.primary : (qaM.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceControl)
+                border.width: 1; border.color: root.quickAddOpen ? "transparent" : Theme.color.outlineVariant
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
-                    anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
+                    anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14
                     iconName: "list-add-symbolic"
-                    tint: root.quickAddOpen ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
+                    tint: root.quickAddOpen ? Theme.color.onPrimary : Theme.color.onSurface
                 }
                 MouseArea {
                     id: qaM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -544,9 +542,9 @@ Item {
             // Clear unpinned
             SettingsActionButton {
                 visible: root.unpinnedCount > 0 && root.selectedIds.length === 0
-                implicitHeight: 28
+                implicitHeight: 30
                 horizontalPadding: 10
-                text: root.pinnedCount > 0 && root.panelWidth >= 360 ? "Clear unpinned" : "Clear"
+                text: root.pinnedCount > 0 && root.panelWidth >= 360 ? "未固定をクリア" : "クリア"
                 onClicked: if (root.shellState) root.shellState.clearShelf()
             }
         }
@@ -563,8 +561,15 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 6
-                color: LivePalette.color.surfaceContainerHigh
+                radius: Theme.shape.controlRadius
+                color: "#1c1c1c"
+                border.width: 1
+                border.color: shelfSearchInput.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: shelfSearchInput.activeFocus ? 2 : 1
+                    color: shelfSearchInput.activeFocus ? Theme.color.primary : Theme.color.outline
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -609,21 +614,20 @@ Item {
             }
         }
 
-        // ================= COMPACT DROP TARGET =================
+        // ================= COMPACT WIN11 DROP TARGET =================
         Rectangle {
             id: dropZone
             readonly property bool dragActive: fullShelfDropArea.containsDrag
             Layout.fillWidth: true
-            implicitHeight: dragActive ? 88 : (root.rawItems.length === 0 ? 104 : 52)
-            radius: dragActive ? 24 : 18
+            implicitHeight: dragActive ? 76 : (root.rawItems.length === 0 ? 96 : 46)
+            radius: Theme.shape.cardRadius
             color: dragActive || root.dropFlash
-                ? LivePalette.color.primaryContainer
-                : LivePalette.color.surfaceContainer
-            scale: dragActive ? 1.015 : 1.0
-            Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                ? Theme.color.primaryContainer
+                : Theme.color.surfaceCard
+            border.width: 1
+            border.color: dragActive || root.dropFlash ? Theme.color.primary : Theme.color.outlineVariant
+            Behavior on implicitHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
             Row {
                 visible: !dropZone.dragActive && !root.dropFlash && root.rawItems.length > 0
@@ -697,14 +701,13 @@ Item {
                 // Paste from Clipboard
                 Rectangle {
                     height: 28; width: pasteChipR.implicitWidth + 18
-                    radius: 4
-                    color: LivePalette.color.primaryContainer
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    radius: Theme.shape.controlRadius
+                    color: pasteM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                    border.width: 1; border.color: Theme.color.outlineVariant
                     Row {
                         id: pasteChipR; anchors.centerIn: parent; spacing: 5
-                        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 12; implicitHeight: 12; iconName: "edit-paste-symbolic"; tint: LivePalette.color.primary }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Paste"; font.pixelSize: 11; font.weight: Font.DemiBold; color: LivePalette.color.primary }
+                        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 12; implicitHeight: 12; iconName: "edit-paste-symbolic"; tint: Theme.color.primary }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "貼り付け"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
                     }
                     MouseArea {
                         id: pasteM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -719,29 +722,22 @@ Item {
                 // Auto-pop toggle (auto-remove unpinned after drag-out)
                 Rectangle {
                     height: 28; width: autoPopR.implicitWidth + 18
-                    radius: 4
-                    color: root.autoPopEnabled ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    radius: Theme.shape.controlRadius
+                    color: root.autoPopEnabled ? Theme.color.surfaceActive : (apM.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceCard)
+                    border.width: 1; border.color: root.autoPopEnabled ? Theme.color.primary : Theme.color.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         id: autoPopR; anchors.centerIn: parent; spacing: 5
-                        Rectangle {
-                            visible: root.autoPopEnabled
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 5; height: 5; radius: 2.5
-                            color: LivePalette.color.primary
-                        }
                         SymbolIcon {
                             anchors.verticalCenter: parent.verticalCenter; implicitWidth: 12; implicitHeight: 12
                             iconName: "go-up-symbolic"
-                            tint: root.autoPopEnabled ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            tint: root.autoPopEnabled ? Theme.color.primary : Theme.color.onSurfaceVariant
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Auto-pop"
-                            font.pixelSize: 10; font.weight: root.autoPopEnabled ? Font.DemiBold : Font.Medium
-                            color: root.autoPopEnabled ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            text: "ドラッグ後自動削除"
+                            font.family: Theme.font.ui; font.pixelSize: 11; font.weight: root.autoPopEnabled ? Font.DemiBold : Font.Normal
+                            color: root.autoPopEnabled ? Theme.color.primary : Theme.color.onSurfaceVariant
                         }
                     }
                     MouseArea {
@@ -750,7 +746,7 @@ Item {
                             if (!root.shellState) return;
                             const next = !root.autoPopEnabled;
                             root.shellState.setShelfAutoPop(next);
-                            root.showStatusBanner(next ? "Auto-pop ON（ドラッグ後にピン外を自動削除）" : "Auto-pop OFF");
+                            root.showStatusBanner(next ? "ドラッグ後に未固定を自動削除: オン" : "ドラッグ後の自動削除: オフ");
                         }
                     }
                 }
@@ -758,29 +754,22 @@ Item {
                 // Auto-add screenshots / recordings toggle
                 Rectangle {
                     height: 28; width: autoCapR.implicitWidth + 18
-                    radius: 4
-                    color: root.autoCaptureEnabled ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    radius: Theme.shape.controlRadius
+                    color: root.autoCaptureEnabled ? Theme.color.surfaceActive : (acM.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceCard)
+                    border.width: 1; border.color: root.autoCaptureEnabled ? Theme.color.primary : Theme.color.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         id: autoCapR; anchors.centerIn: parent; spacing: 5
-                        Rectangle {
-                            visible: root.autoCaptureEnabled
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 5; height: 5; radius: 2.5
-                            color: LivePalette.color.primary
-                        }
                         SymbolIcon {
                             anchors.verticalCenter: parent.verticalCenter; implicitWidth: 12; implicitHeight: 12
                             iconName: "camera-photo-symbolic"
-                            tint: root.autoCaptureEnabled ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            tint: root.autoCaptureEnabled ? Theme.color.primary : Theme.color.onSurfaceVariant
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Capture自動追加"
-                            font.pixelSize: 10; font.weight: root.autoCaptureEnabled ? Font.DemiBold : Font.Medium
-                            color: root.autoCaptureEnabled ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            text: "撮影を自動追加"
+                            font.family: Theme.font.ui; font.pixelSize: 11; font.weight: root.autoCaptureEnabled ? Font.DemiBold : Font.Normal
+                            color: root.autoCaptureEnabled ? Theme.color.primary : Theme.color.onSurfaceVariant
                         }
                     }
                     MouseArea {
@@ -1035,27 +1024,27 @@ Item {
                 id: sfRow; spacing: 5
                 Repeater {
                     model: [
-                        { k: "all",    l: "All",    c: root.rawItems.length },
-                        { k: "file",   l: "Files",  c: root.fileCount },
-                        { k: "url",    l: "Links",  c: root.urlCount },
-                        { k: "text",   l: "Text",   c: root.textCount },
-                        { k: "pinned", l: "Pinned", c: root.pinnedCount }
+                        { k: "all",    l: "すべて",   c: root.rawItems.length },
+                        { k: "file",   l: "ファイル", c: root.fileCount },
+                        { k: "url",    l: "リンク",   c: root.urlCount },
+                        { k: "text",   l: "テキスト", c: root.textCount },
+                        { k: "pinned", l: "ピン留め", c: root.pinnedCount }
                     ]
                     delegate: Rectangle {
                         id: sfChip
                         required property var modelData
                         readonly property bool sel: root.filterMode === modelData.k
-                        height: 26; radius: 4
-                        width: sfTxt.implicitWidth + 14
-                        color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                        height: 26; radius: Theme.shape.controlRadius
+                        width: sfTxt.implicitWidth + 16
+                        color: sel ? Theme.color.surfaceActive : Theme.color.surfaceCard
+                        border.width: 1
+                        border.color: sel ? Theme.color.primary : Theme.color.outlineVariant
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Text {
                             id: sfTxt; anchors.centerIn: parent
                             text: sfChip.modelData.c > 0 ? (sfChip.modelData.l + " " + sfChip.modelData.c) : sfChip.modelData.l
-                            font.pixelSize: 10; font.weight: sfChip.sel ? Font.DemiBold : Font.Medium
-                            color: sfChip.sel ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            font.family: Theme.font.ui; font.pixelSize: 11; font.weight: sfChip.sel ? Font.DemiBold : Font.Normal
+                            color: sfChip.sel ? Theme.color.primary : Theme.color.onSurfaceVariant
                         }
                         MouseArea { id: sfM; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.filterMode = sfChip.modelData.k }
                     }
@@ -1103,17 +1092,15 @@ Item {
 
                     width: ListView.view.width - 2
                     implicitHeight: sCardCol.implicitHeight + 14
-                    radius: hasFb || selected ? 20 : (hovered ? 18 : 16)
+                    radius: Theme.shape.cardRadius
                     color: hasFb || selected
-                        ? LivePalette.color.primaryContainer
+                        ? Theme.color.primaryContainer
                         : (isMissing
-                            ? Qt.alpha(LivePalette.color.errorContainer, 0.45)
-                            : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
-                    border.width: selected ? 1.5 : 0
-                    border.color: selected ? LivePalette.color.primary : "transparent"
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                            ? Qt.alpha(Theme.color.errorContainer, 0.45)
+                            : (hovered ? Theme.color.surfaceCardHover : Theme.color.surfaceCard))
+                    border.width: 1
+                    border.color: selected ? Theme.color.primary : Theme.color.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     HoverHandler { id: sHover }
 
@@ -1198,7 +1185,7 @@ Item {
 
                                     ClippingRectangle {
                                         anchors.fill: parent
-                                        radius: sCard.isImage && !sCard.isMissing ? 10 : 12
+                                        radius: Theme.shape.controlRadius
                                         color: sCard.isMissing ? LivePalette.color.errorContainer : LivePalette.color.surface
 
                                         Image {
@@ -1539,17 +1526,15 @@ Item {
 
                         anchors.fill: parent
                         anchors.margins: 3
-                        radius: hasFb || selected ? 20 : 16
+                        radius: Theme.shape.cardRadius
                         color: hasFb || selected
-                            ? LivePalette.color.primaryContainer
+                            ? Theme.color.primaryContainer
                             : (isMissing
-                                ? Qt.alpha(LivePalette.color.errorContainer, 0.45)
-                                : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
-                        border.width: selected ? 1.5 : 0
-                        border.color: selected ? LivePalette.color.primary : "transparent"
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                ? Qt.alpha(Theme.color.errorContainer, 0.45)
+                                : (hovered ? Theme.color.surfaceCardHover : Theme.color.surfaceCard))
+                        border.width: 1
+                        border.color: selected ? Theme.color.primary : Theme.color.outlineVariant
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         HoverHandler { id: gHover }
 

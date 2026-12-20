@@ -556,25 +556,24 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: 4
-                    color: LivePalette.color.primaryContainer
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    implicitHeight: 32
+                    radius: Theme.shape.controlRadius
+                    color: dailyBtnMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                    border.width: 1; border.color: Theme.color.outlineVariant
                     Row {
                         anchors.centerIn: parent
-                        spacing: 5
+                        spacing: 6
                         SymbolIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             implicitWidth: 13; implicitHeight: 13
                             iconName: "x-office-calendar-symbolic"
-                            tint: LivePalette.color.primary
+                            tint: Theme.color.primary
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Today"
-                            font.pixelSize: 12; font.weight: Font.DemiBold
-                            color: LivePalette.color.primary
+                            text: "今日のノート"
+                            font.family: Theme.font.ui; font.pixelSize: 12
+                            color: Theme.color.onSurface
                         }
                     }
                     MouseArea {
@@ -588,25 +587,23 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: 4
-                    color: LivePalette.color.primary
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    implicitHeight: 32
+                    radius: Theme.shape.controlRadius
+                    color: newBtnMouse.containsMouse ? Theme.color.primaryHover : Theme.color.primary
                     Row {
                         anchors.centerIn: parent
-                        spacing: 5
+                        spacing: 6
                         SymbolIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             implicitWidth: 13; implicitHeight: 13
                             iconName: "document-new-symbolic"
-                            tint: LivePalette.color.onPrimary
+                            tint: Theme.color.onPrimary
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "New Note"
-                            font.pixelSize: 12; font.weight: Font.DemiBold
-                            color: LivePalette.color.onPrimary
+                            text: "新規ノート"
+                            font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.DemiBold
+                            color: Theme.color.onPrimary
                         }
                     }
                     MouseArea {
@@ -619,17 +616,16 @@ Item {
                 }
 
                 Rectangle {
-                    Layout.preferredWidth: 34; implicitHeight: 34
-                    radius: 4
-                    color: dirMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Layout.preferredWidth: 32; implicitHeight: 32
+                    radius: Theme.shape.controlRadius
+                    color: dirMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                    border.width: 1; border.color: Theme.color.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon {
                         anchors.centerIn: parent
                         implicitWidth: 14; implicitHeight: 14
                         iconName: "folder-open-symbolic"
-                        tint: dirMouse.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                        tint: Theme.color.onSurface
                     }
                     MouseArea {
                         id: dirMouse
@@ -641,24 +637,30 @@ Item {
                 }
             }
 
-            // Search / Quick Switcher Bar
+            // Authentic WinUI 3 AutoSuggestBox Search Bar
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 38
-                radius: noteSearch.activeFocus ? 13 : 19
-                color: noteSearch.activeFocus ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                implicitHeight: 34
+                radius: Theme.shape.controlRadius
+                color: "#1c1c1c"
+                border.width: 1
+                border.color: noteSearch.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: noteSearch.activeFocus ? 2 : 1
+                    color: noteSearch.activeFocus ? Theme.color.primary : Theme.color.outline
+                }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12; anchors.rightMargin: 8
+                    anchors.leftMargin: 10; anchors.rightMargin: 8
                     spacing: 7
 
-                    SymbolIcon {
+                    FluentIcon {
                         implicitWidth: 14; implicitHeight: 14
-                        iconName: "edit-find-symbolic"
-                        tint: noteSearch.activeFocus ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                        name: "search"
+                        tint: noteSearch.activeFocus ? Theme.color.primary : Theme.color.onSurfaceMuted
                     }
 
                     TextField {
@@ -667,10 +669,11 @@ Item {
                         text: vault.searchQuery
                         onTextChanged: vault.searchQuery = text
                         placeholderText: "ノート検索・Enter で作成 (Ctrl+K)"
-                        font.pixelSize: 12
+                        font.family: Theme.font.ui
+                        font.pixelSize: 13
                         leftPadding: 0; rightPadding: 0
-                        color: LivePalette.color.onSurface
-                        placeholderTextColor: LivePalette.color.onSurfaceVariant
+                        color: Theme.color.onSurface
+                        placeholderTextColor: Theme.color.onSurfaceMuted
                         background: Item {}
                         onAccepted: {
                             if (vault.filteredNotes.length > 0) vault.openNote(vault.filteredNotes[0].filename);
@@ -680,15 +683,15 @@ Item {
 
                     Rectangle {
                         visible: noteSearch.text.length > 0
-                        Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 4
-                        color: clearNSMouse.containsMouse ? LivePalette.color.surface : "transparent"
-                        SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "window-close-symbolic"; tint: LivePalette.color.onSurfaceVariant }
+                        Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.shape.controlRadius
+                        color: clearNSMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; name: "close"; tint: Theme.color.onSurfaceVariant }
                         MouseArea { id: clearNSMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: noteSearch.text = "" }
                     }
                 }
             }
 
-            // Horizontal #tag Filter Chips
+            // Horizontal #tag Filter Chips (WinUI 3 4px controls)
             Flickable {
                 visible: vault.allTags.length > 0
                 Layout.fillWidth: true
@@ -701,16 +704,16 @@ Item {
                     id: tagChipRow
                     spacing: 5
                     Rectangle {
-                        height: 26; radius: vault.activeTag === "" ? 9 : 13
+                        height: 26; radius: Theme.shape.controlRadius
                         width: allTagTxt.implicitWidth + 16
-                        color: vault.activeTag === "" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                        color: vault.activeTag === "" ? Theme.color.surfaceActive : Theme.color.surfaceCard
+                        border.width: 1; border.color: vault.activeTag === "" ? Theme.color.primary : Theme.color.outlineVariant
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Text {
                             id: allTagTxt; anchors.centerIn: parent
-                            text: "All " + vault.notes.length
-                            font.pixelSize: 10; font.weight: vault.activeTag === "" ? Font.DemiBold : Font.Medium
-                            color: vault.activeTag === "" ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            text: "すべて " + vault.notes.length
+                            font.family: Theme.font.ui; font.pixelSize: 11; font.weight: vault.activeTag === "" ? Font.DemiBold : Font.Normal
+                            color: vault.activeTag === "" ? Theme.color.primary : Theme.color.onSurfaceVariant
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vault.activeTag = "" }
                     }
@@ -720,16 +723,16 @@ Item {
                             id: tChip
                             required property var modelData
                             readonly property bool sel: vault.activeTag.toLowerCase() === modelData.tag.toLowerCase()
-                            height: 26; radius: sel ? 9 : 13
+                            height: 26; radius: Theme.shape.controlRadius
                             width: tChipTxt.implicitWidth + 16
-                            color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                            color: sel ? Theme.color.surfaceActive : Theme.color.surfaceCard
+                            border.width: 1; border.color: sel ? Theme.color.primary : Theme.color.outlineVariant
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                             Text {
                                 id: tChipTxt; anchors.centerIn: parent
                                 text: "#" + tChip.modelData.tag + " " + tChip.modelData.count
-                                font.pixelSize: 10; font.weight: tChip.sel ? Font.DemiBold : Font.Medium
-                                color: tChip.sel ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                font.family: Theme.font.ui; font.pixelSize: 11; font.weight: tChip.sel ? Font.DemiBold : Font.Normal
+                                color: tChip.sel ? Theme.color.primary : Theme.color.onSurfaceVariant
                             }
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -762,11 +765,11 @@ Item {
                     readonly property bool hovered: nCardMouse.containsMouse || nPinMouse.containsMouse || nDelMouse.containsMouse
                     width: ListView.view.width - 2
                     implicitHeight: nCardCol.implicitHeight + 18
-                    radius: 4
-                    color: modelData.pinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    radius: Theme.shape.cardRadius
+                    color: hovered ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
+                    border.width: 1
+                    border.color: modelData.pinned ? Theme.color.primary : Theme.color.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     Rectangle {
                         anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
@@ -979,16 +982,17 @@ Item {
                     }
                 }
 
-                // Edit / Preview segmented pill (with smooth animated thumb)
+                // Authentic WinUI 3 Edit / Preview segmented control (zero Spring bounce)
                 Rectangle {
-                    Layout.preferredWidth: 64; Layout.preferredHeight: 28; radius: 6
-                    color: LivePalette.color.surfaceContainer
+                    Layout.preferredWidth: 64; Layout.preferredHeight: 28; radius: Theme.shape.controlRadius
+                    color: Theme.color.surfaceCard
+                    border.width: 1; border.color: Theme.color.outlineVariant
 
                     Rectangle {
                         x: vault.previewMode ? 33 : 3
-                        y: 3; width: 28; height: 22; radius: 4
-                        color: LivePalette.color.primary
-                        Behavior on x { SpringAnimation { spring: 6.4; damping: 0.54; epsilon: 0.2 } }
+                        y: 3; width: 28; height: 22; radius: 3
+                        color: Theme.color.primary
+                        Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
                     }
                     Row {
                         anchors.fill: parent

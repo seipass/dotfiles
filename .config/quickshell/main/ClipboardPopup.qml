@@ -154,26 +154,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    anchors { left: true; top: true }
-    margins { left: root.cursorX; top: root.cursorY }
-    implicitWidth: root.cardWidth
-    implicitHeight: root.cardHeight
-
-    PanelWindow {
-        screen: root.screen
-        visible: root.opened
-        anchors { left: true; right: true; top: true; bottom: true }
-        margins.bottom: Theme.shape.taskbarHeight
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "win11-scrim"
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: root.closePopup()
-        }
-    }
+    anchors { left: true; right: true; top: true; bottom: true }
+    margins.bottom: Theme.shape.taskbarHeight
 
     Win11Motion {
         id: motion
@@ -183,10 +165,24 @@ PanelWindow {
         onExited: root.closing = false
     }
 
-    // Exact Windows 11 Win+V Acrylic Flyout (WinUI 3 downward vertical unfurl, zero blur pop!)
+    // Stationary full-monitor root item: eliminates Wayland set_margin drag feedback loop!
+    Item {
+        id: popupRoot
+        anchors.fill: parent
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.opened
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.closePopup()
+        }
+
+    // Exact Windows 11 Win+V Acrylic Flyout (WinUI 3 downward vertical unfurl, glitch-free 144Hz dragging!)
     Rectangle {
         id: card
-        anchors { left: parent.left; right: parent.right; top: parent.top }
+        x: Math.max(8, Math.min(popupRoot.width - root.cardWidth - 8, root.cursorX))
+        y: Math.max(8, Math.min(popupRoot.height - root.cardHeight - 8, root.cursorY))
+        width: root.cardWidth
         height: Math.max(24, root.cardHeight * (0.28 + 0.72 * motion.progress))
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
@@ -245,16 +241,24 @@ PanelWindow {
                     id: dragBarM
                     anchors.fill: parent
                     anchors.rightMargin: 32
-                    cursorShape: Qt.SizeAllCursor
-                    property real startX: 0
-                    property real startY: 0
-                    onPressed: mouse => { startX = mouse.x; startY = mouse.y; }
+                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    preventStealing: true
+                    property real startRootX: 0
+                    property real startRootY: 0
+                    property real startCardX: 0
+                    property real startCardY: 0
+                    onPressed: mouse => {
+                        const pt = dragBarM.mapToItem(popupRoot, mouse.x, mouse.y);
+                        startRootX = pt.x;
+                        startRootY = pt.y;
+                        startCardX = root.cursorX;
+                        startCardY = root.cursorY;
+                    }
                     onPositionChanged: mouse => {
                         if (!pressed) return;
-                        const sw = root.screen ? root.screen.width : 1920;
-                        const sh = root.screen ? root.screen.height : 1080;
-                        root.cursorX = Math.max(8, Math.min(sw - root.cardWidth - 8, root.cursorX + mouse.x - startX));
-                        root.cursorY = Math.max(8, Math.min(sh - root.cardHeight - Theme.shape.taskbarHeight - 8, root.cursorY + mouse.y - startY));
+                        const pt = dragBarM.mapToItem(popupRoot, mouse.x, mouse.y);
+                        root.cursorX = Math.max(8, Math.min(popupRoot.width - root.cardWidth - 8, startCardX + (pt.x - startRootX)));
+                        root.cursorY = Math.max(8, Math.min(popupRoot.height - root.cardHeight - 8, startCardY + (pt.y - startRootY)));
                     }
                 }
 
@@ -663,5 +667,6 @@ PanelWindow {
                 }
             }
         }
+    }
     }
 }

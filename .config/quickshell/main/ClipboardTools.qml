@@ -61,66 +61,72 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Text {
-            text: "History (" + root.filteredEntries.length
-                + (root.filteredEntries.length !== root.rawEntries.length ? " / " + root.rawEntries.length : "") + ")"
-            font.pixelSize: 12
+            text: "履歴 (" + root.filteredEntries.length
+                + (root.filteredEntries.length !== root.rawEntries.length ? " / " + root.rawEntries.length : "") + " 件)"
+            font.family: Theme.font.ui
+            font.pixelSize: 13
             font.weight: Font.DemiBold
-            color: LivePalette.color.onSurfaceVariant
+            color: Theme.color.onSurfaceVariant
         }
         Item { Layout.fillWidth: true }
         SettingsActionButton {
             visible: root.unpinnedCount > 0
             implicitHeight: 30
             horizontalPadding: 12
-            text: root.pinnedCount > 0 ? "Clear unpinned" : "Clear"
+            text: root.pinnedCount > 0 ? "未固定をクリア" : "すべてクリア"
             onClicked: if (root.shellState) root.shellState.clearClipboard()
         }
     }
 
-    // Inline Search Bar (borderless M3 tonal pill)
+    // Authentic WinUI 3 AutoSuggestBox Search Bar
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 40
-        radius: searchField.activeFocus ? 14 : 20
-        color: searchField.activeFocus
-            ? LivePalette.color.surfaceContainerHigh
-            : LivePalette.color.surfaceContainer
-        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+        implicitHeight: 34
+        radius: Theme.shape.controlRadius
+        color: "#1c1c1c"
+        border.width: 1
+        border.color: searchField.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: searchField.activeFocus ? 2 : 1
+            color: searchField.activeFocus ? Theme.color.primary : Theme.color.outline
+        }
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
+            anchors.leftMargin: 10
             anchors.rightMargin: 8
             spacing: 8
 
-            SymbolIcon {
-                implicitWidth: 15; implicitHeight: 15
-                iconName: "edit-find-symbolic"
-                tint: searchField.activeFocus ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+            FluentIcon {
+                implicitWidth: 14; implicitHeight: 14
+                name: "search"
+                tint: searchField.activeFocus ? Theme.color.primary : Theme.color.onSurfaceMuted
             }
 
             TextField {
                 id: searchField
                 Layout.fillWidth: true
-                placeholderText: "履歴を検索（テキスト・画像形式）…"
-                font.pixelSize: 12
+                placeholderText: "履歴を検索（テキスト・画像形式）"
+                font.family: Theme.font.ui
+                font.pixelSize: 13
                 leftPadding: 0; rightPadding: 0
-                color: LivePalette.color.onSurface
-                placeholderTextColor: LivePalette.color.onSurfaceVariant
+                color: Theme.color.onSurface
+                placeholderTextColor: Theme.color.onSurfaceMuted
                 background: Item {}
             }
 
             Rectangle {
                 visible: searchField.text.length > 0
                 Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                radius: 4
-                color: clearSearchMouse.containsMouse ? LivePalette.color.surface : "transparent"
-                SymbolIcon {
+                radius: Theme.shape.controlRadius
+                color: clearSearchMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                FluentIcon {
                     anchors.centerIn: parent
-                    implicitWidth: 12; implicitHeight: 12
-                    iconName: "window-close-symbolic"
-                    tint: LivePalette.color.onSurfaceVariant
+                    implicitWidth: 11; implicitHeight: 11
+                    name: "close"
+                    tint: Theme.color.onSurfaceVariant
                 }
                 MouseArea {
                     id: clearSearchMouse
@@ -133,44 +139,39 @@ ColumnLayout {
         }
     }
 
-    // Filter Chips (All / Text / Image / Pinned)
+    // Filter Chips (Authentic WinUI 3 Subtle Toggle Buttons)
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
 
         Repeater {
             model: [
-                { key: "all",    label: "All",    count: root.rawEntries.length },
-                { key: "text",   label: "Text",   count: root.textCount },
-                { key: "image",  label: "Image",  count: root.imageCount },
-                { key: "pinned", label: "Pinned", count: root.pinnedCount }
+                { key: "all",    label: "すべて",   count: root.rawEntries.length },
+                { key: "text",   label: "テキスト", count: root.textCount },
+                { key: "image",  label: "画像",     count: root.imageCount },
+                { key: "pinned", label: "ピン留め", count: root.pinnedCount }
             ]
             delegate: Rectangle {
                 id: fChip
                 required property var modelData
                 readonly property bool selected: root.filterMode === modelData.key
                 Layout.fillWidth: true
-                implicitHeight: 30
-                radius: 4
-                color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                implicitHeight: 28
+                radius: Theme.shape.controlRadius
+                color: selected ? Theme.color.surfaceActive : (fChipMouse.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceCard)
+                border.width: 1
+                border.color: selected ? Theme.color.primary : Theme.color.outlineVariant
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-
-                Rectangle {
-                    anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
-                    opacity: fChipMouse.pressed ? 0.12 : (fChipMouse.containsMouse ? 0.07 : 0)
-                    Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                }
 
                 Text {
                     anchors.centerIn: parent
                     text: fChip.modelData.count > 0
                         ? (fChip.modelData.label + " " + fChip.modelData.count)
                         : fChip.modelData.label
-                    font.pixelSize: 11
-                    font.weight: fChip.selected ? Font.DemiBold : Font.Medium
-                    color: fChip.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                    font.family: Theme.font.ui
+                    font.pixelSize: 12
+                    font.weight: fChip.selected ? Font.DemiBold : Font.Normal
+                    color: fChip.selected ? Theme.color.primary : Theme.color.onSurfaceVariant
                 }
                 MouseArea {
                     id: fChipMouse
@@ -185,9 +186,10 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        text: "ピン留めした項目は Clear 後も残ります（Win + V でカーソル付近に表示）"
-        font.pixelSize: 10
-        color: LivePalette.color.onSurfaceVariant
+        text: "ピン留めした項目はクリア後も残ります（Win + V でカーソル位置に表示）"
+        font.family: Theme.font.ui
+        font.pixelSize: 11
+        color: Theme.color.onSurfaceMuted
     }
 
     ListView {
@@ -217,13 +219,13 @@ ColumnLayout {
 
             width: ListView.view.width - 4
             implicitHeight: isImage ? 80 : 56
-            radius: 4
+            radius: Theme.shape.cardRadius
             color: isCopied
-                ? LivePalette.color.primaryContainer
-                : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer)
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                ? Theme.color.primaryContainer
+                : (hovered ? Theme.color.surfaceCardHover : Theme.color.surfaceCard)
+            border.width: 1
+            border.color: isCopied || isPinned ? Theme.color.primary : Theme.color.outlineVariant
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
             Rectangle {
                 anchors.fill: parent

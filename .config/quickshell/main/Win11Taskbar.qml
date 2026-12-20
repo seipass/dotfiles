@@ -365,7 +365,7 @@ PanelWindow {
 
     Timer {
         id: previewHideTimer
-        interval: 340
+        interval: 130
         onTriggered: {
             if (!root.previewHovered && !root.anyAppHovered) root.hoveredAppEntry = null;
         }
@@ -412,6 +412,10 @@ PanelWindow {
         screen: root.screen
         shellState: root.shellState
         launcher: root.launcherController
+        onBackToWidgets: {
+            tools.closeTools();
+            widgetsBoard.openBoard();
+        }
     }
 
     // Windows 11 System Tray Overflow Flyout (WinUI 3 upward unfurl above ^ chevron)
@@ -563,6 +567,7 @@ PanelWindow {
             onExited: {
                 appPreviewWindow.closing = false;
                 appPreviewWindow.liveReady = false;
+                root.previewHovered = false;
                 if (!appPreviewWindow.shown) appPreviewWindow.cachedEntry = null;
             }
         }
@@ -1117,6 +1122,9 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    onEntered: {
+                        if (root.hoveredAppEntry && !root.previewHovered) previewHideTimer.restart();
+                    }
                     onClicked: {
                         root.closeAllFlyouts();
                         if (root.launcherController) root.launcherController.toggleLauncher(false);
@@ -1329,17 +1337,20 @@ PanelWindow {
                         property bool dragged: false
 
                         onEntered: {
-                            root.anyAppHovered = true;
                             if (appTile.isRunning && !centerCluster.dragActive) {
+                                root.anyAppHovered = true;
                                 previewHideTimer.stop();
                                 const pt = appTile.mapToItem(barSurface, appTile.width / 2, 0);
                                 root.hoveredAppX = pt.x;
                                 root.hoveredAppEntry = appTile.modelData;
+                            } else {
+                                root.anyAppHovered = false;
+                                if (root.hoveredAppEntry) previewHideTimer.restart();
                             }
                         }
                         onExited: {
                             root.anyAppHovered = false;
-                            if (root.hoveredAppEntry === appTile.modelData) {
+                            if (root.hoveredAppEntry) {
                                 previewHideTimer.restart();
                             }
                         }

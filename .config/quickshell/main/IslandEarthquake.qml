@@ -8,7 +8,7 @@ Item {
     property bool loading: false
     signal clicked()
 
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
     implicitWidth: Math.min(188, eqRow.implicitWidth + 6)
     implicitHeight: 26

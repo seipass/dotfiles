@@ -35,7 +35,7 @@ PanelWindow {
     readonly property bool canLaunchNew: !!(entry && entry.desktop)
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
 
     function showTooltip(id, centerY) {
         if (menuOpen || !id) return;

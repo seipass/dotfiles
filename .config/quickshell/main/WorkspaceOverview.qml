@@ -282,8 +282,20 @@ PanelWindow {
             }
             opacity: root.opened ? 1.0 : 0.0
             scale: root.opened ? 1.0 : 0.97
-            Behavior on opacity { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.emphasized; easing.type: Easing.OutExpo } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.opened ? 160 : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: root.opened ? 200 : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
 
             readonly property int winCount: root.displayedWindows.length
             readonly property int cols: winCount <= 1 ? 1 : (winCount <= 4 ? 2 : (winCount <= 9 ? 3 : 4))
@@ -444,9 +456,21 @@ PanelWindow {
             opacity: root.opened ? 1.0 : 0.0
             transform: Translate {
                 y: root.opened ? 0 : 28
-                Behavior on y { NumberAnimation { duration: Theme.motion.emphasized; easing.type: Easing.OutExpo } }
+                Behavior on y {
+                    NumberAnimation {
+                        duration: root.opened ? 200 : Theme.motion.flyoutExit
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                    }
+                }
             }
-            Behavior on opacity { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutCubic } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.opened ? 160 : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
 
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: parent.top }

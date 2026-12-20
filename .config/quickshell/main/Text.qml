@@ -1,7 +1,7 @@
 import QtQuick
 
-// Authentic crisp Windows 11 UI typography (no rounded Google Sans Flex!)
+// Authentic Japanese Windows 11 System UI Font (Yu Gothic UI)
 QtQuick.Text {
-    font.family: "Noto Sans CJK JP"
+    font.family: "Yu Gothic UI"
     renderType: Text.NativeRendering
 }

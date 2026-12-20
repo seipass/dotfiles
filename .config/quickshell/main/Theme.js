@@ -79,15 +79,22 @@ var spacing = {
 };
 
 var motion = {
-    // WinUI 3 Fluent Motion (fast ease-out, zero overshoot)
+    // Exact Windows 11 WinUI 3 Fluent Motion timing & cubic-bezier control points
     fast: 110,
-    standard: 170,
-    emphasized: 230,
-    exit: 140,
+    standard: 167,
+    emphasized: 220,
+    exit: 110,
+    flyoutEnter: 185,
+    flyoutExit: 105,
+
+    // Cubic-bezier curves for QML Easing.BezierSpline: [x1, y1, x2, y2, 1, 1]
+    enterCurve: [0.1, 0.9, 0.2, 1.0, 1.0, 1.0],
+    exitCurve: [0.7, 0.0, 1.0, 0.5, 1.0, 1.0],
+    standardCurve: [0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
 
     spatialFast: 140,
-    spatial: 200,
-    spatialSlow: 250,
+    spatial: 185,
+    spatialSlow: 240,
     overshootFast: 0.0,
     overshootStandard: 0.0,
     overshootGentle: 0.0,
@@ -99,19 +106,18 @@ var motion = {
 };
 
 function resolveUiFont() {
-    if (typeof Qt === "undefined") return "Noto Sans CJK JP";
+    if (typeof Qt === "undefined") return "Yu Gothic UI";
     var families = Qt.fontFamilies();
     var candidates = [
+        "Yu Gothic UI",
         "Segoe UI Variable",
         "Segoe UI",
-        "Yu Gothic UI",
-        "Noto Sans CJK JP",
-        "Adwaita Sans"
+        "Noto Sans CJK JP"
     ];
     for (var i = 0; i < candidates.length; ++i) {
         if (families.indexOf(candidates[i]) >= 0) return candidates[i];
     }
-    return "Noto Sans CJK JP";
+    return "Yu Gothic UI";
 }
 
 function resolveEmojiFont() {

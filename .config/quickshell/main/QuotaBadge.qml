@@ -45,7 +45,7 @@ PanelWindow {
     focusable: false
     mask: root.opened ? null : badgeInput
     Region { id: badgeInput; item: badge }
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
 
     MouseArea {
         anchors.fill: parent

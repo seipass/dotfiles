@@ -401,8 +401,8 @@ Window {
 
     ParallelAnimation {
         id: pageAnim
-        NumberAnimation { target: pageContent; property: "opacity"; from: 0.35; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-        NumberAnimation { target: pageContent; property: "y"; from: root.pageDirection * 18; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
+        NumberAnimation { target: pageContent; property: "opacity"; from: 0.0; to: 1; duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
+        NumberAnimation { target: pageContent; property: "y"; from: 26; to: 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
     }
 
     PersistentProperties {

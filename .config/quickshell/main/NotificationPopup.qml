@@ -37,15 +37,15 @@ PanelWindow {
         enabled: !root.fullscreenActive && !root.suppressed
 
         add: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.standard; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "x"; from: 36; to: 0; duration: Theme.motion.emphasized; easing.type: Easing.OutExpo }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
+            NumberAnimation { property: "x"; from: 36; to: 0; duration: Theme.motion.flyoutEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
         }
         remove: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "x"; to: 42; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; to: 0; duration: Theme.motion.flyoutExit; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
+            NumberAnimation { property: "x"; to: 42; duration: Theme.motion.flyoutExit; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
         }
         displaced: Transition {
-            NumberAnimation { properties: "x,y"; duration: Theme.motion.standard; easing.type: Easing.OutCubic }
+            NumberAnimation { properties: "x,y"; duration: Theme.motion.standard; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
         }
 
         model: root.notifications

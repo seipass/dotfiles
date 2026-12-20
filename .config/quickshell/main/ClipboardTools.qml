@@ -316,7 +316,7 @@ ColumnLayout {
                                 ? (entryCard.modelData.width + " × " + entryCard.modelData.height + " · ")
                                 : "") + root.formatSize(entryCard.modelData.size))
                             : (entryCard.isCopied ? "Copied" : ((entryCard.isPinned ? "Pinned · " : "") + (entryCard.modelData.time || "")))
-                        font.family: entryCard.isImage ? Theme.font.mono : "Noto Sans CJK JP"
+                        font.family: entryCard.isImage ? Theme.font.mono : "Yu Gothic UI"
                         font.pixelSize: 10
                         font.weight: entryCard.isCopied ? Font.DemiBold : Font.Normal
                         color: entryCard.isCopied

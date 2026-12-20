@@ -25,7 +25,7 @@ Item {
     signal settingsRequested()
     signal closeRequested()
 
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
 
     function changeMonth(offset) {
         displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + offset, 1);

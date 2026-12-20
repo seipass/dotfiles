@@ -8,7 +8,7 @@ Item {
     id: root
     property var paletteColors: LivePalette.color
 
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
     implicitWidth: rowLay.implicitWidth

@@ -11,7 +11,8 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl("icons/fluent/" + root.name + ".svg")
+        visible: root.name !== ""
+        source: root.name ? Qt.resolvedUrl("icons/fluent/" + root.name + ".svg") : ""
         sourceSize.width: Math.max(24, Math.ceil(root.width * 2))
         sourceSize.height: Math.max(24, Math.ceil(root.height * 2))
         smooth: true

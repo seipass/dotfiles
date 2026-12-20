@@ -1135,6 +1135,11 @@ ShellRoot {
         actionHubController: actionHub
     }
 
+    Win11AltTab {
+        id: altTabSwitcher
+        shellState: root
+    }
+
     ActionHub {
         id: actionHub
         shellState: root

@@ -48,7 +48,7 @@ PanelWindow {
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
     readonly property string helperScript: Quickshell.env("HOME") + "/.config/quickshell/main/desktop-files.py"
 
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
 
     ListModel { id: itemsModel }
 

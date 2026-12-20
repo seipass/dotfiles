@@ -95,9 +95,21 @@ PanelWindow {
         opacity: root.opened ? 1.0 : 0.0
         transform: Translate {
             x: root.opened ? 0 : -40
-            Behavior on x { NumberAnimation { duration: root.opened ? Theme.motion.emphasized : Theme.motion.exit; easing.type: Easing.OutExpo } }
+            Behavior on x {
+                NumberAnimation {
+                    duration: root.opened ? Theme.motion.emphasized : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
         }
-        Behavior on opacity { NumberAnimation { duration: root.opened ? Theme.motion.standard : Theme.motion.exit; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.opened ? 150 : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+            }
+        }
 
         MouseArea { anchors.fill: parent }
 

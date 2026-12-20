@@ -101,15 +101,17 @@ PanelWindow {
             x: root.opened ? 0 : 28
             Behavior on x {
                 NumberAnimation {
-                    duration: root.opened ? Theme.motion.emphasized : Theme.motion.exit
-                    easing.type: Easing.OutExpo
+                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
             }
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: root.opened ? Theme.motion.standard : Theme.motion.exit
-                easing.type: Easing.OutCubic
+                duration: root.opened ? 140 : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }
         }
 

@@ -349,15 +349,17 @@ PanelWindow {
             y: launcherWindow.launcherOpen ? 0 : 28
             Behavior on y {
                 NumberAnimation {
-                    duration: launcherWindow.launcherOpen ? Theme.motion.emphasized : Theme.motion.exit
-                    easing.type: Easing.OutExpo
+                    duration: launcherWindow.launcherOpen ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: launcherWindow.launcherOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
             }
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: launcherWindow.launcherOpen ? Theme.motion.standard : Theme.motion.exit
-                easing.type: Easing.OutCubic
+                duration: launcherWindow.launcherOpen ? 140 : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: launcherWindow.launcherOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }
         }
 

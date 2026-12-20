@@ -24,6 +24,9 @@ PanelWindow {
     property string weatherDescription: ""
     property string weatherIcon: "weather-clear-symbolic"
     property string imeLabel: "A"
+    property bool imeReady: false
+    property bool imeOsdVisible: false
+    property bool imeMenuOpen: false
 
     readonly property var hyprMonitor: Hyprland.monitorFor(root.screen)
     readonly property bool fullscreenActive: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
@@ -67,6 +70,7 @@ PanelWindow {
         trayMenu.closeMenu();
         tools.closeTools();
         trayOverflowOpen = false;
+        imeMenuOpen = false;
         hoveredAppEntry = null;
         contextEntry = null;
     }
@@ -124,10 +128,35 @@ PanelWindow {
             notifCenter.closeFlyout();
             root.trayOverflowOpen = !root.trayOverflowOpen;
         }
+        function previewFirst(): void {
+            if (root.taskbarEntries.length > 0) {
+                const running = root.taskbarEntries.find(e => e.windows && e.windows.length > 0);
+                if (running) {
+                    root.hoveredAppX = (root.screen ? root.screen.width : 1920) / 2;
+                    root.hoveredAppEntry = running;
+                }
+            }
+        }
+        function imeMenu(): void {
+            quickSettings.closeFlyout();
+            notifCenter.closeFlyout();
+            root.imeMenuOpen = !root.imeMenuOpen;
+        }
+        function imeOsd(): void { root.flashImeOsd(); }
         function closeAll(): void { root.closeAllFlyouts(); }
     }
 
-    // Poll fcitx5 IME state for authentic Japanese Windows 11 taskbar ("あ" / "A")
+    // Poll fcitx5 IME state + flash authentic Windows 11 Center IME Mode Indicator ("あ" / "A") on change
+    function flashImeOsd() {
+        if (!root.hyprMonitor || !root.hyprMonitor.focused || root.fullscreenActive) return;
+        root.imeOsdVisible = true;
+        imeOsdTimer.restart();
+    }
+    Timer {
+        id: imeOsdTimer
+        interval: 750
+        onTriggered: root.imeOsdVisible = false
+    }
     Process {
         id: imeProbe
         command: ["fcitx5-remote"]
@@ -135,15 +164,174 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const state = this.text.trim();
-                root.imeLabel = (state === "2") ? "あ" : "A";
+                const nextLabel = (state === "2") ? "あ" : "A";
+                if (root.imeReady && nextLabel !== root.imeLabel) {
+                    root.imeLabel = nextLabel;
+                    root.flashImeOsd();
+                } else {
+                    root.imeLabel = nextLabel;
+                    root.imeReady = true;
+                }
             }
         }
     }
     Timer {
-        interval: 1500
+        interval: 450
         repeat: true
         running: !root.fullscreenActive
         onTriggered: if (!imeProbe.running) imeProbe.running = true
+    }
+
+    // Authentic Windows 11 Center-Screen IME Switch Indicator ("あ" / "A" 68x68 dark Acrylic box)
+    PanelWindow {
+        id: imeOsdWin
+        screen: root.screen
+        visible: root.imeOsdVisible || imeOsdCard.opacity > 0.01
+        anchors { left: true; right: true; top: true; bottom: true }
+        color: "transparent"
+        focusable: false
+        exclusionMode: ExclusionMode.Ignore
+        mask: Region { width: 0; height: 0 }
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "win11-acrylic"
+
+        Rectangle {
+            id: imeOsdCard
+            anchors.centerIn: parent
+            width: 88
+            height: 88
+            radius: 8
+            color: "#e6222222"
+            border.width: 1
+            border.color: "#2cffffff"
+            opacity: root.imeOsdVisible ? 1.0 : 0.0
+            scale: root.imeOsdVisible ? 1.0 : 0.94
+            Behavior on opacity { NumberAnimation { duration: root.imeOsdVisible ? 120 : 180; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
+
+            Text {
+                anchors.centerIn: parent
+                text: root.imeLabel
+                font.family: Theme.font.ui
+                font.pixelSize: 40
+                font.weight: Font.Light
+                color: "#ffffff"
+            }
+        }
+    }
+
+    // Authentic Windows 11 Japanese IME Right-Click Context Menu above Taskbar
+    PanelWindow {
+        id: imeMenuWin
+        screen: root.screen
+        visible: root.imeMenuOpen && !root.fullscreenActive
+        anchors { left: true; right: true; top: true; bottom: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "win11-acrylic"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.imeMenuOpen = false
+        }
+
+        Rectangle {
+            anchors {
+                right: parent.right
+                bottom: parent.bottom
+                rightMargin: 128
+                bottomMargin: Theme.shape.taskbarHeight + 8
+            }
+            width: 196
+            height: imeMenuCol.implicitHeight + 10
+            radius: 8
+            color: Theme.color.surfaceContainer
+            border.width: 1
+            border.color: Theme.color.outline
+
+            MouseArea { anchors.fill: parent }
+
+            ColumnLayout {
+                id: imeMenuCol
+                anchors.fill: parent
+                anchors.margins: 5
+                spacing: 2
+
+                Repeater {
+                    model: [
+                        { id: "hiragana", label: "ひらがな", key: "あ", active: root.imeLabel === "あ" },
+                        { id: "direct",   label: "半角英数", key: "A",  active: root.imeLabel === "A" }
+                    ]
+                    delegate: Rectangle {
+                        id: imOpt
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 32
+                        radius: 4
+                        color: imM.containsMouse ? Theme.color.surfaceHover : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                            Item {
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 6; height: 6; radius: 3
+                                    color: imOpt.modelData.active ? Theme.color.primary : "transparent"
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: imOpt.modelData.label
+                                font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
+                            }
+                            Text {
+                                text: imOpt.modelData.key
+                                font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceMuted
+                            }
+                        }
+                        MouseArea {
+                            id: imM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.imeMenuOpen = false;
+                                if (imOpt.modelData.id === "hiragana") {
+                                    Quickshell.execDetached(["fcitx5-remote", "-o"]);
+                                    root.imeLabel = "あ";
+                                } else {
+                                    Quickshell.execDetached(["fcitx5-remote", "-c"]);
+                                    root.imeLabel = "A";
+                                }
+                                root.flashImeOsd();
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.color.divider }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: 4
+                    color: imCfgM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                        FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "settings"; tint: Theme.color.onSurface }
+                        Text { text: "IME 設定"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                    }
+                    MouseArea {
+                        id: imCfgM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.imeMenuOpen = false;
+                            Quickshell.execDetached(["fcitx5-configtool"]);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Timer {
@@ -284,19 +472,39 @@ PanelWindow {
         }
     }
 
-    // Windows 11 App Window Hover Preview Cards
+    // Authentic Windows 11 App Window Hover Preview Cards (Live ScreencopyView Thumbnails!)
     PanelWindow {
         id: appPreviewWindow
         screen: root.screen
-        readonly property var entry: root.hoveredAppEntry
+        property var cachedEntry: null
+        property bool closing: false
+        readonly property bool shown: !root.fullscreenActive && !!root.hoveredAppEntry && (root.hoveredAppEntry.windows ? root.hoveredAppEntry.windows.length > 0 : false) && !root.contextEntry
+        readonly property var entry: shown ? root.hoveredAppEntry : cachedEntry
         readonly property var wins: entry && entry.windows ? entry.windows : []
-        readonly property bool shown: !root.fullscreenActive && !!entry && wins.length > 0 && !root.contextEntry
-        visible: shown
+        onShownChanged: {
+            if (shown) {
+                previewCloseTimer.stop();
+                closing = false;
+                cachedEntry = root.hoveredAppEntry;
+            } else if (cachedEntry) {
+                closing = true;
+                previewCloseTimer.restart();
+            }
+        }
+        Timer {
+            id: previewCloseTimer
+            interval: Theme.motion.flyoutExit + 15
+            onTriggered: {
+                appPreviewWindow.closing = false;
+                if (!appPreviewWindow.shown) appPreviewWindow.cachedEntry = null;
+            }
+        }
+        visible: shown || closing
         anchors { left: true; bottom: true }
-        margins.bottom: Theme.shape.taskbarHeight + 10
+        margins.bottom: Theme.shape.taskbarHeight + 8
         margins.left: Math.max(12, Math.min((root.screen ? root.screen.width : 1920) - implicitWidth - 12, Math.round(root.hoveredAppX - implicitWidth / 2)))
-        implicitWidth: Math.min(820, Math.max(216, previewRow.implicitWidth + 16))
-        implicitHeight: 152
+        implicitWidth: Math.min(1152, Math.max(236, previewRow.implicitWidth + 16))
+        implicitHeight: 170
         color: "transparent"
         focusable: false
         exclusionMode: ExclusionMode.Ignore
@@ -304,11 +512,30 @@ PanelWindow {
         WlrLayershell.namespace: "win11-acrylic"
 
         Rectangle {
+            id: previewFrame
             anchors.fill: parent
-            radius: Theme.shape.flyoutRadius
-            color: Theme.color.surfaceContainer
+            radius: 8
+            color: "#e6242424"
             border.width: 1
-            border.color: Theme.color.outline
+            border.color: "#24ffffff"
+            opacity: appPreviewWindow.shown ? 1.0 : 0.0
+            transform: Translate {
+                y: appPreviewWindow.shown ? 0 : 10
+                Behavior on y {
+                    NumberAnimation {
+                        duration: appPreviewWindow.shown ? 160 : Theme.motion.flyoutExit
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                    }
+                }
+            }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: appPreviewWindow.shown ? 130 : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
 
             MouseArea {
                 anchors.fill: parent
@@ -323,26 +550,29 @@ PanelWindow {
                 spacing: 8
 
                 Repeater {
-                    model: appPreviewWindow.wins.slice(0, 4)
+                    model: appPreviewWindow.wins.slice(0, 5)
                     delegate: Rectangle {
                         id: winCard
                         required property var modelData
-                        width: 200
-                        height: 136
-                        radius: Theme.shape.cardRadius
-                        color: winMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
-                        border.width: modelData.activated ? 1 : 0
-                        border.color: "#4460cdff"
+                        readonly property bool hovered: winHover.hovered || closeWinMouse.containsMouse
+                        width: 220
+                        height: 154
+                        radius: 6
+                        color: hovered ? "#12ffffff" : "transparent"
+                        Behavior on color { ColorAnimation { duration: 90 } }
+
+                        HoverHandler { id: winHover }
 
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: 8
+                            anchors.margins: 6
                             spacing: 6
 
                             // Card Header: App icon + Window Title + Red Hover Close
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                Layout.preferredHeight: 22
+                                spacing: 7
 
                                 IconImage {
                                     visible: !!appPreviewWindow.entry
@@ -353,16 +583,17 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     text: winCard.modelData.title || winCard.modelData.lastIpcObject?.title || "Window"
                                     font.family: Theme.font.ui
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     color: Theme.color.onSurface
                                     elide: Text.ElideRight
                                 }
                                 Rectangle {
-                                    width: 22; height: 22; radius: Theme.shape.controlRadius
+                                    visible: winCard.hovered
+                                    width: 22; height: 22; radius: 4
                                     color: closeWinMouse.containsMouse ? Theme.color.errorFill : "transparent"
                                     FluentIcon {
                                         anchors.centerIn: parent
-                                        implicitWidth: 11; implicitHeight: 11
+                                        implicitWidth: 10; implicitHeight: 10
                                         name: "close"
                                         tint: closeWinMouse.containsMouse ? "#ffffff" : Theme.color.onSurfaceVariant
                                     }
@@ -378,52 +609,21 @@ PanelWindow {
                                 }
                             }
 
-                            // Stylized Mini Window Preview Frame
+                            // Authentic Live ScreencopyView Window Preview Thumbnail
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                radius: Theme.shape.controlRadius
-                                color: "#191919"
+                                radius: 4
+                                color: "#181818"
                                 border.width: 1
-                                border.color: winCard.modelData.activated ? "#5560cdff" : Theme.color.outlineVariant
+                                border.color: winCard.hovered ? "#44ffffff" : "#18ffffff"
                                 clip: true
 
-                                // Mini titlebar strip
-                                Rectangle {
-                                    anchors { left: parent.left; right: parent.right; top: parent.top }
-                                    height: 16
-                                    color: "#252525"
-                                    Row {
-                                        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                                        spacing: 5
-                                        Rectangle { width: 5; height: 1; color: "#77ffffff" }
-                                        Rectangle { width: 5; height: 5; color: "transparent"; border.width: 1; border.color: "#77ffffff" }
-                                        Rectangle { width: 5; height: 5; color: "transparent"; border.width: 1; border.color: "#77ffffff" }
-                                    }
-                                }
-
-                                IconImage {
-                                    anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: 6
-                                    visible: !!appPreviewWindow.entry
-                                    source: visible ? Quickshell.iconPath(appPreviewWindow.entry.desktop?.icon || appPreviewWindow.entry.appId, "application-x-executable") : ""
-                                    implicitSize: 34
-                                    opacity: 0.9
-                                }
-
-                                Rectangle {
-                                    visible: winCard.modelData.activated
-                                    anchors { left: parent.left; bottom: parent.bottom; margins: 6 }
-                                    width: activeLbl.implicitWidth + 10; height: 16; radius: 3
-                                    color: Theme.color.primaryContainer
-                                    Text {
-                                        id: activeLbl
-                                        anchors.centerIn: parent
-                                        text: "アクティブ"
-                                        font.family: Theme.font.ui
-                                        font.pixelSize: 9
-                                        color: Theme.color.primary
-                                    }
+                                ScreencopyView {
+                                    anchors.fill: parent
+                                    captureSource: appPreviewWindow.shown ? winCard.modelData.wayland : null
+                                    live: appPreviewWindow.shown
+                                    paintCursor: false
                                 }
                             }
                         }
@@ -1007,20 +1207,20 @@ PanelWindow {
                 }
             }
 
-            // Japanese Windows 11 IME Indicator ("あ" / "A")
+            // Japanese Windows 11 IME Indicator ("あ" / "A") — LMB toggles + center OSD, RMB opens Win11 IME menu
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 28
+                implicitWidth: 30
                 implicitHeight: 40
                 radius: Theme.shape.controlRadius
-                color: imeMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                color: root.imeMenuOpen ? Theme.color.surfaceActive : (imeMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                 Text {
                     anchors.centerIn: parent
                     text: root.imeLabel
                     font.family: Theme.font.ui
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                     font.weight: Font.Normal
                     color: Theme.color.onSurface
                 }
@@ -1029,10 +1229,21 @@ PanelWindow {
                     id: imeMouse
                     anchors.fill: parent
                     hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        Quickshell.execDetached(["fcitx5-remote", "-t"]);
-                        root.imeLabel = (root.imeLabel === "あ") ? "A" : "あ";
+                    onClicked: function(event) {
+                        quickSettings.closeFlyout();
+                        notifCenter.closeFlyout();
+                        widgetsBoard.closeBoard();
+                        root.trayOverflowOpen = false;
+                        if (event.button === Qt.RightButton) {
+                            root.imeMenuOpen = !root.imeMenuOpen;
+                        } else {
+                            root.imeMenuOpen = false;
+                            Quickshell.execDetached(["fcitx5-remote", "-t"]);
+                            root.imeLabel = (root.imeLabel === "あ") ? "A" : "あ";
+                            root.flashImeOsd();
+                        }
                     }
                 }
             }

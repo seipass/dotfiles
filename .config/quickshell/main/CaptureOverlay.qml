@@ -358,7 +358,7 @@ Scope {
             WlrLayershell.keyboardFocus: root.active && isCurrentMonitor ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             anchors { left: true; right: true; top: true; bottom: true }
 
-            Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+            Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
             readonly property string fontName: uiFont.status === FontLoader.Ready ? uiFont.name : Qt.application.font.family
 
             onVisibleChanged: {

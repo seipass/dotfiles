@@ -2,6 +2,6 @@ import QtQuick
 import QtQuick.Controls
 
 QtQuick.Controls.Label {
-    font.family: "Noto Sans CJK JP"
+    font.family: "Yu Gothic UI"
     renderType: Text.NativeRendering
 }

@@ -148,8 +148,20 @@ PanelWindow {
         clip: true
         opacity: root.isOpen ? 1.0 : 0.0
         scale: root.isOpen ? 1.0 : 0.96
-        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutExpo } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.isOpen ? 140 : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.isOpen ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
+            }
+        }
 
         ColumnLayout {
             id: mainCol

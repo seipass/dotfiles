@@ -1145,7 +1145,7 @@ Item {
                     TextArea {
                         id: editorArea
                         wrapMode: TextEdit.Wrap
-                        font.family: "Noto Sans CJK JP"
+                        font.family: "Yu Gothic UI"
                         font.pixelSize: 13
                         color: LivePalette.color.onSurface
                         placeholderText: "# タイトル\n\nMarkdown で自由に書けます…\n- [ ] チェックリスト\n- [[別ノート]] でリンク\n- #タグ で整理"
@@ -1305,7 +1305,7 @@ Item {
             text: vault.renderInline(blk ? blk.text : "")
             textFormat: Text.RichText
             wrapMode: Text.Wrap
-            font.family: (blk && blk.level === 1) ? Theme.font.display : "Noto Sans CJK JP"
+            font.family: (blk && blk.level === 1) ? Theme.font.display : "Yu Gothic UI"
             font.pixelSize: blk ? (blk.level === 1 ? 19 : blk.level === 2 ? 15 : 13) : 14
             font.weight: Font.Bold
             color: (blk && blk.level <= 2) ? LivePalette.color.primary : LivePalette.color.onSurface

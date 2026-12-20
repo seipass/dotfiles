@@ -56,9 +56,21 @@ PanelWindow {
 
         transform: Translate {
             y: root.showing ? 0 : 10
-            Behavior on y { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutExpo } }
+            Behavior on y {
+                NumberAnimation {
+                    duration: root.showing ? Theme.motion.standard : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.showing ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
         }
-        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.showing ? 120 : 95
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.showing ? Theme.motion.enterCurve : Theme.motion.exitCurve
+            }
+        }
 
         RowLayout {
             anchors.fill: parent

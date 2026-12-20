@@ -267,20 +267,20 @@ PanelWindow {
     }
 
     readonly property string pageSubtitle: {
-        if (notificationsOpen) return "Recent activity and alerts";
+        if (notificationsOpen) return "最近の通知とアクティビティ";
         switch (detailPage) {
-        case "Customize": return "Colors, wallpapers, top bar & rail";
-        case "Colors": return "Material You dynamic theme & presets";
-        case "Wallpapers": return "Desktop backgrounds across displays";
-        case "Top Bar": return "Dynamic Island, AI Usage & Earthquake";
-        case "Bar & Weather": return "Rail toggles, clock & weather location";
-        case "Capture": return "Screenshot, recording, OCR & search";
-        case "Windows": return "Workspaces & active windows";
-        case "Daily Tools": return "Markdown notes, tasks, pomodoro & laps";
-        case "Clipboard": return "Copied text, images & pinned snippets";
-        case "Drop Shelf": return "Temporary drop tray for files, links & text";
-        case "Stream Deck": return "MK.2 brightness, pages & 5×3 key editor";
-        default: return "Dotfiles hub & quick controls";
+        case "Customize": return "壁紙、デスクトップ、表示設定";
+        case "Colors": return "カラーと外観";
+        case "Wallpapers": return "壁紙と Wallpaper Engine";
+        case "Top Bar": return "ステータス表示と地震情報";
+        case "Bar & Weather": return "時計と天気の地域設定";
+        case "Capture": return "スクリーンショット、録画、OCR";
+        case "Windows": return "ウィンドウと仮想デスクトップ";
+        case "Daily Tools": return "メモ、タスク、フォーカス タイマー";
+        case "Clipboard": return "コピー履歴とピン留め項目";
+        case "Drop Shelf": return "一時的なファイル・URL・テキスト置き場";
+        case "Stream Deck": return "明るさ、ページ、5×3 キー設定";
+        default: return "";
         }
     }
 
@@ -683,8 +683,9 @@ PanelWindow {
         Behavior on slideWidth {
             enabled: !root.alertsOnly && !root.resizing && !root.widthResetting
             NumberAnimation {
-                duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: Easing.OutCubic
+                duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }
         }
         x: root.alertsOnly ? (parent.width - panelWidth - 12) : 12
@@ -703,155 +704,58 @@ PanelWindow {
         anchors.bottom: parent.bottom
         width: reveal.panelWidth
         opacity: root.alertsOnly ? (root.opened ? 1.0 : 0.0) : 1.0
-        scale: root.alertsOnly ? (root.opened ? 1.0 : 0.86) : 1.0
+        scale: root.alertsOnly ? (root.opened ? 1.0 : 0.96) : 1.0
         transformOrigin: root.alertsOnly ? Item.TopRight : Item.Left
         transform: Translate {
             x: root.alertsOnly ? (root.opened ? 0 : 18) : 0
-            y: root.alertsOnly ? (root.opened ? 0 : -14) : 0
+            y: root.alertsOnly ? (root.opened ? 0 : -10) : 0
             Behavior on x {
                 enabled: root.alertsOnly
                 NumberAnimation {
-                    duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
+                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
             }
             Behavior on y {
                 enabled: root.alertsOnly
                 NumberAnimation {
-                    duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
+                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
             }
         }
         Behavior on opacity {
             enabled: root.alertsOnly
-            NumberAnimation { duration: root.opened ? Theme.motion.fast : Theme.motion.exit; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.opened ? 140 : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
+            }
         }
         Behavior on scale {
             enabled: root.alertsOnly
             NumberAnimation {
-                duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
+                duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }
         }
 
         // Alerts popup background (standard rounded floating sheet)
+        // Authentic Windows 11 Acrylic Panel Surface (8px radius, crisp 1px border, no M3 concave silhouette)
         Rectangle {
-            visible: root.alertsOnly
             anchors.fill: parent
-            radius: Theme.shape.dialogRadius
-            color: LivePalette.color.surface
+            radius: 8
+            color: "#ea222222"
+            border.width: 1
+            border.color: "#24ffffff"
             clip: true
         }
 
-        // Quick Tools unified GPU-curved morphing silhouette (Convex 28px Drawer <-> Concave 25px ShellFrame Dock)
-        Shape {
-            id: panelShape
-            visible: !root.alertsOnly
-            readonly property real w: panel.width
-            readonly property real h: panel.height
-            readonly property real rOut: Math.min(root.convexRadius, h * 0.5)
-            readonly property real rIn: Math.min(reveal.activeConcave, h * 0.5)
-            readonly property real k: 0.55228475
-
-            x: 0
-            y: 0
-            width: w + rIn
-            height: h
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                fillColor: LivePalette.color.surface
-                strokeWidth: 0
-                Behavior on fillColor { ColorAnimation { duration: Theme.motion.fast } }
-
-                startX: 0
-                startY: 0
-                PathLine { x: panelShape.w - panelShape.rOut + panelShape.rIn; y: 0 }
-
-                // Top-right corner: smoothly morphs convex drawer arc <-> concave ShellFrame fillet
-                PathCubic {
-                    control1X: panelShape.w - (panelShape.rOut - panelShape.rIn) * (1 - panelShape.k)
-                    control1Y: 0
-                    control2X: panelShape.w
-                    control2Y: (panelShape.rOut + panelShape.rIn) * (1 - panelShape.k)
-                    x: panelShape.w
-                    y: panelShape.rOut + panelShape.rIn
-                }
-
-                // Right vertical edge
-                PathLine { x: panelShape.w; y: panelShape.h - (panelShape.rOut + panelShape.rIn) }
-
-                // Bottom-right corner: smoothly morphs convex drawer arc <-> concave ShellFrame fillet
-                PathCubic {
-                    control1X: panelShape.w
-                    control1Y: panelShape.h - (panelShape.rOut + panelShape.rIn) * (1 - panelShape.k)
-                    control2X: panelShape.w - (panelShape.rOut - panelShape.rIn) * (1 - panelShape.k)
-                    control2Y: panelShape.h
-                    x: panelShape.w - panelShape.rOut + panelShape.rIn
-                    y: panelShape.h
-                }
-
-                PathLine { x: 0; y: panelShape.h }
-                PathLine { x: 0; y: 0 }
-            }
-        }
-
-        // Architectural left hairline separating the 60px Left Rail from docked Quick Tools
-        Rectangle {
-            visible: !root.alertsOnly && opacity > 0.005
-            anchors {
-                left: parent.left
-                top: parent.top
-                bottom: parent.bottom
-                topMargin: 18
-                bottomMargin: 18
-            }
-            width: 1
-            radius: 0.5
-            color: LivePalette.color.outlineVariant
-            opacity: 0.42 * root.dockProgress
-        }
-
-        // Subtle floating-drawer right rim highlight (dissolves smoothly on dock)
-        Rectangle {
-            visible: !root.alertsOnly && opacity > 0.005
-            anchors {
-                right: parent.right
-                top: parent.top
-                bottom: parent.bottom
-                topMargin: Theme.shape.dialogRadius
-                bottomMargin: Theme.shape.dialogRadius
-            }
-            width: 1
-            color: LivePalette.color.onSurface
-            opacity: 0.07 * (1.0 - root.dockProgress)
-        }
-
-        // Tactile magnetic-lock accent shimmer sweeping the newly fused right edge when docked
-        Rectangle {
-            id: dockShimmer
-            visible: !root.alertsOnly && opacity > 0.005
-            anchors {
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-            }
-            width: 2
-            height: Math.max(0, panel.height - Theme.shape.frameInnerRadius * 2)
-            radius: 1
-            opacity: 0
-            transformOrigin: Item.Center
-            property real bloomScale: 0.25
-            transform: Scale { yScale: dockShimmer.bloomScale; origin.y: dockShimmer.height * 0.5 }
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.22; color: LivePalette.color.primary }
-                GradientStop { position: 0.50; color: LivePalette.color.primary }
-                GradientStop { position: 0.78; color: LivePalette.color.primary }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
+        // Hidden shim preserving dockShimmer animation target compatibility
+        Item { id: dockShimmer; visible: false; property real bloomScale: 1.0 }
 
         ParallelAnimation {
             id: dockLockAnim
@@ -914,7 +818,7 @@ PanelWindow {
             palette.highlightedText: LivePalette.color.onSurface
             palette.placeholderText: LivePalette.color.onSurfaceVariant
 
-            Item { id: toolsFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
+            Item { id: toolsFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
 
             Keys.onEscapePressed: {
                 if (root.detailPage) root.navigateBack();
@@ -969,32 +873,23 @@ PanelWindow {
 
                             Text {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: 40
-                                Layout.maximumWidth: implicitWidth
-                                text: root.detailPage || (root.notificationsOpen ? "Notifications" : "Quick Tools")
-                                font.family: Theme.font.display
-                                color: LivePalette.color.onSurface
-                                font.pixelSize: 20
+                                text: root.detailPage || (root.notificationsOpen ? "通知" : "クイック ツール")
+                                font.family: Theme.font.ui
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                                font.pixelSize: 18
                                 elide: Text.ElideRight
                             }
 
-                            // Tactile M3 Expressive "Pinned" status pill (appears smoothly when docked)
+                            // Compact Win11 Pinned indicator pill (appears when docked)
                             Rectangle {
                                 id: pinnedBadge
-                                visible: !root.alertsOnly && opacity > 0.01
+                                visible: !root.alertsOnly && root.dockOccupied
                                 Layout.alignment: Qt.AlignVCenter
-                                implicitWidth: pinnedBadgeRow.implicitWidth + 14
+                                implicitWidth: pinnedBadgeRow.implicitWidth + 12
                                 implicitHeight: 20
-                                radius: 10
-                                color: LivePalette.color.primaryContainer
-                                opacity: root.dockOccupied ? 1.0 : 0.0
-                                scale: root.dockOccupied ? 1.0 : 0.86
-                                transform: Translate {
-                                    x: root.dockOccupied ? 0 : -6
-                                    Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                                }
-                                Behavior on opacity { NumberAnimation { duration: root.dockOccupied ? 220 : 140; easing.type: Easing.OutCubic } }
-                                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic} }
+                                radius: 4
+                                color: Theme.color.primaryContainer
 
                                 Row {
                                     id: pinnedBadgeRow
@@ -1003,19 +898,17 @@ PanelWindow {
                                     Rectangle {
                                         width: 5; height: 5; radius: 2.5
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: LivePalette.color.primary
+                                        color: Theme.color.primary
                                     }
                                     Text {
-                                        text: "Pinned"
-                                        font.family: toolsFont.name || Qt.application.font.family
+                                        text: "固定"
+                                        font.family: Theme.font.ui
                                         font.pixelSize: 10
                                         font.weight: Font.DemiBold
-                                        color: LivePalette.color.primary
+                                        color: Theme.color.primary
                                     }
                                 }
                             }
-
-                            Item { Layout.fillWidth: true }
                         }
 
                         Text {
@@ -1028,56 +921,37 @@ PanelWindow {
                         }
                     }
 
-                    // Pin Toggle + Close Header Action Pair
+                    // Authentic Windows 11 Header Icon Buttons (Pin + Close)
                     Row {
                         Layout.alignment: Qt.AlignVCenter
-                        spacing: 6
+                        spacing: 4
 
-                        // M3 Expressive Pin Dock Toggle Button (left of Close button)
                         Rectangle {
                             id: pinBtn
                             visible: !root.alertsOnly
-                            width: 38
-                            height: 38
+                            width: 32
+                            height: 32
                             radius: 4
-                            color: root.pinned ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
-                            scale: pinMouse.pressed ? 0.88 : (pinMouse.containsMouse ? 1.05 : 1.0)
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                            color: root.pinned
+                                ? (pinMouse.containsMouse ? Theme.color.primaryHover : Theme.color.primary)
+                                : (pinMouse.pressed ? Theme.color.surfacePressed : (pinMouse.containsMouse ? Theme.color.surfaceHover : "transparent"))
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: parent.radius
-                                color: root.pinned ? LivePalette.color.onPrimary : LivePalette.color.onSurface
-                                opacity: pinMouse.pressed ? 0.16 : pinMouse.containsMouse ? 0.08 : 0
-                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                            }
-
-                            SymbolIcon {
+                            FluentIcon {
                                 id: pinGlyph
                                 anchors.centerIn: parent
-                                implicitWidth: 17
-                                implicitHeight: 17
-                                iconName: "view-pin-symbolic"
-                                tint: root.pinned
-                                    ? LivePalette.color.onPrimary
-                                    : (pinMouse.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurface)
-                                rotation: root.pinned ? 0 : 42
-                                Behavior on rotation {
-                                    NumberAnimation {
-                                        duration: Theme.motion.spatial
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                                implicitWidth: 14
+                                implicitHeight: 14
+                                name: "pin"
+                                tint: root.pinned ? Theme.color.onPrimary : Theme.color.onSurface
                                 property real plungeY: 0
                                 transform: Translate { y: pinGlyph.plungeY }
                             }
 
                             SequentialAnimation {
                                 id: pinPlungeAnim
-                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 2.6; duration: 110; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 0; duration: 240; easing.type: Easing.OutCubic}
+                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 2; duration: 90; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 0; duration: 150; easing.type: Easing.OutCubic }
                             }
 
                             MouseArea {
@@ -1085,15 +959,34 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                Accessible.name: root.pinned ? "Unpin quick tools" : "Pin quick tools"
+                                Accessible.name: root.pinned ? "固定解除" : "画面端に固定"
                                 onClicked: root.pinned = !root.pinned
                             }
                         }
 
-                        HeaderIconButton {
-                            iconName: "window-close-symbolic"
-                            label: "Close quick tools"
-                            onClicked: root.closeTools()
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 4
+                            color: closeToolsM.pressed ? Theme.color.surfacePressed : (closeToolsM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                            FluentIcon {
+                                anchors.centerIn: parent
+                                implicitWidth: 12
+                                implicitHeight: 12
+                                name: "close"
+                                tint: Theme.color.onSurface
+                            }
+
+                            MouseArea {
+                                id: closeToolsM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                Accessible.name: "閉じる"
+                                onClicked: root.closeTools()
+                            }
                         }
                     }
                 }
@@ -1150,271 +1043,7 @@ PanelWindow {
                                 width: parent.width
                                 spacing: 14
 
-                                // Mini System Controls: Split-Action Network & Bluetooth
-                                GridLayout {
-                                    Layout.fillWidth: true
-                                    columns: 2
-                                    rowSpacing: 8
-                                    columnSpacing: 8
-
-                                    QuickTile {
-                                        Layout.fillWidth: true
-                                        splitAction: true
-                                        iconName: root.networkLabel === "ETH" ? "network-wired-symbolic" : "network-wireless-symbolic"
-                                        title: "Network"
-                                        subtitle: root.networkLabel === "WIFI" ? (root.currentSsid || "Wi-Fi active")
-                                                : root.networkLabel === "ETH" ? (root.wifiRadioEnabled ? "Ethernet · Wi-Fi" : "Ethernet")
-                                                : root.wifiRadioEnabled ? "Disconnected" : "Wi-Fi off"
-                                        active: root.networkConnected
-                                        onClicked: root.toggleWifiRadio()
-                                        onSecondaryClicked: root.openSystemPage(0)
-                                    }
-
-                                    QuickTile {
-                                        Layout.fillWidth: true
-                                        splitAction: true
-                                        chevronExpanded: root.bluetoothDrawerOpen
-                                        iconName: "bluetooth-symbolic"
-                                        title: "Bluetooth"
-                                        subtitle: !root.bluetoothStatus ? "Checking…"
-                                                : !root.bluetoothPowered ? "Off"
-                                                : root.connectedBluetooth.length === 1 ? root.connectedBluetooth[0].name
-                                                : root.connectedBluetooth.length > 1 ? root.connectedBluetooth.length + " connected"
-                                                : "On"
-                                        active: root.bluetoothPowered
-                                        onClicked: root.toggleBluetoothPower()
-                                        onSecondaryClicked: {
-                                            root.bluetoothDrawerOpen = !root.bluetoothDrawerOpen;
-                                            if (root.bluetoothDrawerOpen) root.refreshBluetooth();
-                                        }
-                                    }
-                                }
-
-                                // Collapsible Inline Bluetooth Quick-Device Panel (M3 Expressive animated reveal)
-                                Rectangle {
-                                    visible: implicitHeight > 1
-                                    clip: true
-                                    Layout.fillWidth: true
-                                    radius: root.bluetoothDrawerOpen ? 20 : 12
-                                    color: LivePalette.color.surfaceContainer
-                                    opacity: root.bluetoothDrawerOpen ? 1.0 : 0.0
-                                    implicitHeight: root.bluetoothDrawerOpen ? (btDrawerCol.implicitHeight + 22) : 0
-                                    transform: Translate {
-                                        y: root.bluetoothDrawerOpen ? 0 : -8
-                                        Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                    }
-                                    Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic } }
-                                    Behavior on opacity { NumberAnimation { duration: root.bluetoothDrawerOpen ? Theme.motion.fast + 40 : 110; easing.type: Easing.OutCubic } }
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
-
-                                    ColumnLayout {
-                                        id: btDrawerCol
-                                        anchors.fill: parent
-                                        anchors.margins: 11
-                                        spacing: 6
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-                                            Text {
-                                                text: "Bluetooth devices"
-                                                font.pixelSize: 11
-                                                font.weight: Font.DemiBold
-                                                color: LivePalette.color.onSurfaceVariant
-                                            }
-                                            Item { Layout.fillWidth: true }
-                                            Rectangle {
-                                                width: 24; height: 24; radius: 12
-                                                color: btRefMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                                SymbolIcon {
-                                                    anchors.centerIn: parent
-                                                    implicitWidth: 12; implicitHeight: 12
-                                                    iconName: "view-refresh-symbolic"
-                                                    tint: LivePalette.color.onSurfaceVariant
-                                                }
-                                                MouseArea {
-                                                    id: btRefMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.refreshBluetooth()
-                                                }
-                                            }
-                                            Rectangle {
-                                                radius: 10
-                                                implicitWidth: btAllTxt.implicitWidth + 12
-                                                implicitHeight: 24
-                                                color: btAllMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                                Text {
-                                                    id: btAllTxt
-                                                    anchors.centerIn: parent
-                                                    text: "Settings ›"
-                                                    font.pixelSize: 10
-                                                    font.weight: Font.Medium
-                                                    color: LivePalette.color.primary
-                                                }
-                                                MouseArea {
-                                                    id: btAllMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.openSystemPage(1)
-                                                }
-                                            }
-                                        }
-
-                                        Repeater {
-                                            model: root.bluetoothPowered ? root.pairedBluetooth : []
-                                            delegate: Rectangle {
-                                                id: btDevRow
-                                                required property var modelData
-                                                readonly property bool connected: root.isBtConnected(modelData.address)
-                                                readonly property bool busy: root.btBusyAddress === modelData.address
-                                                Layout.fillWidth: true
-                                                implicitHeight: 38
-                                                radius: 4
-                                                color: connected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
-                                                opacity: busy ? 0.6 : 1.0
-                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 11; anchors.rightMargin: 11
-                                                    spacing: 8
-                                                    SymbolIcon {
-                                                        implicitWidth: 14; implicitHeight: 14
-                                                        iconName: "bluetooth-symbolic"
-                                                        tint: btDevRow.connected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                    }
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: btDevRow.modelData.name
-                                                        font.pixelSize: 12
-                                                        font.weight: btDevRow.connected ? Font.DemiBold : Font.Normal
-                                                        color: LivePalette.color.onSurface
-                                                        elide: Text.ElideRight
-                                                    }
-                                                    Text {
-                                                        text: btDevRow.busy ? "…" : (btDevRow.connected ? "Connected" : "Connect")
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.Medium
-                                                        color: btDevRow.connected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                    }
-                                                }
-                                                MouseArea {
-                                                    id: btDevMouse
-                                                    anchors.fill: parent
-                                                    enabled: !btDevRow.busy
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.toggleBluetoothDevice(btDevRow.modelData.address, btDevRow.connected)
-                                                }
-                                            }
-                                        }
-
-                                        Text {
-                                            visible: !root.bluetoothPowered || root.pairedBluetooth.length === 0
-                                            Layout.fillWidth: true
-                                            Layout.leftMargin: 2
-                                            text: !root.bluetoothPowered
-                                                ? "Bluetooth はオフです（タイルをクリックでON）"
-                                                : "ペアリング済みデバイスはありません"
-                                            font.pixelSize: 11
-                                            color: LivePalette.color.onSurfaceVariant
-                                        }
-                                    }
-                                }
-
-                                // 3-Pill Utility Toggles (Silent / Keep Awake / Night Light)
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    Repeater {
-                                        model: [
-                                            {
-                                                key: "dnd",
-                                                label: "Silent",
-                                                icon: (root.shellState?.doNotDisturb ?? false)
-                                                    ? "notifications-disabled-symbolic"
-                                                    : "preferences-system-notifications-symbolic",
-                                                active: !!(root.shellState?.doNotDisturb)
-                                            },
-                                            {
-                                                key: "caffeine",
-                                                label: "Awake",
-                                                icon: "preferences-desktop-screensaver-symbolic",
-                                                active: !!(root.shellState?.caffeineActive)
-                                            },
-                                            {
-                                                key: "night",
-                                                label: "Night",
-                                                icon: "night-light-symbolic",
-                                                active: !!(root.shellState?.nightLightActive)
-                                            }
-                                        ]
-                                        delegate: Rectangle {
-                                            id: modeChip
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            implicitHeight: 42
-                                            radius: 4
-                                            color: modelData.active ? LivePalette.color.primary : LivePalette.color.surfaceContainer
-                                            scale: modeMouse.pressed ? 0.94 : 1.0
-                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
-                                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                radius: parent.radius
-                                                color: modeChip.modelData.active ? LivePalette.color.onPrimary : LivePalette.color.onSurface
-                                                opacity: modeMouse.pressed ? 0.14 : (modeMouse.containsMouse ? 0.08 : 0)
-                                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                                            }
-
-                                            Row {
-                                                anchors.centerIn: parent
-                                                spacing: 6
-                                                SymbolIcon {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    implicitWidth: 15; implicitHeight: 15
-                                                    iconName: modeChip.modelData.icon
-                                                    scale: modeMouse.pressed ? 0.85 : (modeChip.modelData.active ? 1.12 : (modeMouse.containsMouse ? 1.10 : 1.0))
-                                                    rotation: modeChip.modelData.active
-                                                        ? (modeChip.modelData.key === "night" ? -16 : (modeChip.modelData.key === "dnd" ? -10 : 0))
-                                                        : 0
-                                                    tint: modeChip.modelData.active ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
-                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
-                                                }
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: modeChip.modelData.label
-                                                    font.pixelSize: 12
-                                                    font.weight: modeChip.modelData.active ? Font.DemiBold : Font.Medium
-                                                    color: modeChip.modelData.active ? LivePalette.color.onPrimary : LivePalette.color.onSurface
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                id: modeMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    if (!root.shellState) return;
-                                                    if (modeChip.modelData.key === "dnd") root.shellState.doNotDisturb = !root.shellState.doNotDisturb;
-                                                    else if (modeChip.modelData.key === "caffeine") root.shellState.toggleCaffeine();
-                                                    else if (modeChip.modelData.key === "night") root.shellState.toggleNightLight();
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Quick Capture 1-Click Action Bar
+                                // 1. Snipping & Capture Quick Strip (Windows 11 style 4-button row)
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 6
@@ -1422,919 +1051,145 @@ PanelWindow {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
-                                            text: (root.shellState?.recordingActive) ? "Recording" : "Capture"
-                                            font.pixelSize: 12
-                                            font.weight: Font.DemiBold
-                                            color: (root.shellState?.recordingActive) ? LivePalette.color.error : LivePalette.color.onSurfaceVariant
+                                            text: "切り取りとスケッチ"
+                                            font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.DemiBold
+                                            color: Theme.color.onSurfaceVariant
                                         }
                                         Item { Layout.fillWidth: true }
-                                        Rectangle {
-                                            radius: 9
-                                            implicitWidth: capMoreTxt.implicitWidth + 10
-                                            implicitHeight: 20
-                                            color: capMoreMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                            Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                            Text {
-                                                id: capMoreTxt
-                                                anchors.centerIn: parent
-                                                text: "More ›"
-                                                font.pixelSize: 10
-                                                font.weight: Font.Medium
-                                                color: LivePalette.color.onSurfaceVariant
-                                            }
-                                            MouseArea {
-                                                id: capMoreMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.detailPage = "Capture"
-                                            }
+                                        Text {
+                                            text: "詳細 ›"
+                                            font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.primary
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.detailPage = "Capture" }
                                         }
                                     }
 
-                                    RowLayout {
+                                    GridLayout {
                                         Layout.fillWidth: true
-                                        spacing: 6
+                                        columns: 4
+                                        columnSpacing: 6
 
                                         Repeater {
                                             model: [
-                                                { mode: "screenshot", label: "Shot", icon: "camera-photo-symbolic", isRec: false },
-                                                {
-                                                    mode: "record",
-                                                    label: (root.shellState?.recordingActive)
-                                                        ? (Math.floor((root.shellState?.recordingSeconds ?? 0) / 60) + ":" + String((root.shellState?.recordingSeconds ?? 0) % 60).padStart(2, "0"))
-                                                        : "Rec",
-                                                    icon: (root.shellState?.recordingActive) ? "media-playback-stop-symbolic" : "media-record-symbolic",
-                                                    isRec: !!(root.shellState?.recordingActive)
-                                                },
-                                                { mode: "ocr", label: "OCR", icon: "edit-find-symbolic", isRec: false },
-                                                { mode: "quicksave", label: "Save", icon: "document-save-symbolic", isRec: false }
+                                                { id: "screenshot", label: "切り取り", icon: "snip" },
+                                                { id: "record", label: "画面録画", icon: "record" },
+                                                { id: "ocr", label: "文字認識", icon: "search" },
+                                                { id: "quicksave", label: "すぐ保存", icon: "camera" }
                                             ]
                                             delegate: Rectangle {
                                                 id: capBtn
                                                 required property var modelData
                                                 Layout.fillWidth: true
-                                                implicitHeight: 54
-                                                radius: 4
-                                                color: modelData.isRec ? LivePalette.color.errorContainer : LivePalette.color.surfaceContainer
-                                                scale: capBtnMouse.pressed ? 0.93 : 1.0
-                                                opacity: root.capturePending ? 0.55 : 1.0
-                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-
-                                                Rectangle {
-                                                    anchors.fill: parent; radius: parent.radius
-                                                    color: capBtn.modelData.isRec ? LivePalette.color.error : LivePalette.color.onSurface
-                                                    opacity: capBtnMouse.pressed ? 0.14 : (capBtnMouse.containsMouse ? 0.08 : 0)
-                                                    Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                                                }
+                                                Layout.preferredHeight: 62
+                                                radius: 6
+                                                color: capM.containsMouse ? "#363636" : "#2c2c2c"
+                                                border.width: 1; border.color: "#16ffffff"
+                                                Behavior on color { ColorAnimation { duration: 90 } }
 
                                                 Column {
                                                     anchors.centerIn: parent
-                                                    spacing: 4
-                                                    SymbolIcon {
+                                                    spacing: 5
+                                                    FluentIcon {
                                                         anchors.horizontalCenter: parent.horizontalCenter
-                                                        implicitWidth: 16; implicitHeight: 16
-                                                        iconName: capBtn.modelData.icon
-                                                        scale: capBtnMouse.pressed ? 0.84 : (capBtnMouse.containsMouse ? 1.16 : 1.0)
-                                                        transform: Translate {
-                                                            y: capBtnMouse.containsMouse && !capBtnMouse.pressed ? -1.5 : 0
-                                                            Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                        }
-                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                        SequentialAnimation on opacity {
-                                                            running: capBtn.modelData.isRec && root.opened
-                                                            loops: Animation.Infinite
-                                                            NumberAnimation { to: 0.45; duration: 520; easing.type: Easing.InOutSine }
-                                                            NumberAnimation { to: 1.0; duration: 520; easing.type: Easing.InOutSine }
-                                                        }
-                                                        tint: capBtn.modelData.isRec
-                                                            ? LivePalette.color.error
-                                                            : (capBtnMouse.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurface)
+                                                        implicitWidth: 18; implicitHeight: 18
+                                                        name: capBtn.modelData.icon
+                                                        tint: Theme.color.onSurface
                                                     }
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         text: capBtn.modelData.label
-                                                        font.family: capBtn.modelData.isRec ? Theme.font.mono : "Noto Sans CJK JP"
-                                                        font.pixelSize: 10
-                                                        font.weight: capBtn.modelData.isRec ? Font.Bold : Font.Medium
-                                                        color: capBtn.modelData.isRec ? LivePalette.color.error : LivePalette.color.onSurfaceVariant
+                                                        font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurface
                                                     }
                                                 }
-
                                                 MouseArea {
-                                                    id: capBtnMouse
-                                                    anchors.fill: parent
-                                                    enabled: !root.capturePending
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (capBtn.modelData.mode === "record" && root.shellState?.recordingActive) {
-                                                            root.shellState.stopRecording();
-                                                        } else {
-                                                            root.triggerCapture(capBtn.modelData.mode);
-                                                        }
-                                                    }
+                                                    id: capM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.triggerCapture(capBtn.modelData.id)
                                                 }
                                             }
                                         }
                                     }
                                 }
 
-                                // Now Playing Card
-                                Rectangle {
-                                    visible: !!root.activePlayer
-                                    Layout.fillWidth: true
-                                    radius: 8
-                                    color: root.activePlayer?.isPlaying
-                                        ? LivePalette.color.primaryContainer
-                                        : LivePalette.color.surfaceContainer
-                                    implicitHeight: 74
-                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-                                        spacing: 10
-
-                                        ClippingRectangle {
-                                            Layout.preferredWidth: 46
-                                            Layout.preferredHeight: 46
-                                            radius: 6
-                                            color: LivePalette.color.surfaceContainerHigh
-
-                                            Image {
-                                                anchors.fill: parent
-                                                source: root.activePlayer?.trackArtUrl ?? ""
-                                                fillMode: Image.PreserveAspectCrop
-                                                visible: status === Image.Ready
-                                            }
-                                            SymbolIcon {
-                                                anchors.centerIn: parent
-                                                visible: !(root.activePlayer?.trackArtUrl)
-                                                implicitWidth: 20
-                                                implicitHeight: 20
-                                                iconName: "audio-x-generic-symbolic"
-                                                tint: LivePalette.color.primary
-                                            }
-                                        }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 2
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: root.activePlayer?.trackTitle || root.activePlayer?.identity || "Media"
-                                                textFormat: Text.PlainText
-                                                font.pixelSize: 13
-                                                font.weight: Font.DemiBold
-                                                color: LivePalette.color.onSurface
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: root.activePlayer?.trackArtist || (root.activePlayer?.isPlaying ? "Playing" : "Paused")
-                                                textFormat: Text.PlainText
-                                                font.pixelSize: 11
-                                                color: LivePalette.color.onSurfaceVariant
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-
-                                        Row {
-                                            spacing: 4
-                                            HeaderIconButton {
-                                                implicitWidth: 30; implicitHeight: 30; radius: 6
-                                                iconName: "media-skip-backward-symbolic"
-                                                label: "Previous track"
-                                                onClicked: if (root.activePlayer) root.activePlayer.previous()
-                                            }
-                                            Rectangle {
-                                                width: 34; height: 34
-                                                radius: 4
-                                                color: playMouse.pressed ? Qt.darker(LivePalette.color.primary, 1.12)
-                                                     : playMouse.containsMouse ? Qt.lighter(LivePalette.color.primary, 1.08)
-                                                     : LivePalette.color.primary
-                                                scale: playMouse.pressed ? 0.90 : (playMouse.containsMouse ? 1.05 : 1.0)
-                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
-                                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-
-                                                SymbolIcon {
-                                                    anchors.centerIn: parent
-                                                    implicitWidth: 16; implicitHeight: 16
-                                                    iconName: root.activePlayer?.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                                                    tint: LivePalette.color.onPrimary
-                                                }
-                                                MouseArea {
-                                                    id: playMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: if (root.activePlayer) root.activePlayer.togglePlaying()
-                                                }
-                                            }
-                                            HeaderIconButton {
-                                                implicitWidth: 30; implicitHeight: 30; radius: 6
-                                                iconName: "media-skip-forward-symbolic"
-                                                label: "Next track"
-                                                onClicked: if (root.activePlayer) root.activePlayer.next()
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Mini Audio & Display Sliders (+ Mic Mute, Output Picker & App Mixer)
+                                // 2. Drop Shelf Clean Windows 11 Card
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    radius: 8
-                                    color: LivePalette.color.surfaceContainer
-                                    implicitHeight: controlsCol.implicitHeight + 28
+                                    implicitHeight: dropCol.implicitHeight + 24
+                                    radius: 6
+                                    color: globalDropArea.containsDrag ? "#2460cdff" : "#2c2c2c"
+                                    border.width: 1
+                                    border.color: globalDropArea.containsDrag ? Theme.color.primary : "#16ffffff"
+                                    Behavior on color { ColorAnimation { duration: 100 } }
 
                                     ColumnLayout {
-                                        id: controlsCol
+                                        id: dropCol
                                         anchors.fill: parent
-                                        anchors.margins: 14
-                                        spacing: 12
+                                        anchors.margins: 12
+                                        spacing: 8
 
-                                        ColumnLayout {
+                                        RowLayout {
                                             Layout.fillWidth: true
-                                            spacing: 6
+                                            spacing: 8
 
-                                            RowLayout {
+                                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "folder"; tint: Theme.color.primary }
+                                            Text {
                                                 Layout.fillWidth: true
-                                                spacing: 6
-
-                                                Rectangle {
-                                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 6
-                                                    color: muteMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                                    SymbolIcon {
-                                                        anchors.centerIn: parent
-                                                        implicitWidth: 16; implicitHeight: 16
-                                                        iconName: root.shellState?.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                                                        tint: root.shellState?.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
-                                                    }
-                                                    MouseArea {
-                                                        id: muteMouse
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-                                                    }
-                                                }
-
-                                                ColumnLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 0
-                                                    Text {
-                                                        text: "Volume"
-                                                        color: LivePalette.color.onSurface
-                                                        font.pixelSize: 13
-                                                        font.weight: Font.Medium
-                                                    }
-                                                    Text {
-                                                        visible: root.activeSinkLabel !== ""
-                                                        Layout.fillWidth: true
-                                                        text: root.activeSinkLabel
-                                                        color: LivePalette.color.onSurfaceVariant
-                                                        font.pixelSize: 10
-                                                        elide: Text.ElideRight
-                                                    }
-                                                }
-
-                                                // Instant Mic Mute pill button
-                                                Rectangle {
-                                                    visible: root.shellState?.micAvailable ?? false
-                                                    implicitWidth: 28; implicitHeight: 24
-                                                    radius: 4
-                                                    color: (root.shellState?.micMuted)
-                                                        ? LivePalette.color.errorContainer
-                                                        : (micBtnMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
-                                                    scale: micBtnMouse.pressed ? 0.90 : 1.0
-                                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-
-                                                    SymbolIcon {
-                                                        anchors.centerIn: parent
-                                                        implicitWidth: 13; implicitHeight: 13
-                                                        iconName: (root.shellState?.micMuted)
-                                                            ? "microphone-disabled-symbolic"
-                                                            : "audio-input-microphone-symbolic"
-                                                        tint: (root.shellState?.micMuted)
-                                                            ? LivePalette.color.error
-                                                            : LivePalette.color.onSurfaceVariant
-                                                    }
-                                                    MouseArea {
-                                                        id: micBtnMouse
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        Accessible.name: (root.shellState?.micMuted) ? "Unmute microphone" : "Mute microphone"
-                                                        onClicked: if (root.shellState) root.shellState.toggleMicMute()
-                                                    }
-                                                }
-
-                                                Rectangle {
-                                                    radius: 8; color: LivePalette.color.surfaceContainerHigh
-                                                    implicitWidth: volVal.implicitWidth + 11; implicitHeight: 22
-                                                    Text {
-                                                        id: volVal
-                                                        anchors.centerIn: parent
-                                                        text: root.shellState?.volumeMuted ? "Muted" : (root.shellState?.volumePercent ?? 0) + "%"
-                                                        color: root.shellState?.volumeMuted ? LivePalette.color.error : LivePalette.color.primary
-                                                        font.pixelSize: 11; font.weight: Font.DemiBold
-                                                    }
-                                                }
-
-                                                // Expand output selector & app mixer
-                                                Rectangle {
-                                                    implicitWidth: 26; implicitHeight: 24
-                                                    radius: 12
-                                                    color: root.audioDrawerOpen
-                                                        ? LivePalette.color.primaryContainer
-                                                        : (audioExpMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent")
-                                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                                    SymbolIcon {
-                                                        anchors.centerIn: parent
-                                                        implicitWidth: 13; implicitHeight: 13
-                                                        iconName: "go-down-symbolic"
-                                                        rotation: root.audioDrawerOpen ? 180 : 0
-                                                        tint: root.audioDrawerOpen ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                        Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                    }
-                                                    MouseArea {
-                                                        id: audioExpMouse
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            root.audioDrawerOpen = !root.audioDrawerOpen;
-                                                            if (root.audioDrawerOpen) root.refreshAudioDetails();
-                                                        }
-                                                    }
-                                                }
+                                                text: globalDropArea.containsDrag ? "離してファイル置き場に追加" : "ファイル置き場 (Drop Shelf)"
+                                                font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.color.onSurface
+                                                elide: Text.ElideRight
                                             }
-
-                                            Item {
-                                                Layout.fillWidth: true
-                                                implicitHeight: 28
-                                                BarSlider {
-                                                    anchors.fill: parent
-                                                    from: 0; to: 100
-                                                    value: root.shellState?.volumePercent ?? 0
-                                                    enabled: root.shellState?.volumeAvailable ?? false
-                                                    onMoved: Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", (value / 100).toFixed(2)])
-                                                }
-                                                WheelHandler {
-                                                    enabled: root.shellState?.volumeAvailable ?? false
-                                                    onWheel: event => {
-                                                        const delta = event.angleDelta.y > 0 ? "3%+" : "3%-";
-                                                        Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", delta]);
-                                                    }
-                                                }
+                                            Text {
+                                                visible: (root.shellState?.shelfItems?.length ?? 0) > 0
+                                                text: String(root.shellState.shelfItems.length) + " 件"
+                                                font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceMuted
                                             }
-
-                                            // Collapsible Output Device Picker & Per-App Volume Mixer (M3 Expressive animated reveal)
-                                            Item {
-                                                Layout.fillWidth: true
-                                                Layout.topMargin: root.audioDrawerOpen ? 4 : 0
-                                                implicitHeight: root.audioDrawerOpen ? audioInnerCol.implicitHeight : 0
-                                                opacity: root.audioDrawerOpen ? 1.0 : 0.0
-                                                clip: true
-                                                visible: implicitHeight > 1
-                                                Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic } }
-                                                Behavior on opacity { NumberAnimation { duration: root.audioDrawerOpen ? Theme.motion.fast + 40 : 110; easing.type: Easing.OutCubic } }
-                                                Behavior on Layout.topMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
-
-                                                ColumnLayout {
-                                                    id: audioInnerCol
-                                                    anchors { left: parent.left; right: parent.right; top: parent.top }
-                                                    spacing: 6
-                                                    transform: Translate {
-                                                        y: root.audioDrawerOpen ? 0 : -8
-                                                        Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                    }
-
-                                                Text {
-                                                    text: "Output device"
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.DemiBold
-                                                    color: LivePalette.color.onSurfaceVariant
-                                                }
-
-                                                Repeater {
-                                                    model: root.audioSinks
-                                                    delegate: Rectangle {
-                                                        id: sinkRow
-                                                        required property var modelData
-                                                        readonly property bool isCurrent: modelData.name === root.defaultSinkName
-                                                        Layout.fillWidth: true
-                                                        implicitHeight: 34
-                                                        radius: 4
-                                                        color: isCurrent
-                                                            ? LivePalette.color.primaryContainer
-                                                            : (sinkRowMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
-                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                                        RowLayout {
-                                                            anchors.fill: parent
-                                                            anchors.leftMargin: 10; anchors.rightMargin: 10
-                                                            spacing: 8
-                                                            SymbolIcon {
-                                                                implicitWidth: 14; implicitHeight: 14
-                                                                iconName: sinkRow.modelData.icon || "audio-speakers-symbolic"
-                                                                tint: sinkRow.isCurrent ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                            }
-                                                            Text {
-                                                                Layout.fillWidth: true
-                                                                text: sinkRow.modelData.shortLabel
-                                                                textFormat: Text.PlainText
-                                                                font.pixelSize: 11
-                                                                font.weight: sinkRow.isCurrent ? Font.DemiBold : Font.Normal
-                                                                color: sinkRow.isCurrent ? LivePalette.color.primary : LivePalette.color.onSurface
-                                                                elide: Text.ElideRight
-                                                            }
-                                                            SymbolIcon {
-                                                                visible: sinkRow.isCurrent
-                                                                implicitWidth: 12; implicitHeight: 12
-                                                                iconName: "object-select-symbolic"
-                                                                tint: LivePalette.color.primary
-                                                            }
-                                                        }
-                                                        MouseArea {
-                                                            id: sinkRowMouse
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: root.selectAudioSink(sinkRow.modelData.name)
-                                                        }
-                                                    }
-                                                }
-
-                                                Text {
-                                                    Layout.topMargin: 4
-                                                    text: "App volume"
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.DemiBold
-                                                    color: LivePalette.color.onSurfaceVariant
-                                                }
-
-                                                Repeater {
-                                                    model: root.audioStreams
-                                                    delegate: ColumnLayout {
-                                                        id: streamRow
-                                                        required property var modelData
-                                                        property int localPct: modelData.percent
-                                                        onModelDataChanged: localPct = modelData.percent
-                                                        Layout.fillWidth: true
-                                                        spacing: 3
-
-                                                        RowLayout {
-                                                            Layout.fillWidth: true
-                                                            spacing: 6
-                                                            Rectangle {
-                                                                width: 22; height: 22; radius: 11
-                                                                color: streamMuteMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                                                SymbolIcon {
-                                                                    anchors.centerIn: parent
-                                                                    implicitWidth: 12; implicitHeight: 12
-                                                                    iconName: streamRow.modelData.mute ? "audio-volume-muted-symbolic" : "multimedia-volume-control-symbolic"
-                                                                    tint: streamRow.modelData.mute ? LivePalette.color.error : LivePalette.color.primary
-                                                                }
-                                                                MouseArea {
-                                                                    id: streamMuteMouse
-                                                                    anchors.fill: parent
-                                                                    hoverEnabled: true
-                                                                    cursorShape: Qt.PointingHandCursor
-                                                                    onClicked: {
-                                                                        Quickshell.execDetached(["pactl", "set-sink-input-mute", String(streamRow.modelData.index), "toggle"]);
-                                                                        root.refreshAudioDetails();
-                                                                    }
-                                                                }
-                                                            }
-                                                            Text {
-                                                                Layout.fillWidth: true
-                                                                text: streamRow.modelData.media
-                                                                    ? (streamRow.modelData.app + " · " + streamRow.modelData.media)
-                                                                    : streamRow.modelData.app
-                                                                textFormat: Text.PlainText
-                                                                font.pixelSize: 11
-                                                                color: streamRow.modelData.mute ? LivePalette.color.onSurfaceVariant : LivePalette.color.onSurface
-                                                                elide: Text.ElideRight
-                                                            }
-                                                            Text {
-                                                                text: streamRow.modelData.mute ? "Mute" : (streamRow.localPct + "%")
-                                                                font.family: Theme.font.mono
-                                                                font.pixelSize: 10
-                                                                color: streamRow.modelData.mute ? LivePalette.color.error : LivePalette.color.onSurfaceVariant
-                                                            }
-                                                        }
-
-                                                        BarSlider {
-                                                            Layout.fillWidth: true
-                                                            implicitHeight: 22
-                                                            from: 0; to: 100
-                                                            value: streamRow.localPct
-                                                            onMoved: {
-                                                                const pct = Math.max(0, Math.min(100, Math.round(value)));
-                                                                streamRow.localPct = pct;
-                                                                Quickshell.execDetached(["pactl", "set-sink-input-volume", String(streamRow.modelData.index), pct + "%"]);
-                                                            }
-                                                        }
-                                                    }
-                                                }
-
-                                                    Text {
-                                                        visible: root.audioStreams.length === 0
-                                                        Layout.fillWidth: true
-                                                        text: "再生中のアプリはありません"
-                                                        font.pixelSize: 11
-                                                        color: LivePalette.color.onSurfaceVariant
-                                                        opacity: 0.75
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(LivePalette.color.outlineVariant, 0.4) }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 8
-
-                                                Rectangle {
-                                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 6
-                                                    color: brightMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                                    SymbolIcon {
-                                                        anchors.centerIn: parent
-                                                        implicitWidth: 16; implicitHeight: 16
-                                                        iconName: "display-brightness-symbolic"
-                                                        tint: root.brightness >= 0 ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                    }
-                                                    MouseArea {
-                                                        id: brightMouse
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: root.openSystemPage(2)
-                                                    }
-                                                }
-
-                                                Text { text: "Brightness"; color: LivePalette.color.onSurface; font.pixelSize: 13; font.weight: Font.Medium }
-                                                Item { Layout.fillWidth: true }
-
-                                                Rectangle {
-                                                    radius: 8; color: LivePalette.color.surfaceContainerHigh
-                                                    implicitWidth: brightVal.implicitWidth + 12; implicitHeight: 22
-                                                    Text {
-                                                        id: brightVal
-                                                        anchors.centerIn: parent
-                                                        text: readBrightness.running && root.brightness < 0 ? "…"
-                                                            : root.brightness >= 0 ? root.brightness + "%" : "N/A"
-                                                        color: root.brightness >= 0 ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                        font.pixelSize: 11; font.weight: Font.DemiBold
-                                                    }
-                                                }
-                                            }
-
-                                            Item {
-                                                visible: root.brightness >= 0
-                                                Layout.fillWidth: true
-                                                implicitHeight: 28
-                                                BarSlider {
-                                                    anchors.fill: parent
-                                                    from: 1; to: 100
-                                                    value: Math.max(1, root.brightness)
-                                                    onMoved: root.requestBrightness(value)
-                                                }
-                                                WheelHandler {
-                                                    onWheel: event => {
-                                                        const step = event.angleDelta.y > 0 ? 5 : -5;
-                                                        root.requestBrightness(root.brightness + step);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Interactive Quick Drop Strip (recent 3–4 mini-thumbs/chips: direct drag-out & copy!)
-                                Item {
-                                    id: homeDropStrip
-                                    readonly property int shelfCount: root.shellState?.shelfItems?.length ?? 0
-                                    readonly property int maxVisibleChips: reveal.panelWidth >= 440 ? 4 : 3
-                                    readonly property var recentShelf: (root.shellState && root.shellState.shelfItems)
-                                        ? root.shellState.shelfItems.slice(0, maxVisibleChips)
-                                        : []
-                                    readonly property bool shown: root.dockOccupied || globalDropArea.containsDrag || shelfCount > 0
-                                    readonly property real targetH: !shown ? 0
-                                        : (recentShelf.length > 0 ? 102 : (globalDropArea.containsDrag ? 58 : 48))
-                                    Layout.fillWidth: true
-                                    implicitHeight: targetH
-                                    opacity: shown ? 1.0 : 0.0
-                                    visible: implicitHeight > 1
-                                    clip: true
-                                    Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
-                                    Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: globalDropArea.containsDrag ? 22 : 20
-                                        color: globalDropArea.containsDrag
-                                            ? LivePalette.color.primaryContainer
-                                            : LivePalette.color.surfaceContainer
-                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-
-                                        ColumnLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 8
-                                            anchors.topMargin: 7
-                                            anchors.bottomMargin: 8
-                                            spacing: 6
-
-                                            // Strip Header Row (click to open full Drop Shelf)
-                                            Item {
-                                                Layout.fillWidth: true
-                                                implicitHeight: 30
-
+                                            Rectangle {
+                                                width: 26; height: 26; radius: 4
+                                                color: dropPasteM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                                FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "clipboard"; tint: Theme.color.onSurfaceVariant }
                                                 MouseArea {
-                                                    id: dropStripMouse
-                                                    anchors.fill: parent
-                                                    anchors.rightMargin: 34
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.detailPage = "Drop Shelf"
-                                                }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    spacing: 8
-
-                                                    Rectangle {
-                                                        Layout.preferredWidth: 28
-                                                        Layout.preferredHeight: 28
-                                                        radius: 6
-                                                        color: globalDropArea.containsDrag
-                                                            ? LivePalette.color.primary
-                                                            : LivePalette.color.primaryContainer
-                                                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                        SymbolIcon {
-                                                            anchors.centerIn: parent
-                                                            implicitWidth: 13; implicitHeight: 13
-                                                            iconName: "document-save-symbolic"
-                                                            tint: globalDropArea.containsDrag ? LivePalette.color.onPrimary : LivePalette.color.primary
-                                                        }
-                                                    }
-
-                                                    ColumnLayout {
-                                                        Layout.fillWidth: true
-                                                        spacing: 0
-                                                        Text {
-                                                            Layout.fillWidth: true
-                                                            text: globalDropArea.containsDrag ? "離して Drop Shelf に追加" : "Drop Shelf"
-                                                            font.pixelSize: 12
-                                                            font.weight: Font.DemiBold
-                                                            color: globalDropArea.containsDrag ? LivePalette.color.primary : LivePalette.color.onSurface
-                                                            elide: Text.ElideRight
-                                                        }
-                                                        Text {
-                                                            visible: homeDropStrip.recentShelf.length === 0
-                                                            Layout.fillWidth: true
-                                                            text: "ファイル・URL・テキストをドロップ"
-                                                            font.pixelSize: 10
-                                                            color: LivePalette.color.onSurfaceVariant
-                                                            elide: Text.ElideRight
-                                                        }
-                                                    }
-
-                                                    Rectangle {
-                                                        visible: homeDropStrip.shelfCount > 0
-                                                        radius: 9
-                                                        implicitHeight: 18
-                                                        implicitWidth: stripCntTxt.implicitWidth + 10
-                                                        color: LivePalette.color.surfaceContainerHigh
-                                                        Text {
-                                                            id: stripCntTxt
-                                                            anchors.centerIn: parent
-                                                            text: String(homeDropStrip.shelfCount)
-                                                            font.pixelSize: 10
-                                                            font.weight: Font.DemiBold
-                                                            color: LivePalette.color.primary
-                                                        }
-                                                    }
-
-                                                    Rectangle {
-                                                        Layout.preferredWidth: 26
-                                                        Layout.preferredHeight: 26
-                                                        radius: 4
-                                                        color: stripPasteM.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surface
-                                                        scale: stripPasteM.pressed ? 0.90 : 1.0
-                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                        SymbolIcon {
-                                                            anchors.centerIn: parent
-                                                            implicitWidth: 12; implicitHeight: 12
-                                                            iconName: "edit-paste-symbolic"
-                                                            tint: stripPasteM.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                        }
-                                                        MouseArea {
-                                                            id: stripPasteM
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            Accessible.name: "Paste clipboard to Drop Shelf"
-                                                            onClicked: {
-                                                                if (root.shellState && root.shellState.addShelfFromClipboard()) {
-                                                                    root.triggerShelfToast("クリップボードから棚に追加しました");
-                                                                }
-                                                            }
-                                                        }
+                                                    id: dropPasteM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (root.shellState && root.shellState.addShelfFromClipboard())
+                                                            root.triggerShelfToast("クリップボードから追加しました");
                                                     }
                                                 }
                                             }
+                                        }
 
-                                            // Recent 3–4 mini-thumbs / chips (direct drag-out + 1-click copy)
-                                            RowLayout {
-                                                visible: homeDropStrip.recentShelf.length > 0
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 50
-                                                spacing: 6
+                                        Text {
+                                            visible: (root.shellState?.shelfItems?.length ?? 0) === 0
+                                            text: "ファイル・URL・テキストをドラッグ＆ドロップして一時保管できます"
+                                            font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceMuted
+                                            wrapMode: Text.Wrap; Layout.fillWidth: true
+                                        }
 
-                                                Repeater {
-                                                    model: homeDropStrip.recentShelf
-                                                    delegate: Rectangle {
-                                                        id: miniChip
-                                                        required property var modelData
-                                                        readonly property bool isImg: modelData.kind === "image" && !modelData.missing
-                                                        readonly property bool isFile: modelData.kind === "file" || modelData.kind === "image"
-                                                        readonly property bool isCopied: root.homeCopiedId !== "" && root.homeCopiedId === modelData.id
-                                                        readonly property bool isMissing: !!modelData.missing
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        radius: 4
-                                                        color: isCopied
-                                                            ? LivePalette.color.primaryContainer
-                                                            : (miniChipMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
-                                                        scale: miniChipMouse.pressed ? 0.94 : 1.0
-                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
-                                                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                        ColumnLayout {
+                                            visible: (root.shellState?.shelfItems?.length ?? 0) > 0
+                                            Layout.fillWidth: true
+                                            spacing: 4
 
-                                                        Drag.dragType: Drag.Automatic
-                                                        Drag.supportedActions: Qt.CopyAction
-                                                        Drag.mimeData: {
-                                                            if (miniChip.isFile && miniChip.modelData.path) {
-                                                                const uri = root.shelfPathToFileUrl(miniChip.modelData.path);
-                                                                return { "text/uri-list": uri + "\r\n", "text/plain": miniChip.modelData.path };
-                                                            }
-                                                            return { "text/plain": String(miniChip.modelData.value || miniChip.modelData.title || "") };
+                                            Repeater {
+                                                model: root.shellState ? root.shellState.shelfItems.slice(0, 3) : []
+                                                delegate: Rectangle {
+                                                    id: shelfRow
+                                                    required property var modelData
+                                                    Layout.fillWidth: true
+                                                    implicitHeight: 34
+                                                    radius: 4
+                                                    color: shRowM.containsMouse ? "#383838" : "#242424"
+                                                    border.width: 1; border.color: "#12ffffff"
+
+                                                    RowLayout {
+                                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
+                                                        FluentIcon { implicitWidth: 13; implicitHeight: 13; name: shelfRow.modelData.kind === "image" ? "camera" : "folder"; tint: Theme.color.onSurfaceVariant }
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: String(shelfRow.modelData.title || shelfRow.modelData.value || "")
+                                                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface; elide: Text.ElideRight
                                                         }
-                                                        Drag.onDragFinished: function(dropAction) {
-                                                            if (root.shellState) root.shellState.shelfDraggingOut = false;
-                                                            miniChip.Drag.active = false;
-                                                            if (dropAction !== Qt.IgnoreAction && root.shellState && root.shellState.shelfAutoPop && !miniChip.modelData.pinned) {
-                                                                root.shellState.popShelfItemsAfterDrag([miniChip.modelData.id]);
-                                                            }
-                                                        }
-
-                                                        // Image thumbnail fill
-                                                        ClippingRectangle {
-                                                            visible: miniChip.isImg
-                                                            anchors.fill: parent
-                                                            anchors.margins: 2
-                                                            radius: 11
-                                                            color: LivePalette.color.surfaceContainerHigh
-
-                                                            Image {
-                                                                anchors.fill: parent
-                                                                source: miniChip.isImg && miniChip.modelData.path ? root.shelfPathToFileUrl(miniChip.modelData.path) : ""
-                                                                fillMode: Image.PreserveAspectCrop
-                                                                asynchronous: true
-                                                                cache: false
-                                                                smooth: true
-                                                            }
-                                                            Rectangle {
-                                                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                                                                height: 17
-                                                                color: miniChip.isCopied ? Qt.alpha(LivePalette.color.primary, 0.90) : Qt.alpha("#000000", 0.56)
-                                                                Text {
-                                                                    anchors.fill: parent
-                                                                    anchors.leftMargin: 5; anchors.rightMargin: 5
-                                                                    verticalAlignment: Text.AlignVCenter
-                                                                    horizontalAlignment: Text.AlignHCenter
-                                                                    text: miniChip.isCopied ? "Copied" : String(miniChip.modelData.title || "")
-                                                                    textFormat: Text.PlainText
-                                                                    font.pixelSize: 9
-                                                                    font.weight: Font.Medium
-                                                                    color: miniChip.isCopied ? LivePalette.color.onPrimary : "#ffffff"
-                                                                    elide: Text.ElideRight
-                                                                }
-                                                            }
-                                                        }
-
-                                                        // Non-image compact chip body
-                                                        Column {
-                                                            visible: !miniChip.isImg
-                                                            anchors.centerIn: parent
-                                                            width: parent.width - 12
-                                                            spacing: 2
-
-                                                            SymbolIcon {
-                                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                                implicitWidth: 14; implicitHeight: 14
-                                                                iconName: miniChip.isCopied ? "object-select-symbolic" : root.shelfIconFor(miniChip.modelData)
-                                                                tint: miniChip.isMissing
-                                                                    ? LivePalette.color.error
-                                                                    : (miniChip.isCopied || miniChip.modelData.pinned ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant)
-                                                            }
-                                                            Text {
-                                                                width: parent.width
-                                                                horizontalAlignment: Text.AlignHCenter
-                                                                text: miniChip.isCopied ? "Copied" : String(miniChip.modelData.title || miniChip.modelData.value || "")
-                                                                textFormat: Text.PlainText
-                                                                font.pixelSize: 9
-                                                                font.weight: miniChip.isCopied ? Font.DemiBold : Font.Medium
-                                                                color: miniChip.isMissing
-                                                                    ? LivePalette.color.error
-                                                                    : (miniChip.isCopied ? LivePalette.color.primary : LivePalette.color.onSurface)
-                                                                elide: Text.ElideRight
-                                                            }
-                                                        }
-
-                                                        // Subtle corner indicator dot (pinned or broken link)
-                                                        Rectangle {
-                                                            visible: !!miniChip.modelData.pinned || miniChip.isMissing
-                                                            anchors { top: parent.top; right: parent.right; margins: 4 }
-                                                            width: 6; height: 6; radius: 3
-                                                            color: miniChip.isMissing ? LivePalette.color.error : LivePalette.color.primary
-                                                        }
-
-                                                        MouseArea {
-                                                            id: miniChipMouse
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.OpenHandCursor
-                                                            property real sx: 0
-                                                            property real sy: 0
-                                                            property bool dragStarted: false
-                                                            onPressed: function(e) { sx = e.x; sy = e.y; dragStarted = false; }
-                                                            onPositionChanged: function(e) {
-                                                                if (pressed && !dragStarted && (Math.abs(e.x - sx) > 6 || Math.abs(e.y - sy) > 6)) {
-                                                                    dragStarted = true;
-                                                                    if (root.shellState) root.shellState.shelfDraggingOut = true;
-                                                                    miniChip.grabToImage(function(res) {
-                                                                        if (!miniChipMouse.pressed) {
-                                                                            if (root.shellState) root.shellState.shelfDraggingOut = false;
-                                                                            return;
-                                                                        }
-                                                                        if (res && res.url) miniChip.Drag.imageSource = res.url;
-                                                                        miniChip.Drag.hotSpot = Qt.point(miniChip.width * 0.5, miniChip.height * 0.5);
-                                                                        miniChip.Drag.active = true;
-                                                                    });
-                                                                }
-                                                            }
-                                                            onReleased: {
-                                                                if (!miniChip.Drag.active && root.shellState) root.shellState.shelfDraggingOut = false;
-                                                            }
-                                                            onCanceled: {
-                                                                dragStarted = false;
-                                                                miniChip.Drag.active = false;
-                                                                if (root.shellState) root.shellState.shelfDraggingOut = false;
-                                                            }
-                                                            onClicked: {
-                                                                if (dragStarted || !root.shellState) return;
-                                                                const it = miniChip.modelData;
-                                                                if (it.kind === "image" && it.path && !it.missing) {
-                                                                    root.shellState.copyClipboardEntry({
-                                                                        type: "image",
-                                                                        id: it.path,
-                                                                        path: it.path,
-                                                                        mime: it.mime || "image/png"
-                                                                    });
-                                                                } else {
-                                                                    root.shellState.copyToClipboard(String(it.value || it.path || ""));
-                                                                }
-                                                                root.flashHomeChip(it.id);
-                                                            }
-                                                            onDoubleClicked: {
-                                                                const it = miniChip.modelData;
-                                                                if ((it.kind === "file" || it.kind === "image" || it.kind === "url") && !it.missing) {
-                                                                    Quickshell.execDetached(["xdg-open", String(it.path || it.value || "")]);
-                                                                } else {
-                                                                    root.detailPage = "Drop Shelf";
-                                                                }
-                                                            }
-                                                        }
+                                                    }
+                                                    MouseArea {
+                                                        id: shRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.detailPage = "Drop Shelf"
                                                     }
                                                 }
                                             }
@@ -2342,86 +1197,70 @@ PanelWindow {
                                     }
                                 }
 
-                                // Tools Section (promoted to primary access)
+                                // 3. Authentic Windows 11 SettingsCard Utilities List
                                 Text {
                                     Layout.fillWidth: true
-                                    text: "Tools"
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
-                                    color: LivePalette.color.onSurfaceVariant
+                                    Layout.topMargin: 2
+                                    text: "ユーティリティ"
+                                    font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.DemiBold
+                                    color: Theme.color.onSurfaceVariant
                                 }
 
-                                GridLayout {
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    columns: 2
-                                    rowSpacing: 8
-                                    columnSpacing: 8
+                                    spacing: 4
 
-                                    CompactTile {
+                                    SettingsCard {
                                         Layout.fillWidth: true
                                         iconName: "preferences-system-time-symbolic"
-                                        title: "Daily Tools"
-                                        active: !!(root.shellState?.focusTimerActive)
-                                        badge: (root.shellState?.focusTimerActive)
-                                            ? root.shellState.formatTimerClock(root.shellState.focusTimerSeconds)
-                                            : ""
+                                        title: "メモ・タスク・タイマー"
+                                        subtitle: (root.shellState?.focusTimerActive) ? ("実行中: " + root.shellState.formatTimerClock(root.shellState.focusTimerSeconds)) : "ノート、ToDo、フォーカス タイマー"
+                                        showChevron: true
                                         onClicked: root.detailPage = "Daily Tools"
                                     }
-                                    CompactTile {
+                                    SettingsCard {
                                         Layout.fillWidth: true
                                         iconName: "edit-paste-symbolic"
-                                        title: "Clipboard"
-                                        badge: (root.shellState?.clipboardHistory?.length ?? 0) > 0
-                                            ? String(root.shellState.clipboardHistory.length)
-                                            : ""
+                                        title: "クリップボード履歴"
+                                        subtitle: (root.shellState?.clipboardHistory?.length ?? 0) + " 件のコピー履歴"
+                                        showChevron: true
                                         onClicked: root.detailPage = "Clipboard"
                                     }
-                                    CompactTile {
+                                    SettingsCard {
                                         Layout.fillWidth: true
-                                        iconName: "view-grid-symbolic"
-                                        title: "Windows"
-                                        onClicked: root.detailPage = "Windows"
-                                    }
-                                    CompactTile {
-                                        Layout.fillWidth: true
-                                        iconName: "document-save-symbolic"
-                                        title: "Drop Shelf"
-                                        badge: (root.shellState?.shelfItems?.length ?? 0) > 0
-                                            ? String(root.shellState.shelfItems.length)
-                                            : ""
+                                        iconName: "folder-symbolic"
+                                        title: "ファイル置き場を開く"
+                                        subtitle: "ドラッグ＆ドロップ一時保管トレイ"
+                                        showChevron: true
                                         onClicked: root.detailPage = "Drop Shelf"
                                     }
-                                    CompactTile {
+                                    SettingsCard {
                                         Layout.fillWidth: true
-                                        Layout.columnSpan: 2
-                                        iconName: "input-gaming-symbolic"
-                                        title: "Stream Deck"
-                                        badge: "MK.2"
+                                        iconName: "display-brightness-symbolic"
+                                        title: "Stream Deck MK.2"
+                                        subtitle: "キー割り当て・輝度・ページ管理"
+                                        showChevron: true
                                         onClicked: root.detailPage = "Stream Deck"
                                     }
-                                }
-
-                                // Footer Customize & System Settings row
-                                GridLayout {
-                                    Layout.fillWidth: true
-                                    columns: 2
-                                    columnSpacing: 8
-
-                                    CompactTile {
+                                    SettingsCard {
                                         Layout.fillWidth: true
-                                        iconName: "applications-graphics-symbolic"
-                                        title: "Customize"
+                                        iconName: "emblem-system-symbolic"
+                                        title: "壁紙・カスタマイズ"
+                                        subtitle: "Wallpaper Engine・天気都市・デスクトップ設定"
+                                        showChevron: true
                                         onClicked: root.detailPage = "Customize"
                                     }
-                                    CompactTile {
+                                    SettingsCard {
                                         Layout.fillWidth: true
                                         iconName: "preferences-system-symbolic"
-                                        title: "System Settings"
+                                        title: "システム設定"
+                                        subtitle: "ネットワーク、Bluetooth、サウンド、バージョン情報"
+                                        showChevron: true
                                         onClicked: root.openSystemPage(0)
                                     }
                                 }
 
-                                Item { implicitHeight: 6 }
+                                Item { implicitHeight: 8 }
                             }
                         }
 

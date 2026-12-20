@@ -15,6 +15,9 @@ __pycache__/
 .config/quickshell/main/daily-tools.ini
 .config/quickshell/main/desktop-layout.json
 .config/quickshell/main/hade-screenrec
+.config/quickshell/main/hade-we-engine
+.config/quickshell/main/hade-we-web
+.config/quickshell/main/qt-plugins/
 
 # Proprietary font (installed locally outside repo; repo uses OFL Doto)
 **/Ndot55-Regular.otf

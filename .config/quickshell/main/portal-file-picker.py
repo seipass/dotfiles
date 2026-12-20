@@ -31,9 +31,13 @@ bus.add_signal_receiver(response, signal_name="Response",
                         path_keyword="path")
 plugin = len(sys.argv) > 1 and sys.argv[1] == "plugin"
 title = "Choose a Display Component" if plugin else "Choose a Wallpaper"
-patterns = ["*.qml"] if plugin else ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]
+patterns = ["*.qml"] if plugin else [
+    "*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.gif",
+    "*.mp4", "*.webm", "*.mkv", "*.mov", "*.m4v",
+    "project.json", "*.pkg", "*.html", "*.htm"
+]
 filters = dbus.Array(
-    [dbus.Struct(("QML" if plugin else "Images",
+    [dbus.Struct(("QML" if plugin else "Wallpapers (Image / Video / Wallpaper Engine)",
                   dbus.Array([dbus.Struct((dbus.UInt32(0), pattern), signature="us")
                               for pattern in patterns], signature="(us)")),
                  signature="sa(us)")], signature="(sa(us))",

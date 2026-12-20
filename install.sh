@@ -102,7 +102,7 @@ run mkdir -p "$QS_DST"
 for item in "$QS_SRC"/*; do
     name="$(basename -- "$item")"
     case "$name" in
-        dashboard.ini|taskbar.ini|daily-tools.ini|desktop-layout.json|hade-screenrec|__pycache__) continue ;;
+        dashboard.ini|taskbar.ini|daily-tools.ini|desktop-layout.json|hade-screenrec|hade-we-engine|hade-we-web|qt-plugins|__pycache__) continue ;;
     esac
     deploy_item ".config/quickshell/main/$name"
 done
@@ -146,6 +146,10 @@ if [[ $DRY_RUN -eq 0 ]]; then
     find "$QS_DST" "$HOME/.config/hypr" -maxdepth 1 -type f \( -name '*.py' -o -name '*.sh' \) -exec chmod +x {} + 2>/dev/null || true
     if [[ -x "$QS_DST/build-screenrec.sh" ]] && command -v gcc >/dev/null 2>&1 && command -v wayland-scanner >/dev/null 2>&1; then
         "$QS_DST/build-screenrec.sh" "$QS_DST/hade-screenrec" >/dev/null 2>&1 || true
+    fi
+    if [[ -x "$QS_DST/build-we-tools.sh" ]] && command -v g++ >/dev/null 2>&1 && command -v wayland-scanner >/dev/null 2>&1; then
+        chmod +x "$QS_DST/we-engine/build.sh" 2>/dev/null || true
+        "$QS_DST/build-we-tools.sh" >/dev/null 2>&1 || true
     fi
 else
     echo "[dry-run] chmod +x helper scripts and build hade-screenrec"

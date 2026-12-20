@@ -180,54 +180,263 @@ PanelWindow {
                     }
                 }
 
-                // 1. Windows 11 Gradient Weather Widget Card
+                // 1. Authentic Windows 11 24H2 Fluent 2 MSN Weather Widget Card
                 Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 132
-                    radius: Theme.shape.flyoutRadius
-                    border.width: 1
-                    border.color: "#22ffffff"
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "#cc1b3556" }
-                        GradientStop { position: 1.0; color: "#cc232c3d" }
+                    id: weatherCard
+                    readonly property var wd: (root.shellState && root.shellState.weatherDetails) ? root.shellState.weatherDetails : ({})
+                    readonly property string condLow: String(root.weatherDescription || "").toLowerCase()
+                    readonly property bool isStorm: /thunder|storm/.test(condLow)
+                    readonly property bool isRain: /rain|drizzle|shower/.test(condLow)
+                    readonly property bool isSnow: /snow|sleet|blizzard|ice/.test(condLow)
+                    readonly property bool isCloud: /cloud|overcast|fog|mist|haze/.test(condLow)
+                    readonly property string heroNumber: {
+                        const cleaned = Theme.cleanTemp(root.weatherTemp);
+                        if (!cleaned) return "--";
+                        return cleaned.replace(/°C$/i, "").replace(/°$/, "");
                     }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 18
-                        spacing: 14
+                    Layout.fillWidth: true
+                    implicitHeight: weatherCardCol.implicitHeight + 30
+                    radius: Theme.shape.flyoutRadius
+                    border.width: 1
+                    border.color: "#2cffffff"
+                    clip: true
 
-                        ColumnLayout {
+                    // Translucent Fluent atmospheric gradient (lets live Acrylic blur breathe through!)
+                    gradient: Gradient {
+                        orientation: Gradient.Vertical
+                        GradientStop {
+                            position: 0.0
+                            color: weatherCard.isStorm ? "#7028265c"
+                                : weatherCard.isRain ? "#6e1b4878"
+                                : weatherCard.isSnow ? "#68294c70"
+                                : weatherCard.isCloud ? "#662d3d52"
+                                : "#721d62ad"
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: weatherCard.isStorm ? "#4c151636"
+                                : weatherCard.isRain ? "#48112640"
+                                : weatherCard.isSnow ? "#46182c42"
+                                : weatherCard.isCloud ? "#461a2330"
+                                : "#4a123564"
+                        }
+                    }
+
+                    // Ambient Fluent atmospheric glow orb in top-right corner
+                    Rectangle {
+                        width: 170; height: 170; radius: 85
+                        anchors { right: parent.right; top: parent.top; rightMargin: -42; topMargin: -56 }
+                        color: weatherCard.isStorm ? "#248b7cff"
+                            : weatherCard.isRain ? "#2260cdff"
+                            : weatherCard.isSnow ? "#26c4e8ff"
+                            : weatherCard.isCloud ? "#1cc8d8ee"
+                            : "#2cffd166"
+                    }
+
+                    // Crisp 1px Fluent top specular highlight
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 6; rightMargin: 6 }
+                        height: 1; color: "#34ffffff"
+                    }
+
+                    ColumnLayout {
+                        id: weatherCardCol
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
+                        spacing: 12
+
+                        // Row 1: Location selector + Daily High/Low pill + Refresh
+                        RowLayout {
                             Layout.fillWidth: true
-                            spacing: 4
-                            Text {
-                                text: (root.shellState && root.shellState.settingsController && root.shellState.settingsController.weatherCity)
-                                    ? root.shellState.settingsController.weatherCity : "現在地"
-                                font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.Medium; color: "#cce4ff"
-                            }
-                            RowLayout {
-                                spacing: 10
-                                FluentWeatherIcon { implicitWidth: 42; implicitHeight: 42; condition: root.weatherDescription }
-                                Text {
-                                    text: Theme.cleanTemp(root.weatherTemp) || "--°C"
-                                    font.family: Theme.font.ui; font.pixelSize: 34; font.weight: Font.Light; color: "#ffffff"
+                            spacing: 6
+
+                            Rectangle {
+                                implicitHeight: 26
+                                implicitWidth: locRow.implicitWidth + 14
+                                radius: Theme.shape.controlRadius
+                                color: locM.containsMouse ? "#20ffffff" : "transparent"
+                                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                Row {
+                                    id: locRow
+                                    anchors.centerIn: parent
+                                    spacing: 5
+                                    FluentIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        implicitWidth: 13; implicitHeight: 13
+                                        name: "globe"
+                                        tint: "#d8ecff"
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: (root.shellState && root.shellState.settingsController && root.shellState.settingsController.weatherCity)
+                                            ? root.shellState.settingsController.weatherCity : "現在地"
+                                        font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: "#ffffff"
+                                    }
+                                    FluentIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        implicitWidth: 10; implicitHeight: 10
+                                        name: "chevron-right"
+                                        tint: "#b8d8f8"
+                                    }
+                                }
+                                MouseArea {
+                                    id: locM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.closeBoard();
+                                        if (root.shellState) root.shellState.openSettingsPage(root.screen, 3);
+                                    }
                                 }
                             }
-                            Text {
-                                text: Theme.translateWeather(root.weatherDescription) || "天気情報を取得中"
-                                font.family: Theme.font.ui; font.pixelSize: 13; color: "#e6f2ff"
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                visible: !!(weatherCard.wd.maxTemp || weatherCard.wd.minTemp)
+                                implicitHeight: 22
+                                implicitWidth: hlTxt.implicitWidth + 14
+                                radius: Theme.shape.controlRadius
+                                color: "#1cffffff"
+                                border.width: 1; border.color: "#1effffff"
+                                Text {
+                                    id: hlTxt
+                                    anchors.centerIn: parent
+                                    text: "最高 " + (weatherCard.wd.maxTemp || "--") + "°  最低 " + (weatherCard.wd.minTemp || "--") + "°"
+                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#e6f2ff"
+                                }
+                            }
+
+                            Rectangle {
+                                width: 26; height: 26; radius: Theme.shape.controlRadius
+                                color: wRefMouse.containsMouse ? "#24ffffff" : "transparent"
+                                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+                                FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "refresh"; tint: "#e8f4ff" }
+                                MouseArea {
+                                    id: wRefMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (root.shellState) root.shellState.refreshWeather()
+                                }
                             }
                         }
 
+                        // Row 2: Sculpted Fluent Weather Icon + Hero Temp + Condition + Telemetry
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            FluentWeatherIcon {
+                                implicitWidth: 54; implicitHeight: 54
+                                condition: root.weatherDescription
+                            }
+
+                            Row {
+                                spacing: 2
+                                Text {
+                                    text: weatherCard.heroNumber + "°"
+                                    font.family: Theme.font.ui; font.pixelSize: 44; font.weight: Font.Light; color: "#ffffff"
+                                }
+                                Text {
+                                    anchors.top: parent.top; anchors.topMargin: 10
+                                    text: "C"
+                                    font.family: Theme.font.ui; font.pixelSize: 14; color: "#cce4ff"
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Theme.translateWeather(root.weatherDescription) || "取得中..."
+                                    font.family: Theme.font.ui; font.pixelSize: 15; font.weight: Font.DemiBold; color: "#ffffff"
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: weatherCard.wd.feelsLike ? ("体感 " + weatherCard.wd.feelsLike + "°C") : "最新の天気情報"
+                                    font.family: Theme.font.ui; font.pixelSize: 12; color: "#cce2fa"
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            // Compact right-hand Fluent telemetry metrics
+                            ColumnLayout {
+                                visible: !!(weatherCard.wd.humidity || weatherCard.wd.windKmph)
+                                spacing: 3
+                                Text {
+                                    Layout.alignment: Qt.AlignRight
+                                    text: weatherCard.wd.rainChance !== "" ? ("降水 " + weatherCard.wd.rainChance + "%") : ""
+                                    visible: text !== ""
+                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#90dcff"
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignRight
+                                    text: weatherCard.wd.humidity ? ("湿度 " + weatherCard.wd.humidity + "%") : ""
+                                    visible: text !== ""
+                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#d8eaff"
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignRight
+                                    text: weatherCard.wd.windKmph ? ("風速 " + weatherCard.wd.windKmph + " km/h") : ""
+                                    visible: text !== ""
+                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#d8eaff"
+                                }
+                            }
+                        }
+
+                        // Row 3: 5-Slot Fluent Hourly Forecast Strip
                         Rectangle {
-                            Layout.alignment: Qt.AlignTop
-                            width: 28; height: 28; radius: Theme.shape.controlRadius
-                            color: wRefMouse.containsMouse ? "#22ffffff" : "transparent"
-                            FluentIcon { anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14; name: "refresh"; tint: "#ffffff" }
-                            MouseArea {
-                                id: wRefMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: if (root.shellState) root.shellState.refreshWeather()
+                            visible: weatherCard.wd.hourly && weatherCard.wd.hourly.length > 0
+                            Layout.fillWidth: true
+                            height: 1
+                            color: "#1effffff"
+                        }
+
+                        RowLayout {
+                            visible: weatherCard.wd.hourly && weatherCard.wd.hourly.length > 0
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Repeater {
+                                model: weatherCard.wd.hourly || []
+                                delegate: Rectangle {
+                                    id: hSlot
+                                    required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    implicitHeight: 74
+                                    radius: Theme.shape.controlRadius
+                                    color: index === 0 ? "#1cffffff" : "#0cffffff"
+                                    border.width: 1
+                                    border.color: index === 0 ? "#2cffffff" : "#12ffffff"
+
+                                    Column {
+                                        anchors.centerIn: parent
+                                        spacing: 3
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: hSlot.modelData.label || ""
+                                            font.family: Theme.font.ui; font.pixelSize: 11
+                                            font.weight: hSlot.index === 0 ? Font.DemiBold : Font.Normal
+                                            color: hSlot.index === 0 ? "#ffffff" : "#cce2fa"
+                                        }
+                                        FluentWeatherIcon {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            implicitWidth: 22; implicitHeight: 22
+                                            condition: hSlot.modelData.desc || ""
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: hSlot.modelData.temp || ""
+                                            font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: "#ffffff"
+                                        }
+                                        Text {
+                                            visible: (hSlot.modelData.rain || 0) > 0
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: hSlot.modelData.rain + "%"
+                                            font.family: Theme.font.ui; font.pixelSize: 10; color: "#80d8ff"
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -274,7 +483,7 @@ PanelWindow {
                                         Text { text: modelData.val + "%"; font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurface }
                                     }
                                     Rectangle {
-                                        Layout.fillWidth: true; height: 4; radius: 2; color: "#3d3d3d"
+                                        Layout.fillWidth: true; height: 4; radius: 2; color: "#24ffffff"
                                         Rectangle { width: parent.width * Math.max(0, Math.min(100, modelData.val)) / 100; height: parent.height; radius: 2; color: modelData.color }
                                     }
                                 }

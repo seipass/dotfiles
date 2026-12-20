@@ -379,7 +379,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 48
                                 radius: Theme.shape.controlRadius
-                                color: parent.active ? Theme.color.primary : Theme.color.surfaceContainerHigh
+                                color: parent.active ? Theme.color.primary : Theme.color.surfaceControl
                                 border.width: 1
                                 border.color: parent.active ? "transparent" : Theme.color.outlineVariant
                                 clip: true
@@ -463,7 +463,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 48
                                 radius: Theme.shape.controlRadius
-                                color: root.btPowered ? Theme.color.primary : Theme.color.surfaceContainerHigh
+                                color: root.btPowered ? Theme.color.primary : Theme.color.surfaceControl
                                 border.width: 1
                                 border.color: root.btPowered ? "transparent" : Theme.color.outlineVariant
                                 clip: true
@@ -575,7 +575,7 @@ PanelWindow {
                                     radius: Theme.shape.controlRadius
                                     color: tileCol.modelData.active
                                         ? (tileMouse.containsMouse ? Theme.color.primaryHover : Theme.color.primary)
-                                        : (tileMouse.containsMouse ? "#3b3b3b" : Theme.color.surfaceContainerHigh)
+                                        : (tileMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl)
                                     border.width: 1
                                     border.color: tileCol.modelData.active ? "transparent" : "#1cffffff"
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
@@ -636,7 +636,7 @@ PanelWindow {
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width; height: 4; radius: 2
-                                color: "#4d4d4d"
+                                color: "#36ffffff"
                                 Rectangle { width: parent.width * brightTrack.fraction; height: parent.height; radius: 2; color: Theme.color.primary }
                             }
                             Rectangle {
@@ -703,7 +703,7 @@ PanelWindow {
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width; height: 4; radius: 2
-                                color: "#4d4d4d"
+                                color: "#36ffffff"
                                 Rectangle { width: parent.width * volTrackArea.fraction; height: parent.height; radius: 2; color: Theme.color.primary }
                             }
 
@@ -928,7 +928,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             implicitHeight: 42
                             radius: Theme.shape.controlRadius
-                            color: micRowMouse.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceContainerHigh
+                            color: micRowMouse.containsMouse ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
                             border.width: 1; border.color: Theme.color.outlineVariant
 
                             RowLayout {

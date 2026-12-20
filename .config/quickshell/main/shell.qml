@@ -1080,6 +1080,7 @@ ShellRoot {
     property string networkLabel: "OFF"
     property string weatherTemp: ""
     property string weatherDescription: ""
+    property var weatherDetails: ({ feelsLike: "", humidity: "", windKmph: "", maxTemp: "", minTemp: "", rainChance: "", hourly: [] })
     property var notificationScreen: null
     property bool selectingNotificationScreen: false
     readonly property string weatherIcon: {
@@ -1277,12 +1278,45 @@ ShellRoot {
 
     Process {
         id: weatherProcess
-        command: ["curl", "-fsSL", "--max-time", "8", "https://wttr.in/" + encodeURIComponent(settings.weatherCity.trim()) + "?format=%25t%7C%25C"]
+        command: ["curl", "-fsSL", "--max-time", "10", "https://wttr.in/" + encodeURIComponent(settings.weatherCity.trim()) + "?format=j1"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const parts = this.text.trim().split("|");
-                root.weatherTemp = parts.length > 1 ? parts[0].trim() : "";
-                root.weatherDescription = parts.length > 1 ? parts.slice(1).join("|").trim() : "";
+                try {
+                    const d = JSON.parse(this.text.trim());
+                    const cur = d && d.current_condition && d.current_condition[0] ? d.current_condition[0] : null;
+                    const days = d && Array.isArray(d.weather) ? d.weather : [];
+                    if (cur) {
+                        const tC = cur.temp_C !== undefined ? String(cur.temp_C) : "";
+                        root.weatherTemp = tC ? (tC + "°C") : "";
+                        root.weatherDescription = (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) ? String(cur.weatherDesc[0].value) : "";
+                        const nowHour = new Date().getHours();
+                        const slots = [];
+                        for (let di = 0; di < Math.min(2, days.length) && slots.length < 5; ++di) {
+                            const hList = days[di] && Array.isArray(days[di].hourly) ? days[di].hourly : [];
+                            for (let hi = 0; hi < hList.length && slots.length < 5; ++hi) {
+                                const h = hList[hi];
+                                const hr = Math.floor((parseInt(h.time, 10) || 0) / 100);
+                                if (di === 0 && hr + 2 < nowHour) continue;
+                                slots.push({
+                                    label: slots.length === 0 ? "現在" : (hr + "時"),
+                                    temp: (h.tempC !== undefined ? String(h.tempC) : tC) + "°",
+                                    desc: (h.weatherDesc && h.weatherDesc[0] && h.weatherDesc[0].value) ? String(h.weatherDesc[0].value) : root.weatherDescription,
+                                    rain: parseInt(h.chanceofrain, 10) || 0
+                                });
+                            }
+                        }
+                        const today = days[0] || {};
+                        root.weatherDetails = {
+                            feelsLike: cur.FeelsLikeC !== undefined ? String(cur.FeelsLikeC) : tC,
+                            humidity: cur.humidity !== undefined ? String(cur.humidity) : "",
+                            windKmph: cur.windspeedKmph !== undefined ? String(cur.windspeedKmph) : "",
+                            maxTemp: today.maxtempC !== undefined ? String(today.maxtempC) : "",
+                            minTemp: today.mintempC !== undefined ? String(today.mintempC) : "",
+                            rainChance: slots.length > 0 ? String(slots[0].rain) : "",
+                            hourly: slots
+                        };
+                    }
+                } catch (_) {}
             }
         }
     }

@@ -695,7 +695,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: 4
-                                    color: "#161616"
+                                    color: "#44000000"
                                     border.width: 1
                                     border.color: winCard.hovered ? "#44ffffff" : "#1cffffff"
                                     clip: true
@@ -1140,12 +1140,12 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 radius: 16
                 color: root.searchOpen
-                    ? "#cc383838"
-                    : (searchPillMouse.containsMouse ? "#cc343434" : "#b82c2c2c")
+                    ? "#24ffffff"
+                    : (searchPillMouse.containsMouse ? "#1cffffff" : "#14ffffff")
                 border.width: 1
                 border.color: root.searchOpen
-                    ? "#55ffffff"
-                    : (searchPillMouse.containsMouse ? "#32ffffff" : "#22ffffff")
+                    ? "#44ffffff"
+                    : (searchPillMouse.containsMouse ? "#2cffffff" : "#1effffff")
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                 RowLayout {

@@ -2,23 +2,24 @@
 
 // Authentic Windows 11 (24H2) Fluent Design System 2 / WinUI 3 Dark Mode Tokens
 var color = {
-    // Translucent Acrylic & Mica surfaces (paired with Hyprland wide gaussian blur + noise)
-    taskbarBg: "#ab1c1c1c",          // Taskbar Acrylic (~67% alpha — wallpaper glows luminously through)
-    surface: "#ba202020",            // Base Acrylic Surface (~73% alpha)
+    // Translucent Acrylic & Mica surfaces (paired with Hyprland Gaussian blur + noise)
+    taskbarBg: "#a61c1c1c",          // Taskbar Acrylic (~65% alpha — wallpaper glows luminously through)
+    surface: "#b4202020",            // Base Acrylic Surface (~70% alpha)
     surfaceSolid: "#202020",         // Solid Application Mica Base (Settings window main pane)
     surfaceMicaAlt: "#1c1c1c",       // Deeper Mica Alt (Settings navigation pane / titlebar)
-    surfaceContainer: "#c4202020",   // Flyout Acrylic Base (~77% alpha: Start, Quick Settings, Calendar, Widgets, Alt+Tab, Win+V)
-    surfaceFlyout: "#cf242424",      // Context Menus & Tooltips Acrylic (~81% alpha)
-    surfaceContainerHigh: "#2d2d2d", // Elevated solid control / hover backing
+    surfaceContainer: "#b8202020",   // Flyout Acrylic Base (~72% alpha: Start, Quick Settings, Calendar, Widgets, Alt+Tab, Win+V)
+    surfaceFlyout: "#c4242424",      // Context Menus & Tooltips Acrylic (~77% alpha)
+    surfaceContainerHigh: "#16ffffff", // Translucent elevated glass surface inside Acrylic (NEVER opaque solid!)
+    surfaceInput: "#44101010",       // Translucent smoky glass input box on Acrylic surfaces
     surfaceCard: "#0dffffff",        // WinUI 3 CardBackgroundFillColorDefault (5% white over Mica/Acrylic)
     surfaceCardHover: "#15ffffff",   // Card hover overlay
     surfaceControl: "#0fffffff",     // WinUI 3 ControlFillColorDefault (6% white)
-    surfaceControlHover: "#17ffffff",// WinUI 3 ControlFillColorSecondary (9% white)
+    surfaceControlHover: "#18ffffff",// WinUI 3 ControlFillColorSecondary (9.5% white)
     surfaceControlPressed: "#08ffffff",
-    surfaceFooter: "#cf171717",      // Start / Quick Settings / Calendar darker translucent footer slab
+    surfaceFooter: "#30000000",      // Translucent dark glass footer slab (lets Acrylic blur shine continuously through!)
     surfaceHover: "#12ffffff",       // SubtleFillColorSecondary (~7% white)
     surfacePressed: "#0affffff",     // SubtleFillColorTertiary
-    surfaceActive: "#19ffffff",      // Active taskbar / menu / button highlight
+    surfaceActive: "#1affffff",      // Active taskbar / menu / button highlight
 
     // Windows 11 Dark Accent Ramp (Default Windows Blue)
     primary: "#60cdff",              // SystemAccentColorLight2

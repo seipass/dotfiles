@@ -1207,7 +1207,7 @@ PanelWindow {
             width: 380
             height: renameBody.implicitHeight + 68
             radius: Theme.shape.dialogRadius
-            color: "#ec242424"
+            color: Theme.color.surfaceFlyout
             border.width: 1
             border.color: Theme.color.outline
             clip: true

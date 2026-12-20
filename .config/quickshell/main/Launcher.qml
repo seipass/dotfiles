@@ -432,14 +432,15 @@ PanelWindow {
                 Layout.bottomMargin: 18
                 spacing: 20
 
-                // Windows 11 Start Search Pill (Authentic 32px dark pill, subtle border, flipped magnifying glass)
+                // Windows 11 Start Search Pill (Authentic 32px translucent glass pill)
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
-                    radius: 16
-                    color: "#202020"
+                    Layout.preferredHeight: 34
+                    Layout.alignment: Qt.AlignTop
+                    radius: 17
+                    color: Theme.color.surfaceInput
                     border.width: 1
-                    border.color: searchInput.activeFocus ? "#42ffffff" : "#22ffffff"
+                    border.color: searchInput.activeFocus ? "#48ffffff" : "#24ffffff"
                     clip: true
 
                     FluentIcon {
@@ -524,6 +525,7 @@ PanelWindow {
 
                     // Authentic Windows 11 Search Scope Tabs (すべて / アプリ / ドキュメント / 設定)
                     Row {
+                        Layout.alignment: Qt.AlignTop | Qt.AlignLeft
                         spacing: 6
                         Repeater {
                             model: [
@@ -567,6 +569,7 @@ PanelWindow {
                     ColumnLayout {
                         visible: launcherWindow.searchTab === "all" || launcherWindow.searchTab === "apps"
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
                         spacing: 10
 
                         Text {
@@ -625,6 +628,7 @@ PanelWindow {
                     ColumnLayout {
                         visible: launcherWindow.searchTab === "all" || launcherWindow.searchTab === "settings"
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
                         spacing: 8
 
                         Text {
@@ -678,7 +682,7 @@ PanelWindow {
                     ColumnLayout {
                         visible: launcherWindow.searchTab === "all" || launcherWindow.searchTab === "files"
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        Layout.alignment: Qt.AlignTop
                         spacing: 6
 
                         Text {
@@ -724,8 +728,20 @@ PanelWindow {
                                 }
                             }
                         }
-                        Item { Layout.fillHeight: true }
+
+                        Text {
+                            visible: launcherWindow.recentFiles.length === 0
+                            Layout.topMargin: 4
+                            Layout.leftMargin: 4
+                            text: "最近のファイルはありません"
+                            font.family: Theme.font.ui
+                            font.pixelSize: Theme.type.body
+                            color: Theme.color.onSurfaceMuted
+                        }
                     }
+
+                    // Always-visible bottom spacer so content ALWAYS stays pinned to the top across every tab!
+                    Item { Layout.fillHeight: true }
                 }
 
                 // HOME VIEW: Pinned 6x3 Grid (+ Pagination Dots) & Recommended 2x3 Grid
@@ -1196,12 +1212,12 @@ PanelWindow {
                         }
 
                         Text {
-                            anchors.centerIn: parent
+                            anchors { top: parent.top; topMargin: 24; left: parent.left; leftMargin: 12 }
                             visible: appList.count === 0
-                            text: launcherWindow.webSearch ? "Enter キーで Web を検索" : "一致する結果が見つかりません"
+                            text: launcherWindow.webSearch ? "Enter キーで Web を検索" : "一致するアプリは見つかりません"
                             font.family: Theme.font.ui
                             font.pixelSize: 13
-                            color: Theme.color.onSurfaceVariant
+                            color: Theme.color.onSurfaceMuted
                         }
                     }
                 }
@@ -1212,7 +1228,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Theme.shape.cardRadius
-                    color: "#1b1b1b"
+                    color: Theme.color.surfaceCard
                     border.width: 1
                     border.color: Theme.color.outlineVariant
 

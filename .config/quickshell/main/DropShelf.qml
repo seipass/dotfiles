@@ -562,7 +562,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.shape.controlRadius
-                color: "#1c1c1c"
+                color: Theme.color.surfaceInput
                 border.width: 1
                 border.color: shelfSearchInput.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
                 Rectangle {

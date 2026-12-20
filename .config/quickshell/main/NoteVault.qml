@@ -642,7 +642,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 34
                 radius: Theme.shape.controlRadius
-                color: "#1c1c1c"
+                color: Theme.color.surfaceInput
                 border.width: 1
                 border.color: noteSearch.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
 

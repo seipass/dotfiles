@@ -377,7 +377,7 @@ PanelWindow {
                         implicitWidth: clrAllTxt.implicitWidth + 16
                         implicitHeight: 26
                         radius: 4
-                        color: clrAllMouse.containsMouse ? "#3a3a3a" : "#2f2f2f"
+                        color: clrAllMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
                         border.width: 1
                         border.color: "#1effffff"
                         Text {
@@ -448,7 +448,7 @@ PanelWindow {
                         width: clipList.width
                         implicitHeight: isImage ? 104 : Math.max(66, Math.min(92, clipText.implicitHeight + 24))
                         radius: 6
-                        color: isHovered ? "#363636" : "#2c2c2c"
+                        color: isHovered ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
                         border.width: root.selectedIndex === index ? 1.5 : 1
                         border.color: root.selectedIndex === index ? "#ccffffff" : "#14ffffff"
                         Behavior on color { ColorAnimation { duration: 90 } }
@@ -497,7 +497,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: 4
-                                color: "#1c1c1c"
+                                color: "#3a000000"
                                 clip: true
                                 Image {
                                     anchors.fill: parent
@@ -612,7 +612,7 @@ PanelWindow {
                         width: GridView.view.cellWidth - 6
                         height: 34
                         radius: 4
-                        color: kmM.containsMouse ? "#353535" : "#2a2a2a"
+                        color: kmM.containsMouse ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
                         border.width: 1; border.color: "#14ffffff"
                         Text {
                             anchors.centerIn: parent

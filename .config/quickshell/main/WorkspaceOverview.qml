@@ -443,7 +443,7 @@ PanelWindow {
                 bottomMargin: Theme.shape.taskbarHeight
             }
             height: 152
-            color: "#cc191919"
+            color: "#52141414"
             // Authentic Win11 Virtual Desktops strip glides cleanly up from behind Taskbar seam!
             transform: Translate {
                 y: (1.0 - motion.progress) * 156
@@ -574,7 +574,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 6
-                            color: newDeskMouse.containsMouse || newDeskItem.isDropHover ? "#363636" : "#272727"
+                            color: newDeskMouse.containsMouse || newDeskItem.isDropHover ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
                             border.width: newDeskItem.isDropHover ? 2 : 1
                             border.color: newDeskItem.isDropHover ? Theme.color.primary : (newDeskMouse.containsMouse ? "#66ffffff" : "#22ffffff")
 

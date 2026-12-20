@@ -321,7 +321,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 4
-                            color: "#161616"
+                            color: "#44000000"
                             border.width: 1
                             border.color: "#1effffff"
                             clip: true

@@ -72,6 +72,18 @@ Item {
         }
     }
 
+    // Grace period so moving straight from one icon to another swaps the
+    // tooltip in place instead of hiding and re-showing it (which flashed).
+    Timer {
+        id: tooltipHideDelay
+        interval: 100
+        onTriggered: {
+            if (!root.hoveredId && root.draggingIndex < 0 && !overlay.menuOpen) {
+                overlay.hideTooltip();
+            }
+        }
+    }
+
     Timer {
         id: autoScrollTimer
         interval: 16
@@ -238,13 +250,8 @@ Item {
             spacing: root.slotSpacing
             z: 2
 
-            add: Transition {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast + 40; easing.type: Easing.OutCubic }
-                NumberAnimation { property: "scale"; from: 0.58; to: 1.0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
-                NumberAnimation { property: "x"; from: -10; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
-            }
             move: Transition {
-                NumberAnimation { properties: "x,y"; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                NumberAnimation { properties: "y"; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
             }
 
             Repeater {
@@ -284,7 +291,21 @@ Item {
                         }
                         prevWinCount = winCount;
                     }
-                    Component.onCompleted: prevWinCount = winCount
+                    property real enterX: -10
+                    opacity: 0
+                    scale: 0.58
+
+                    ParallelAnimation {
+                        id: enterAnim
+                        NumberAnimation { target: entry; property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast + 40; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: entry; property: "scale"; from: 0.58; to: 1.0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
+                        NumberAnimation { target: entry; property: "enterX"; from: -10; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                    }
+
+                    Component.onCompleted: {
+                        prevWinCount = winCount;
+                        enterAnim.start();
+                    }
 
                     onActiveChanged: {
                         if (active && !isDragging) focusPopAnim.restart();
@@ -294,17 +315,20 @@ Item {
                     height: root.slotHeight
                     z: isDragging ? 20 : (isHovered ? 5 : 1)
 
-                    transform: Translate {
-                        x: entry.isDragging ? 3 : 0
-                        y: entry.isDragging ? root.dragDeltaY : (entry.siblingShift + entry.magneticShiftY)
-                        Behavior on x {
-                            NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                    transform: [
+                        Translate { x: entry.enterX },
+                        Translate {
+                            x: entry.isDragging ? 3 : 0
+                            y: entry.isDragging ? root.dragDeltaY : (entry.siblingShift + entry.magneticShiftY)
+                            Behavior on x {
+                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                            }
+                            Behavior on y {
+                                enabled: !entry.isDragging
+                                SpringAnimation { spring: 5.8; damping: 0.56; epsilon: 0.2 }
+                            }
                         }
-                        Behavior on y {
-                            enabled: !entry.isDragging
-                            SpringAnimation { spring: 5.8; damping: 0.56; epsilon: 0.2 }
-                        }
-                    }
+                    ]
 
                     // M3 Left-edge running & multi-window indicators (active main bar handled by 2-spring activeEdgeBar!)
                     Column {
@@ -485,6 +509,7 @@ Item {
                             if (overlay.menuOpen) return;
                             root.hoveredId = entry.modelData;
                             root.hoveredY = root.itemCenterInScreen(entry);
+                            tooltipHideDelay.stop();
                             tooltipDelay.restart();
                         }
                         onExited: {
@@ -492,7 +517,7 @@ Item {
                             if (root.hoveredId === entry.modelData) {
                                 root.hoveredId = "";
                                 tooltipDelay.stop();
-                                overlay.hideTooltip();
+                                tooltipHideDelay.restart();
                             }
                         }
                         onPressed: function(event) {
@@ -509,6 +534,7 @@ Item {
                                     dragged = true;
                                     root.hoveredIndex = -1;
                                     tooltipDelay.stop();
+                                    tooltipHideDelay.stop();
                                     overlay.hideTooltip();
                                     root.draggingIndex = entry.index;
                                     root.dropIndex = entry.index;
@@ -547,6 +573,7 @@ Item {
                             if (!entry.appItem || !root.controller) return;
                             if (event.button === Qt.RightButton) {
                                 tooltipDelay.stop();
+                                tooltipHideDelay.stop();
                                 overlay.openMenu(entry.modelData, root.itemCenterInScreen(entry));
                             } else if (event.button === Qt.MiddleButton) {
                                 burstAnim.restart();

@@ -1,51 +1,62 @@
 .pragma library
 
-// Windows 11 (23H2 / 24H2) Fluent Design System 2 / WinUI 3 Dark Theme Tokens
+// Authentic Windows 11 (24H2) Fluent Design System 2 / WinUI 3 Dark Mode Tokens
 var color = {
-    // Translucent Acrylic surfaces (paired with Hyprland layer blur)
-    taskbarBg: "#cc202020",          // Taskbar Acrylic (~80% alpha over authentic Win11 #202020)
-    surface: "#d6202020",            // Mica / Acrylic Primary Flyout Surface (~84% alpha)
-    surfaceSolid: "#202020",         // Solid Application Background (Settings window Mica base)
-    surfaceMicaAlt: "#1c1c1c",       // Deeper Mica base / Nav pane / Footer
-    surfaceContainer: "#de242424",   // Flyout Acrylic base (Start / Quick Settings / Calendar)
-    surfaceContainerHigh: "#2d2d2d", // Card / Control elevated surface
-    surfaceCard: "#0dffffff",        // WinUI 3 CardBackgroundFillColorDefault (5% white over Mica)
-    surfaceCardHover: "#14ffffff",   // Card hover overlay
+    // Translucent Acrylic & Mica surfaces (paired with Hyprland wide gaussian blur + noise)
+    taskbarBg: "#ab1c1c1c",          // Taskbar Acrylic (~67% alpha — wallpaper glows luminously through)
+    surface: "#ba202020",            // Base Acrylic Surface (~73% alpha)
+    surfaceSolid: "#202020",         // Solid Application Mica Base (Settings window main pane)
+    surfaceMicaAlt: "#1c1c1c",       // Deeper Mica Alt (Settings navigation pane / titlebar)
+    surfaceContainer: "#c4202020",   // Flyout Acrylic Base (~77% alpha: Start, Quick Settings, Calendar, Widgets, Alt+Tab, Win+V)
+    surfaceFlyout: "#cf242424",      // Context Menus & Tooltips Acrylic (~81% alpha)
+    surfaceContainerHigh: "#2d2d2d", // Elevated solid control / hover backing
+    surfaceCard: "#0dffffff",        // WinUI 3 CardBackgroundFillColorDefault (5% white over Mica/Acrylic)
+    surfaceCardHover: "#15ffffff",   // Card hover overlay
     surfaceControl: "#0fffffff",     // WinUI 3 ControlFillColorDefault (6% white)
-    surfaceControlHover: "#16ffffff",// WinUI 3 ControlFillColorSecondary (8.6% white)
+    surfaceControlHover: "#17ffffff",// WinUI 3 ControlFillColorSecondary (9% white)
     surfaceControlPressed: "#08ffffff",
-    surfaceFooter: "#e61b1b1b",       // Start / Quick Settings / Calendar darker footer slab
-    surfaceHover: "#11ffffff",       // SubtleFillColorSecondary (~6.5% white)
+    surfaceFooter: "#cf171717",      // Start / Quick Settings / Calendar darker translucent footer slab
+    surfaceHover: "#12ffffff",       // SubtleFillColorSecondary (~7% white)
     surfacePressed: "#0affffff",     // SubtleFillColorTertiary
-    surfaceActive: "#17ffffff",      // Active taskbar / menu highlight
+    surfaceActive: "#19ffffff",      // Active taskbar / menu / button highlight
 
     // Windows 11 Dark Accent Ramp (Default Windows Blue)
-    primary: "#60cdff",              // SystemAccentColorLight2 (Dark mode primary accent)
+    primary: "#60cdff",              // SystemAccentColorLight2
     primaryHover: "#72d3ff",         // Hover state
     primaryPressed: "#4ec2f7",       // Pressed state
     primaryDark: "#0078d4",          // SystemAccentColor base
-    primaryContainer: "#2460cdff",   // Subtle accent tint
-    onPrimary: "#000000",            // TextOnAccentFillColorPrimary (Dark theme uses black text on #60cdff)
+    primaryContainer: "#2660cdff",   // Subtle accent tint
+    onPrimary: "#000000",            // TextOnAccentFillColorPrimary
 
     // Typography Hierarchy (WinUI 3 TextFillColor*)
     onSurface: "#ffffff",            // TextFillColorPrimary
-    onSurfaceVariant: "#cfcfcf",     // TextFillColorSecondary (~80% white)
-    onSurfaceMuted: "#8d8d8d",       // TextFillColorTertiary (~55% white)
+    onSurfaceVariant: "#d4d4d4",     // TextFillColorSecondary (~83% white)
+    onSurfaceMuted: "#9a9a9a",       // TextFillColorTertiary (~60% white)
 
     // Elevation Strokes (WinUI 3 ControlStrokeColor* / SurfaceStrokeColor*)
-    outline: "#1cffffff",            // Outer flyout 1px border
-    outlineTop: "#28ffffff",         // Top specular bevel edge on controls/cards
-    outlineVariant: "#12ffffff",     // Subtle inner divider / card border
-    outlineStrong: "#2effffff",      // Focused input / active menu border
-    divider: "#14ffffff",            // DividerStrokeColorDefault
+    outline: "#24ffffff",            // Outer Acrylic glass 1px border
+    outlineTop: "#30ffffff",         // Top specular bevel edge on controls/cards
+    outlineVariant: "#14ffffff",     // Subtle inner divider / card border
+    outlineStrong: "#34ffffff",      // Focused input / menu border
+    divider: "#16ffffff",            // DividerStrokeColorDefault
 
     // Semantic
     error: "#ff99a4",
-    errorFill: "#c42b1c",            // Win11 close-button red
+    errorFill: "#c42b1c",            // Win11 caption close-button red
     errorContainer: "#442726",
     warning: "#fce100",
     success: "#6ccb5f",
-    scrim: "#72000000"
+    scrim: "#66000000"
+};
+
+var type = {
+    // Exact Japanese Windows 11 WinUI 3 Type Ramp (100% DPI)
+    caption: 12,
+    body: 14,
+    bodyStrong: 14,
+    subtitle: 20,
+    title: 28,
+    display: 40
 };
 
 var shape = {
@@ -61,13 +72,13 @@ var shape = {
     islandRadius: 8,
     islandWidth: 560,
 
-    // Exact Windows 11 CornerRadius Tokens
+    // Exact Windows 11 WinUI 3 CornerRadius Tokens
     taskbarHeight: 48,
-    flyoutRadius: 8,
-    windowRadius: 8,
-    cardRadius: 6,
-    controlRadius: 4,
-    dialogRadius: 8,
+    flyoutRadius: 8,     // OverlayCornerRadius
+    windowRadius: 8,     // Top-level window corners
+    cardRadius: 4,       // ControlCornerRadius for WinUI 3 SettingsCards
+    controlRadius: 4,    // ControlCornerRadius for buttons, inputs, menu items
+    dialogRadius: 8,     // ContentDialog
     fullRadius: 9999
 };
 
@@ -80,10 +91,10 @@ var spacing = {
 
 var motion = {
     // Exact Windows 11 WinUI 3 Fluent Motion timing & cubic-bezier control points
-    fast: 110,
+    fast: 100,
     standard: 167,
     emphasized: 220,
-    exit: 110,
+    exit: 105,
     flyoutEnter: 185,
     flyoutExit: 105,
 

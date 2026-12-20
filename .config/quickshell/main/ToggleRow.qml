@@ -61,14 +61,14 @@ Rectangle {
         Text {
             text: tgRow.checked ? "オン" : "オフ"
             font.family: Theme.font.ui
-            font.pixelSize: 13
+            font.pixelSize: Theme.type.body
             color: Theme.color.onSurface
         }
 
         // Exact WinUI 3 ToggleSwitch (40x20 pill)
         Rectangle {
-            width: 40
-            height: 20
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 20
             radius: 10
             color: tgRow.checked
                 ? (tgMouse.containsMouse ? Theme.color.primaryHover : Theme.color.primary)
@@ -85,7 +85,7 @@ Rectangle {
                 height: tgMouse.containsMouse ? 14 : 12
                 radius: height / 2
                 color: tgRow.checked ? Theme.color.onPrimary : "#cccccc"
-                Behavior on x { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
                 Behavior on width { NumberAnimation { duration: Theme.motion.fast } }
                 Behavior on height { NumberAnimation { duration: Theme.motion.fast } }
             }

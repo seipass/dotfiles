@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "Theme.js" as Theme
 
+// Authentic WinUI 3 Personalization Wallpaper & Wallpaper Engine Browser
 ColumnLayout {
     id: root
     spacing: 10
@@ -15,7 +16,7 @@ ColumnLayout {
     signal muteToggled(bool muted)
     signal fpsChosen(int fps)
 
-    property int tabIndex: 0 // 0 = Media (Pictures/Videos), 1 = Wallpaper Engine
+    property int tabIndex: 0 // 0 = Local Media, 1 = Wallpaper Engine
     property var localMedia: []
     property var workshopItems: []
     property bool loading: false
@@ -48,58 +49,68 @@ ColumnLayout {
 
     Component.onCompleted: refresh()
 
-    // --- Tab Selector + Refresh ---
+    // WinUI 3 Segmented Tab Selector + Refresh
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
 
         Repeater {
             model: [
-                { label: "Media (" + root.localMedia.length + ")", idx: 0 },
+                { label: "ローカル画像・動画 (" + root.localMedia.length + ")", idx: 0 },
                 { label: "Wallpaper Engine (" + root.workshopItems.length + ")", idx: 1 }
             ]
             delegate: Rectangle {
+                id: tabTile
                 required property var modelData
                 readonly property bool isActive: root.tabIndex === modelData.idx
                 Layout.fillWidth: true
-                height: 30
-                radius: 6
-                color: isActive ? LivePalette.color.primaryContainer
-                                : tabMouse.containsMouse ? LivePalette.color.surfaceContainerHigh
-                                : LivePalette.color.surfaceContainer
+                height: 32
+                radius: Theme.shape.controlRadius
+                color: isActive ? Theme.color.surfaceActive
+                                : tabMouse.containsMouse ? Theme.color.surfaceHover
+                                : Theme.color.surfaceControl
                 border.width: 1
-                border.color: isActive ? LivePalette.color.primary : Qt.alpha(LivePalette.color.onSurface, 0.08)
+                border.color: isActive ? "#38ffffff" : Theme.color.outlineVariant
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                 Text {
                     anchors.centerIn: parent
-                    text: modelData.label
-                    font.pixelSize: 11
-                    font.weight: isActive ? Font.DemiBold : Font.Medium
-                    color: isActive ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                    text: tabTile.modelData.label
+                    font.family: Theme.font.ui
+                    font.pixelSize: 13
+                    font.weight: tabTile.isActive ? Font.DemiBold : Font.Normal
+                    color: Theme.color.onSurface
                 }
+
+                Rectangle {
+                    visible: tabTile.isActive
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                    width: 24; height: 2.5; radius: 1.25
+                    color: Theme.color.primary
+                }
+
                 MouseArea {
                     id: tabMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.tabIndex = modelData.idx
+                    onClicked: root.tabIndex = tabTile.modelData.idx
                 }
             }
         }
 
         Rectangle {
-            width: 30; height: 30
-            radius: 6
-            color: refreshMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
+            width: 32; height: 32
+            radius: Theme.shape.controlRadius
+            color: refreshMouse.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
             border.width: 1
-            border.color: Qt.alpha(LivePalette.color.onSurface, 0.08)
+            border.color: Theme.color.outlineVariant
 
-            SymbolIcon {
+            FluentIcon {
                 anchors.centerIn: parent
-                iconName: "view-refresh-symbolic"
-                width: 14; height: 14
-                tint: LivePalette.color.onSurfaceVariant
+                name: "refresh"
+                implicitWidth: 15; implicitHeight: 15
+                tint: Theme.color.onSurface
                 RotationAnimator on rotation {
                     from: 0; to: 360; duration: 750
                     loops: Animation.Infinite
@@ -116,34 +127,35 @@ ColumnLayout {
         }
     }
 
-    // --- Live Wallpaper Controls (Audio Mute + FPS cap) ---
+    // Live Wallpaper Audio & FPS Controls (WinUI 3 4px controls)
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
 
         Rectangle {
-            height: 26
+            height: 28
             Layout.preferredWidth: muteRow.implicitWidth + 16
-            radius: 13
-            color: root.muted ? LivePalette.color.surfaceContainer : LivePalette.color.primaryContainer
+            radius: Theme.shape.controlRadius
+            color: root.muted ? Theme.color.surfaceControl : Theme.color.primaryContainer
             border.width: 1
-            border.color: root.muted ? Qt.alpha(LivePalette.color.onSurface, 0.08) : LivePalette.color.primary
+            border.color: root.muted ? Theme.color.outlineVariant : "#5560cdff"
 
             Row {
                 id: muteRow
                 anchors.centerIn: parent
-                spacing: 5
-                SymbolIcon {
+                spacing: 6
+                FluentIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    iconName: root.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                    width: 13; height: 13
-                    tint: root.muted ? LivePalette.color.onSurfaceVariant : LivePalette.color.primary
+                    name: root.muted ? "volume-mute" : "volume-3"
+                    implicitWidth: 14; implicitHeight: 14
+                    tint: root.muted ? Theme.color.onSurfaceVariant : Theme.color.primary
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.muted ? "Muted" : "Audio On"
-                    font.pixelSize: 11
-                    color: root.muted ? LivePalette.color.onSurfaceVariant : LivePalette.color.primary
+                    text: root.muted ? "壁紙音声: ミュート" : "壁紙音声: オン"
+                    font.family: Theme.font.ui
+                    font.pixelSize: 12
+                    color: root.muted ? Theme.color.onSurface : Theme.color.primary
                 }
             }
             MouseArea {
@@ -156,54 +168,60 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         Text {
-            text: "FPS"
-            font.pixelSize: 11
-            color: LivePalette.color.onSurfaceVariant
+            text: "フレームレート"
+            font.family: Theme.font.ui
+            font.pixelSize: 12
+            color: Theme.color.onSurfaceMuted
         }
 
         Repeater {
             model: [24, 30, 60]
             delegate: Rectangle {
+                id: fpsBtn
                 required property int modelData
                 readonly property bool isSel: root.targetFps === modelData
-                width: 34; height: 24
-                radius: 12
-                color: isSel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                border.width: 1
-                border.color: isSel ? LivePalette.color.primary : Qt.alpha(LivePalette.color.onSurface, 0.08)
+                width: 40; height: 26
+                radius: Theme.shape.controlRadius
+                color: isSel ? Theme.color.primary : Theme.color.surfaceControl
+                border.width: isSel ? 0 : 1
+                border.color: Theme.color.outlineVariant
                 Text {
                     anchors.centerIn: parent
-                    text: String(modelData)
-                    font.pixelSize: 10
-                    font.weight: isSel ? Font.DemiBold : Font.Normal
-                    color: isSel ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                    text: String(fpsBtn.modelData)
+                    font.family: Theme.font.ui
+                    font.pixelSize: 12
+                    font.weight: fpsBtn.isSel ? Font.DemiBold : Font.Normal
+                    color: fpsBtn.isSel ? Theme.color.onPrimary : Theme.color.onSurface
                 }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.fpsChosen(modelData)
+                    onClicked: root.fpsChosen(fpsBtn.modelData)
                 }
             }
         }
     }
 
-    Label {
+    Text {
         visible: !root.loading && root.activeItems.length === 0
         text: root.tabIndex === 0
-            ? "No images or videos in ~/Pictures or ~/Videos"
-            : "No Wallpaper Engine items found in Steam Workshop or ~/Pictures/WallpaperEngine"
+            ? "~/Pictures または ~/Videos に壁紙ファイルが見つかりません。"
+            : "Steam Workshop または ~/Pictures/WallpaperEngine にアイテムが見つかりません。"
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
-        color: LivePalette.color.onSurfaceVariant
+        font.family: Theme.font.ui
+        font.pixelSize: 13
+        color: Theme.color.onSurfaceMuted
     }
 
     GridView {
         id: grid
         Layout.fillWidth: true
-        Layout.fillHeight: true
+        Layout.preferredHeight: Math.min(340, Math.max(126, Math.ceil(root.activeItems.length / Math.max(1, Math.floor(width / 170))) * 116))
         clip: true
-        cellWidth: Math.max(120, width / 2)
-        cellHeight: 116
+        readonly property int cols: Math.max(2, Math.floor(width / 170))
+        cellWidth: Math.floor(width / cols)
+        cellHeight: 112
         model: root.activeItems
 
         delegate: Item {
@@ -226,17 +244,14 @@ ColumnLayout {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 4
-                radius: 4
-                color: LivePalette.color.surfaceContainer
+                radius: Theme.shape.controlRadius
+                color: "#1b1b1b"
                 border.width: tile.isSelected ? 2 : 1
-                border.color: tile.isSelected ? LivePalette.color.primary
-                            : wpMouse.containsMouse ? Qt.alpha(LivePalette.color.primary, 0.5)
-                            : Qt.alpha(LivePalette.color.onSurface, 0.08)
+                border.color: tile.isSelected ? Theme.color.primary
+                            : wpMouse.containsMouse ? "#55ffffff"
+                            : Theme.color.outlineVariant
                 clip: true
-                scale: wpMouse.pressed ? 0.95 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                 Behavior on border.color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Image {
                     anchors.fill: parent
@@ -249,7 +264,6 @@ ColumnLayout {
                     clip: true
                 }
 
-                // Type badge (SCENE / VIDEO / WEB)
                 Rectangle {
                     visible: tile.itemBadge.length > 0
                     anchors.top: parent.top
@@ -257,18 +271,19 @@ ColumnLayout {
                     anchors.margins: 6
                     height: 18
                     width: badgeTxt.implicitWidth + 10
-                    radius: 9
-                    color: Qt.alpha(LivePalette.color.surface, 0.82)
+                    radius: 3
+                    color: "#cc1a1a1a"
                     border.width: 1
-                    border.color: Qt.alpha(LivePalette.color.primary, 0.45)
+                    border.color: "#44ffffff"
 
                     Text {
                         id: badgeTxt
                         anchors.centerIn: parent
                         text: tile.itemBadge
+                        font.family: Theme.font.ui
                         font.pixelSize: 9
-                        font.weight: Font.Bold
-                        color: LivePalette.color.primary
+                        font.weight: Font.DemiBold
+                        color: Theme.color.primary
                     }
                 }
 
@@ -277,7 +292,7 @@ ColumnLayout {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: 24
-                    color: Qt.alpha(LivePalette.color.surface, 0.78)
+                    color: "#bd141414"
 
                     Text {
                         anchors.fill: parent
@@ -285,8 +300,9 @@ ColumnLayout {
                         anchors.rightMargin: 8
                         verticalAlignment: Text.AlignVCenter
                         text: tile.itemTitle
+                        font.family: Theme.font.ui
                         font.pixelSize: 11
-                        color: tile.isSelected ? LivePalette.color.primary : LivePalette.color.onSurface
+                        color: tile.isSelected ? Theme.color.primary : Theme.color.onSurface
                         elide: Text.ElideRight
                     }
                 }

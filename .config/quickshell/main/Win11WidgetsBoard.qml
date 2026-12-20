@@ -52,7 +52,7 @@ PanelWindow {
     mask: opened ? null : emptyRegion
     Region { id: emptyRegion; width: 0; height: 0 }
 
-    Timer { id: closeTimer; interval: Theme.motion.exit + 20; onTriggered: root.closing = false }
+    Timer { id: closeTimer; interval: 175; onTriggered: root.closing = false }
 
     Process {
         id: statsProc
@@ -79,13 +79,12 @@ PanelWindow {
         id: boardCard
         anchors {
             left: parent.left
-            top: parent.top
             bottom: parent.bottom
             leftMargin: 12
-            topMargin: 12
             bottomMargin: Theme.shape.taskbarHeight + 12
         }
         width: Math.min(460, parent.width - 24)
+        height: Math.min(parent.height - Theme.shape.taskbarHeight - 24, Math.max(540, boardCol.implicitHeight + 40))
         radius: Theme.shape.flyoutRadius
         color: Theme.color.surfaceContainer
         border.width: 1
@@ -94,10 +93,10 @@ PanelWindow {
 
         opacity: root.opened ? 1.0 : 0.0
         transform: Translate {
-            x: root.opened ? 0 : -40
+            x: root.opened ? 0 : -480
             Behavior on x {
                 NumberAnimation {
-                    duration: root.opened ? Theme.motion.emphasized : Theme.motion.flyoutExit
+                    duration: root.opened ? 265 : 155
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
@@ -105,7 +104,7 @@ PanelWindow {
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: root.opened ? 150 : Theme.motion.flyoutExit
+                duration: root.opened ? 115 : 125
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }

@@ -744,14 +744,18 @@ PanelWindow {
         }
 
         // Alerts popup background (standard rounded floating sheet)
-        // Authentic Windows 11 Acrylic Panel Surface (8px radius, crisp 1px border, no M3 concave silhouette)
+        // Authentic Windows 11 Acrylic Panel Surface (8px radius, luminous translucent blur, crisp 1px glass rim)
         Rectangle {
             anchors.fill: parent
-            radius: 8
-            color: "#ea222222"
+            radius: Theme.shape.flyoutRadius
+            color: Theme.color.surfaceContainer
             border.width: 1
-            border.color: "#24ffffff"
+            border.color: Theme.color.outline
             clip: true
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 4; rightMargin: 4 }
+                height: 1; color: "#1cffffff"
+            }
         }
 
         // Hidden shim preserving dockShimmer animation target compatibility
@@ -873,7 +877,14 @@ PanelWindow {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: root.detailPage || (root.notificationsOpen ? "通知" : "クイック ツール")
+                                text: {
+                                    if (root.notificationsOpen) return "通知";
+                                    if (root.detailPage === "Daily Tools") return "メモ・タスク・タイマー";
+                                    if (root.detailPage === "Clipboard") return "クリップボード履歴";
+                                    if (root.detailPage === "Drop Shelf") return "ファイル置き場";
+                                    if (root.detailPage === "Capture") return "切り取りとスケッチ";
+                                    return root.detailPage || "クイック ツール";
+                                }
                                 font.family: Theme.font.ui
                                 font.weight: Font.DemiBold
                                 color: Theme.color.onSurface
@@ -1080,9 +1091,9 @@ PanelWindow {
                                                 required property var modelData
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: 62
-                                                radius: 6
-                                                color: capM.containsMouse ? "#363636" : "#2c2c2c"
-                                                border.width: 1; border.color: "#16ffffff"
+                                                radius: Theme.shape.cardRadius
+                                                color: capM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceCard
+                                                border.width: 1; border.color: Theme.color.outlineVariant
                                                 Behavior on color { ColorAnimation { duration: 90 } }
 
                                                 Column {
@@ -1097,7 +1108,7 @@ PanelWindow {
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         text: capBtn.modelData.label
-                                                        font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurface
+                                                        font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
                                                     }
                                                 }
                                                 MouseArea {
@@ -1113,10 +1124,10 @@ PanelWindow {
                                 Rectangle {
                                     Layout.fillWidth: true
                                     implicitHeight: dropCol.implicitHeight + 24
-                                    radius: 6
-                                    color: globalDropArea.containsDrag ? "#2460cdff" : "#2c2c2c"
+                                    radius: Theme.shape.cardRadius
+                                    color: globalDropArea.containsDrag ? Theme.color.primaryContainer : Theme.color.surfaceCard
                                     border.width: 1
-                                    border.color: globalDropArea.containsDrag ? Theme.color.primary : "#16ffffff"
+                                    border.color: globalDropArea.containsDrag ? Theme.color.primary : Theme.color.outlineVariant
                                     Behavior on color { ColorAnimation { duration: 100 } }
 
                                     ColumnLayout {
@@ -1133,18 +1144,18 @@ PanelWindow {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: globalDropArea.containsDrag ? "離してファイル置き場に追加" : "ファイル置き場 (Drop Shelf)"
-                                                font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.color.onSurface
+                                                font.family: Theme.font.ui; font.pixelSize: Theme.type.bodyStrong; font.weight: Font.DemiBold; color: Theme.color.onSurface
                                                 elide: Text.ElideRight
                                             }
                                             Text {
                                                 visible: (root.shellState?.shelfItems?.length ?? 0) > 0
                                                 text: String(root.shellState.shelfItems.length) + " 件"
-                                                font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceMuted
+                                                font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted
                                             }
                                             Rectangle {
-                                                width: 26; height: 26; radius: 4
+                                                width: 26; height: 26; radius: Theme.shape.controlRadius
                                                 color: dropPasteM.containsMouse ? Theme.color.surfaceHover : "transparent"
-                                                FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "clipboard"; tint: Theme.color.onSurfaceVariant }
+                                                FluentIcon { anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14; name: "clipboard"; tint: Theme.color.onSurfaceVariant }
                                                 MouseArea {
                                                     id: dropPasteM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
@@ -1158,7 +1169,7 @@ PanelWindow {
                                         Text {
                                             visible: (root.shellState?.shelfItems?.length ?? 0) === 0
                                             text: "ファイル・URL・テキストをドラッグ＆ドロップして一時保管できます"
-                                            font.family: Theme.font.ui; font.pixelSize: 11; color: Theme.color.onSurfaceMuted
+                                            font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted
                                             wrapMode: Text.Wrap; Layout.fillWidth: true
                                         }
 
@@ -1174,17 +1185,17 @@ PanelWindow {
                                                     required property var modelData
                                                     Layout.fillWidth: true
                                                     implicitHeight: 34
-                                                    radius: 4
-                                                    color: shRowM.containsMouse ? "#383838" : "#242424"
-                                                    border.width: 1; border.color: "#12ffffff"
+                                                    radius: Theme.shape.controlRadius
+                                                    color: shRowM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                                                    border.width: 1; border.color: Theme.color.outlineVariant
 
                                                     RowLayout {
                                                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                                        FluentIcon { implicitWidth: 13; implicitHeight: 13; name: shelfRow.modelData.kind === "image" ? "camera" : "folder"; tint: Theme.color.onSurfaceVariant }
+                                                        FluentIcon { implicitWidth: 14; implicitHeight: 14; name: shelfRow.modelData.kind === "image" ? "camera" : "folder"; tint: Theme.color.onSurfaceVariant }
                                                         Text {
                                                             Layout.fillWidth: true
                                                             text: String(shelfRow.modelData.title || shelfRow.modelData.value || "")
-                                                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface; elide: Text.ElideRight
+                                                            font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface; elide: Text.ElideRight
                                                         }
                                                     }
                                                     MouseArea {
@@ -1197,13 +1208,13 @@ PanelWindow {
                                     }
                                 }
 
-                                // 3. Authentic Windows 11 SettingsCard Utilities List
+                                // 3. Utilities & Direct Links to Unified Windows 11 Settings
                                 Text {
                                     Layout.fillWidth: true
                                     Layout.topMargin: 2
                                     text: "ユーティリティ"
-                                    font.family: Theme.font.ui; font.pixelSize: 12; font.weight: Font.DemiBold
-                                    color: Theme.color.onSurfaceVariant
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; font.weight: Font.DemiBold
+                                    color: Theme.color.onSurfaceMuted
                                 }
 
                                 ColumnLayout {
@@ -1234,29 +1245,43 @@ PanelWindow {
                                         showChevron: true
                                         onClicked: root.detailPage = "Drop Shelf"
                                     }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: 4
+                                    text: "設定（Windows 設定で開く）"
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; font.weight: Font.DemiBold
+                                    color: Theme.color.onSurfaceMuted
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+
+                                    SettingsCard {
+                                        Layout.fillWidth: true
+                                        iconName: "preferences-system-symbolic"
+                                        title: "システム設定を開く"
+                                        subtitle: "サウンド、ディスプレイ、通知、電源、クリップボード"
+                                        showChevron: true
+                                        onClicked: root.openSystemPage(0)
+                                    }
                                     SettingsCard {
                                         Layout.fillWidth: true
                                         iconName: "display-brightness-symbolic"
-                                        title: "Stream Deck MK.2"
-                                        subtitle: "キー割り当て・輝度・ページ管理"
+                                        title: "Stream Deck MK.2・デバイス"
+                                        subtitle: "Bluetooth とデバイス設定で開く"
                                         showChevron: true
-                                        onClicked: root.detailPage = "Stream Deck"
+                                        onClicked: root.openSystemPage(1)
                                     }
                                     SettingsCard {
                                         Layout.fillWidth: true
                                         iconName: "emblem-system-symbolic"
-                                        title: "壁紙・カスタマイズ"
-                                        subtitle: "Wallpaper Engine・天気都市・デスクトップ設定"
+                                        title: "個人用設定・壁紙"
+                                        subtitle: "Wallpaper Engine、タスクバー、天気の地域"
                                         showChevron: true
-                                        onClicked: root.detailPage = "Customize"
-                                    }
-                                    SettingsCard {
-                                        Layout.fillWidth: true
-                                        iconName: "preferences-system-symbolic"
-                                        title: "システム設定"
-                                        subtitle: "ネットワーク、Bluetooth、サウンド、バージョン情報"
-                                        showChevron: true
-                                        onClicked: root.openSystemPage(0)
+                                        onClicked: root.openSystemPage(3)
                                     }
                                 }
 
@@ -1359,7 +1384,6 @@ PanelWindow {
                                         implicitHeight: 112
                                         radius: 4
                                         color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                                        scale: pMouse.pressed ? 0.95 : 1.0
                                         Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1549,7 +1573,6 @@ PanelWindow {
                                             height: 32; radius: 4; width: aiChipRow.implicitWidth + 20
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant
-                                            scale: aiChipMouse.pressed ? 0.92 : 1.0
                                             Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1578,7 +1601,6 @@ PanelWindow {
                                             height: 30; radius: 4; width: qiTxt.implicitWidth + 22
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant
-                                            scale: qiChipMouse.pressed ? 0.92 : 1.0
                                             Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1611,7 +1633,6 @@ PanelWindow {
                                             height: 32; radius: 4; width: eqTxt.implicitWidth + 22
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant
-                                            scale: eqChipMouse.pressed ? 0.92 : 1.0
                                             Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1798,7 +1819,6 @@ PanelWindow {
                                     color: root.windowsCurrentMonitorOnly
                                         ? LivePalette.color.primaryContainer
                                         : LivePalette.color.surfaceContainer
-                                    scale: monFiltMouse.pressed ? 0.93 : 1.0
                                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1875,7 +1895,6 @@ PanelWindow {
                                         radius: 4
                                         color: LivePalette.color.surfaceContainer
                                         clip: true
-                                        scale: winMouse.pressed ? 0.94 : (hovered ? 1.02 : 1.0)
                                         Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
@@ -1926,9 +1945,8 @@ PanelWindow {
                                             anchors.top: parent.top
                                             anchors.right: parent.right
                                             anchors.margins: 6
-                                            width: 24; height: 24; radius: 12
+                                            width: 24; height: 24; radius: 4
                                             opacity: winCard.hovered ? 1.0 : 0.0
-                                            scale: winCloseMouse.pressed ? 0.86 : (winCard.hovered ? 1.0 : 0.8)
                                             color: winCloseMouse.containsMouse
                                                 ? LivePalette.color.errorContainer
                                                 : Qt.alpha(LivePalette.color.surface, 0.84)
@@ -1968,57 +1986,63 @@ PanelWindow {
                             visible: root.detailPage === "Capture"
                             spacing: 8
 
-                            ToolCard {
+                            SettingsCard {
                                 Layout.fillWidth: true
                                 iconName: "camera-photo-symbolic"
-                                title: "Screenshot Studio"
-                                subtitle: "Capture, annotate, pixelate or copy"
+                                title: "切り取り領域のキャプチャ (Snipping Tool)"
+                                subtitle: "領域・ウィンドウ・全画面を選択して注釈・コピー・保存"
+                                showChevron: true
                                 enabled: !root.capturePending
                                 onClicked: root.triggerCapture("screenshot")
                             }
-                            ToolCard {
+                            SettingsCard {
                                 Layout.fillWidth: true
                                 iconName: (root.shellState?.recordingActive) ? "media-playback-stop-symbolic" : "media-record-symbolic"
-                                title: (root.shellState?.recordingActive) ? "Stop Recording" : "Screen Recording"
+                                title: (root.shellState?.recordingActive) ? "画面録画を停止" : "画面録画"
                                 subtitle: (root.shellState?.recordingActive)
-                                    ? ("Recording " + Math.floor((root.shellState?.recordingSeconds ?? 0) / 60) + ":" + String((root.shellState?.recordingSeconds ?? 0) % 60).padStart(2, "0") + " · Click to stop")
-                                    : "Record region, window or monitor (MP4)"
+                                    ? ("録画中 " + Math.floor((root.shellState?.recordingSeconds ?? 0) / 60) + ":" + String((root.shellState?.recordingSeconds ?? 0) % 60).padStart(2, "0") + " · クリックで停止")
+                                    : "領域・ウィンドウ・全画面を MP4 で録画"
                                 active: !!(root.shellState?.recordingActive)
+                                showChevron: true
                                 enabled: !root.capturePending
                                 onClicked: {
                                     if (root.shellState?.recordingActive) root.shellState.stopRecording();
                                     else root.triggerCapture("record");
                                 }
                             }
-                            ToolCard {
+                            SettingsCard {
                                 Layout.fillWidth: true
                                 iconName: "document-save-symbolic"
-                                title: "Quick Save Region"
-                                subtitle: "Select an area to save & copy immediately"
+                                title: "クイック保存"
+                                subtitle: "範囲選択後すぐに保存＆クリップボードへコピー"
+                                showChevron: true
                                 enabled: !root.capturePending
                                 onClicked: root.triggerCapture("quicksave")
                             }
-                            ToolCard {
+                            SettingsCard {
                                 Layout.fillWidth: true
                                 iconName: "edit-find-symbolic"
-                                title: "Read Screen Text (OCR)"
-                                subtitle: "Extract text from a selected area"
+                                title: "画面テキスト抽出 (OCR)"
+                                subtitle: "選択した領域内の文字を自動認識してコピー"
+                                showChevron: true
                                 enabled: !root.capturePending
                                 onClicked: root.triggerCapture("ocr")
                             }
-                            ToolCard {
+                            SettingsCard {
                                 Layout.fillWidth: true
                                 iconName: "preferences-desktop-locale-symbolic"
-                                title: "Translate Screen Text"
-                                subtitle: "Recognize text & open Google Translate"
+                                title: "画面テキスト翻訳"
+                                subtitle: "選択領域の文字を認識して翻訳を開く"
+                                showChevron: true
                                 enabled: !root.capturePending
                                 onClicked: translationConsent.open()
                             }
-                            ToolCard {
+                            SettingsCard {
                                 Layout.fillWidth: true
                                 iconName: "system-search-symbolic"
-                                title: "Image Search"
-                                subtitle: "Visual search a screen region"
+                                title: "画像検索"
+                                subtitle: "選択した領域をビジュアル検索"
+                                showChevron: true
                                 enabled: !root.capturePending
                                 onClicked: root.triggerCapture("search")
                             }
@@ -2161,7 +2185,6 @@ PanelWindow {
                                     implicitHeight: notifCol.implicitHeight + 22
                                     radius: 4
                                     color: LivePalette.color.surfaceContainer
-                                    scale: notifMouse.pressed ? 0.97 : 1.0
                                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
@@ -2294,9 +2317,8 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: undoHomeTxt.implicitWidth + 16
                     implicitHeight: 24
-                    radius: 12
+                    radius: 4
                     color: LivePalette.color.primary
-                    scale: undoHomeM.pressed ? 0.92 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Text {
                         id: undoHomeTxt
@@ -2387,7 +2409,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             implicitHeight: 26
             implicitWidth: widthBadgeTxt.implicitWidth + 16
-            radius: 13
+            radius: 4
             color: LivePalette.color.primaryContainer
             opacity: root.resizing ? 1.0 : 0.0
             scale: root.resizing ? 1.0 : 0.86

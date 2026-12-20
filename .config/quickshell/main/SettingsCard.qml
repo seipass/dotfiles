@@ -19,15 +19,22 @@ Rectangle {
     property string fontFamily: Theme.font.ui
     signal clicked()
 
-    implicitHeight: Math.max(58, rowLay.implicitHeight + 22)
-    radius: Theme.shape.controlRadius
+    implicitHeight: Math.max(60, rowLay.implicitHeight + 24)
+    radius: Theme.shape.cardRadius
     color: active
-        ? "#1a60cdff"
+        ? "#1e60cdff"
         : (cardMouse.pressed && interactive ? Theme.color.surfaceControlPressed
             : (cardMouse.containsMouse && interactive ? Theme.color.surfaceCardHover : Theme.color.surfaceCard))
     border.width: 1
-    border.color: active ? "#4460cdff" : Theme.color.outlineVariant
+    border.color: active ? "#4a60cdff" : Theme.color.outlineVariant
     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+    // WinUI 3 subtle top bevel highlight
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 2; rightMargin: 2 }
+        height: 1
+        color: card.active ? "#2460cdff" : "#0effffff"
+    }
 
     RowLayout {
         id: rowLay

@@ -18,17 +18,17 @@ Menu {
     implicitWidth: 236
 
     enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 130; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve }
     }
     exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 80; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 90; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.exitCurve }
     }
 
     background: Rectangle {
         radius: Theme.shape.flyoutRadius
-        color: "#f22b2b2b"
+        color: Theme.color.surfaceFlyout
         border.width: 1
-        border.color: Theme.color.outlineStrong
+        border.color: Theme.color.outline
     }
 
     MenuItem {
@@ -42,13 +42,13 @@ Menu {
         text: "新しいウィンドウを開く"
         contentItem: RowLayout {
             spacing: 10
-            FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "window-new"; tint: Theme.color.onSurface }
+            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "window-new"; tint: Theme.color.onSurface }
             Text {
                 Layout.fillWidth: true
                 text: newWindowItem.text
                 color: Theme.color.onSurface
                 font.family: Theme.font.ui
-                font.pixelSize: 12
+                font.pixelSize: Theme.type.body
                 verticalAlignment: Text.AlignVCenter
             }
         }
@@ -70,7 +70,7 @@ Menu {
         contentItem: RowLayout {
             spacing: 10
             FluentIcon {
-                implicitWidth: 15; implicitHeight: 15
+                implicitWidth: 16; implicitHeight: 16
                 name: "pin"
                 tint: pinItem.enabled ? Theme.color.onSurface : Theme.color.onSurfaceMuted
             }
@@ -79,7 +79,7 @@ Menu {
                 text: pinItem.text
                 color: pinItem.enabled ? Theme.color.onSurface : Theme.color.onSurfaceMuted
                 font.family: Theme.font.ui
-                font.pixelSize: 12
+                font.pixelSize: Theme.type.body
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
@@ -102,13 +102,13 @@ Menu {
         text: "ウィンドウを閉じる"
         contentItem: RowLayout {
             spacing: 10
-            FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "close"; tint: Theme.color.onSurface }
+            FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "close"; tint: Theme.color.onSurface }
             Text {
                 Layout.fillWidth: true
                 text: closeItem.text
                 color: Theme.color.onSurface
                 font.family: Theme.font.ui
-                font.pixelSize: 12
+                font.pixelSize: Theme.type.body
                 verticalAlignment: Text.AlignVCenter
             }
         }

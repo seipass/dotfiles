@@ -86,7 +86,7 @@ PanelWindow {
     mask: opened ? null : emptyRegion
     Region { id: emptyRegion; width: 0; height: 0 }
 
-    Timer { id: closeTimer; interval: Theme.motion.exit + 20; onTriggered: root.closing = false }
+    Timer { id: closeTimer; interval: 150; onTriggered: root.closing = false }
 
     Process {
         id: metricsProc
@@ -200,10 +200,10 @@ PanelWindow {
 
         opacity: root.opened ? 1.0 : 0.0
         transform: Translate {
-            y: root.opened ? 0 : 20
+            y: root.opened ? 0 : 44
             Behavior on y {
                 NumberAnimation {
-                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    duration: root.opened ? 235 : 130
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
@@ -211,7 +211,7 @@ PanelWindow {
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: root.opened ? 140 : Theme.motion.flyoutExit
+                duration: root.opened ? 90 : 110
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }
@@ -1001,7 +1001,7 @@ PanelWindow {
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.closeFlyout();
-                                    if (root.shellState) root.shellState.openSettings(root.screen);
+                                    if (root.shellState) root.shellState.openSettingsPage(root.screen, 0);
                                 }
                             }
                         }

@@ -559,7 +559,6 @@ Item {
                     implicitHeight: 34
                     radius: 4
                     color: LivePalette.color.primaryContainer
-                    scale: dailyBtnMouse.pressed ? 0.94 : (dailyBtnMouse.containsMouse ? 1.02 : 1.0)
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
@@ -592,7 +591,6 @@ Item {
                     implicitHeight: 34
                     radius: 4
                     color: LivePalette.color.primary
-                    scale: newBtnMouse.pressed ? 0.94 : (newBtnMouse.containsMouse ? 1.02 : 1.0)
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
@@ -624,7 +622,6 @@ Item {
                     Layout.preferredWidth: 34; implicitHeight: 34
                     radius: 4
                     color: dirMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                    scale: dirMouse.pressed ? 0.90 : 1.0
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -683,7 +680,7 @@ Item {
 
                     Rectangle {
                         visible: noteSearch.text.length > 0
-                        Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11
+                        Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 4
                         color: clearNSMouse.containsMouse ? LivePalette.color.surface : "transparent"
                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "window-close-symbolic"; tint: LivePalette.color.onSurfaceVariant }
                         MouseArea { id: clearNSMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: noteSearch.text = "" }
@@ -767,7 +764,6 @@ Item {
                     implicitHeight: nCardCol.implicitHeight + 18
                     radius: 4
                     color: modelData.pinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                    scale: nCardMouse.pressed ? 0.965 : 1.0
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -817,7 +813,7 @@ Item {
                                 color: LivePalette.color.onSurfaceVariant
                             }
                             Rectangle {
-                                width: 22; height: 22; radius: 11
+                                width: 22; height: 22; radius: 4
                                 opacity: nCard.hovered || nCard.modelData.pinned ? 1 : 0.25
                                 color: nPinMouse.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
@@ -834,7 +830,7 @@ Item {
                                 }
                             }
                             Rectangle {
-                                width: 22; height: 22; radius: 11
+                                width: 22; height: 22; radius: 4
                                 opacity: nCard.hovered ? 1 : 0.0
                                 color: nDelMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
                                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
@@ -932,7 +928,6 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 4
                     color: backNMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                    scale: backNMouse.pressed ? 0.88 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon { anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14; iconName: "go-previous-symbolic"; tint: LivePalette.color.onSurface }
                     MouseArea {
@@ -991,7 +986,7 @@ Item {
 
                     Rectangle {
                         x: vault.previewMode ? 33 : 3
-                        y: 3; width: 28; height: 22; radius: 11
+                        y: 3; width: 28; height: 22; radius: 4
                         color: LivePalette.color.primary
                         Behavior on x { SpringAnimation { spring: 6.4; damping: 0.54; epsilon: 0.2 } }
                     }
@@ -1022,7 +1017,6 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 6
                     color: vault.noteCopied ? LivePalette.color.primaryContainer : (cpNMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer)
-                    scale: cpNMouse.pressed ? 0.88 : 1.0
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon {
@@ -1078,7 +1072,6 @@ Item {
                                 height: 26; width: Math.max(28, fBtnTxt.implicitWidth + 12)
                                 radius: 4
                                 color: fBtnMouse.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                                scale: fBtnMouse.pressed ? 0.90 : 1.0
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 Text {
@@ -1115,7 +1108,7 @@ Item {
                     delegate: Rectangle {
                         id: wlChip
                         required property var modelData
-                        height: 22; radius: 11; width: wlTxt.implicitWidth + 12
+                        height: 22; radius: 4; width: wlTxt.implicitWidth + 12
                         color: LivePalette.color.primaryContainer
                         Text { id: wlTxt; anchors.centerIn: parent; text: wlChip.modelData.name; font.pixelSize: 10; font.weight: Font.DemiBold; color: LivePalette.color.primary }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vault.insertWikiSuggestion(wlChip.modelData.name) }
@@ -1251,7 +1244,7 @@ Item {
                             delegate: Rectangle {
                                 id: blChip
                                 required property var modelData
-                                height: 22; radius: 11; width: blTxt.implicitWidth + 14
+                                height: 22; radius: 4; width: blTxt.implicitWidth + 14
                                 color: blCMouse.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                 Text { id: blTxt; anchors.centerIn: parent; text: "↩ " + blChip.modelData.name; font.pixelSize: 10; color: LivePalette.color.primary }
@@ -1338,7 +1331,6 @@ Item {
                 Layout.topMargin: 2
                 radius: (blk && blk.done) ? 9 : 5
                 color: (blk && blk.done) ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
-                scale: cbMouse.pressed ? 0.84 : 1.0
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1417,7 +1409,7 @@ Item {
         id: compQuote
         Rectangle {
             property var blk
-            radius: 10
+            radius: 4
             color: Qt.alpha(LivePalette.color.primary, 0.08)
             implicitHeight: qTxt.implicitHeight + 12
             Rectangle {
@@ -1443,7 +1435,7 @@ Item {
             property var blk
             readonly property string codeKey: blk ? (blk.line + ":" + blk.text.length) : ""
             readonly property bool copied: vault.copiedCodeBlock !== "" && vault.copiedCodeBlock === codeKey
-            radius: 12
+            radius: 4
             color: LivePalette.color.surface
             implicitHeight: codeCol.implicitHeight + 14
 

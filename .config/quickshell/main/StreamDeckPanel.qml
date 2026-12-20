@@ -571,7 +571,7 @@ ScrollView {
 
                         // Add Page
                         Rectangle {
-                            implicitWidth: 26; implicitHeight: 26; radius: 13
+                            implicitWidth: 26; implicitHeight: 26; radius: 4
                             color: LivePalette.color.surfaceContainerHigh
                             SymbolIcon {
                                 anchors.centerIn: parent
@@ -592,7 +592,7 @@ ScrollView {
                         visible: panel.currentPages().length > 1
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
+                        radius: 4
                         color: LivePalette.color.surfaceContainerHigh
                         SymbolIcon {
                             anchors.centerIn: parent
@@ -623,14 +623,14 @@ ScrollView {
                         color: LivePalette.color.onSurface
                         onAccepted: panel.renameCurrentPage(text)
                         background: Rectangle {
-                            radius: 10
+                            radius: 4
                             color: LivePalette.color.surface
                             border.width: 1.5
                             border.color: LivePalette.color.primary
                         }
                     }
                     Rectangle {
-                        implicitWidth: 44; implicitHeight: 28; radius: 10
+                        implicitWidth: 44; implicitHeight: 28; radius: 4
                         color: LivePalette.color.primary
                         Text {
                             anchors.centerIn: parent
@@ -678,7 +678,6 @@ ScrollView {
                                 Layout.fillWidth: true
                                 implicitHeight: 50
                                 radius: 4
-                                scale: keyMouse.pressed ? 0.92 : (keyMouse.containsMouse ? 1.03 : 1.0)
                                 color: selected
                                     ? LivePalette.color.primaryContainer
                                     : (isEmpty ? LivePalette.color.surface : LivePalette.color.surfaceContainerHigh)
@@ -784,7 +783,7 @@ ScrollView {
                         visible: panel.savedFlash
                         implicitWidth: svTxt.implicitWidth + 12
                         implicitHeight: 20
-                        radius: 10
+                        radius: 4
                         color: LivePalette.color.primaryContainer
                         Text {
                             id: svTxt
@@ -803,7 +802,7 @@ ScrollView {
                     Rectangle {
                         implicitWidth: swRow.implicitWidth + 14
                         implicitHeight: 26
-                        radius: 13
+                        radius: 4
                         color: panel.swapMode ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
                         RowLayout {
                             id: swRow
@@ -833,7 +832,7 @@ ScrollView {
                     Rectangle {
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
+                        radius: 4
                         color: LivePalette.color.surfaceContainerHigh
                         SymbolIcon {
                             anchors.centerIn: parent
@@ -870,7 +869,7 @@ ScrollView {
                                 readonly property bool active: panel.editorTab === modelData.id
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                radius: 13
+                                radius: 4
                                 color: active ? LivePalette.color.primary : "transparent"
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                 Text {
@@ -912,7 +911,7 @@ ScrollView {
                                 readonly property bool active: panel.presetCat === modelData.id
                                 Layout.fillWidth: true
                                 implicitHeight: 26
-                                radius: 13
+                                radius: 4
                                 color: active ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                                 Text {
                                     anchors.centerIn: parent
@@ -945,7 +944,6 @@ ScrollView {
                                 Layout.fillWidth: true
                                 implicitHeight: 38
                                 radius: 4
-                                scale: pMouse.pressed ? 0.95 : 1.0
                                 color: isCurrent
                                     ? LivePalette.color.primaryContainer
                                     : (pMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
@@ -1036,7 +1034,7 @@ ScrollView {
                         onTextEdited: panel.editLabel = text
                         onAccepted: panel.saveCustomKey()
                         background: Rectangle {
-                            radius: 12
+                            radius: 4
                             color: LivePalette.color.surface
                             border.width: parent.activeFocus ? 1.5 : 1
                             border.color: parent.activeFocus ? LivePalette.color.primary : LivePalette.color.outlineVariant
@@ -1055,7 +1053,7 @@ ScrollView {
                         onTextEdited: panel.editCommand = text
                         onAccepted: panel.saveCustomKey()
                         background: Rectangle {
-                            radius: 12
+                            radius: 4
                             color: LivePalette.color.surface
                             border.width: parent.activeFocus ? 1.5 : 1
                             border.color: parent.activeFocus ? LivePalette.color.primary : LivePalette.color.outlineVariant
@@ -1074,7 +1072,7 @@ ScrollView {
                                 readonly property bool active: panel.editWorkspace === wsNum
                                 Layout.fillWidth: true
                                 implicitHeight: 28
-                                radius: 10
+                                radius: 4
                                 color: active ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
                                 Text {
                                     anchors.centerIn: parent
@@ -1107,7 +1105,7 @@ ScrollView {
                                 readonly property bool active: panel.editCommand === modelData.id
                                 Layout.fillWidth: true
                                 implicitHeight: 30
-                                radius: 12
+                                radius: 4
                                 color: active ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
                                 Text {
                                     anchors.centerIn: parent
@@ -1136,7 +1134,7 @@ ScrollView {
                             delegate: Rectangle {
                                 required property string modelData
                                 readonly property bool active: panel.editIcon === modelData
-                                implicitWidth: 32; implicitHeight: 30; radius: 10
+                                implicitWidth: 32; implicitHeight: 30; radius: 4
                                 color: active ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                                 border.width: active ? 1.5 : 0
                                 border.color: LivePalette.color.primary

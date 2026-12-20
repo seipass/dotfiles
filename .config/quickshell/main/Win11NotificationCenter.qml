@@ -77,7 +77,7 @@ PanelWindow {
     mask: opened ? null : emptyRegion
     Region { id: emptyRegion; width: 0; height: 0 }
 
-    Timer { id: closeTimer; interval: Theme.motion.exit + 20; onTriggered: root.closing = false }
+    Timer { id: closeTimer; interval: 165; onTriggered: root.closing = false }
 
     MouseArea {
         anchors.fill: parent
@@ -98,10 +98,10 @@ PanelWindow {
 
         opacity: root.opened ? 1.0 : 0.0
         transform: Translate {
-            x: root.opened ? 0 : 28
+            x: root.opened ? 0 : 356
             Behavior on x {
                 NumberAnimation {
-                    duration: root.opened ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    duration: root.opened ? 255 : 145
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
@@ -109,7 +109,7 @@ PanelWindow {
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: root.opened ? 140 : Theme.motion.flyoutExit
+                duration: root.opened ? 110 : 120
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }

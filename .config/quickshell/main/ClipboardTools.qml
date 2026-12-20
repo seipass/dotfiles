@@ -114,7 +114,7 @@ ColumnLayout {
             Rectangle {
                 visible: searchField.text.length > 0
                 Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                radius: 12
+                radius: 4
                 color: clearSearchMouse.containsMouse ? LivePalette.color.surface : "transparent"
                 SymbolIcon {
                     anchors.centerIn: parent
@@ -153,7 +153,6 @@ ColumnLayout {
                 implicitHeight: 30
                 radius: 4
                 color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                scale: fChipMouse.pressed ? 0.93 : 1.0
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -222,7 +221,6 @@ ColumnLayout {
             color: isCopied
                 ? LivePalette.color.primaryContainer
                 : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer)
-            scale: clipMouse.pressed ? 0.97 : 1.0
             Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -260,7 +258,7 @@ ColumnLayout {
                     visible: entryCard.isImage
                     Layout.preferredWidth: 84
                     Layout.preferredHeight: 64
-                    radius: 12
+                    radius: 4
                     color: LivePalette.color.surface
                     clip: true
 
@@ -337,7 +335,6 @@ ColumnLayout {
                         color: entryCard.isPinned
                             ? LivePalette.color.primaryContainer
                             : (pinActMouse.containsMouse ? LivePalette.color.surface : "transparent")
-                        scale: pinActMouse.pressed ? 0.88 : 1.0
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -363,7 +360,6 @@ ColumnLayout {
                         width: 28; height: 28; radius: 6
                         opacity: entryCard.hovered ? 1.0 : 0.32
                         color: delActMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
-                        scale: delActMouse.pressed ? 0.88 : 1.0
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }

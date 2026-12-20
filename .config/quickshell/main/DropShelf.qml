@@ -352,7 +352,7 @@ Item {
                     visible: modelData.kind === "image" && !!modelData.path && !modelData.missing
                     anchors.fill: parent
                     anchors.margins: 3
-                    radius: 11
+                    radius: 4
                     color: LivePalette.color.surface
                     Image {
                         anchors.fill: parent
@@ -389,7 +389,7 @@ Item {
             anchors { right: parent.right; top: parent.top; rightMargin: 10; topMargin: 4 }
             width: Math.max(24, fanBadgeTxt.implicitWidth + 12)
             height: 24
-            radius: 12
+            radius: 4
             color: LivePalette.color.primary
             Text {
                 id: fanBadgeTxt
@@ -482,7 +482,6 @@ Item {
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
                 radius: 4
                 color: active ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                scale: sToggleM.pressed ? 0.90 : 1.0
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -506,7 +505,6 @@ Item {
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
                 radius: 4
                 color: root.isGridView ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                scale: vToggleM.pressed ? 0.90 : 1.0
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -526,7 +524,6 @@ Item {
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
                 radius: 4
                 color: root.quickAddOpen ? LivePalette.color.primary : LivePalette.color.surfaceContainer
-                scale: qaM.pressed ? 0.90 : 1.0
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -603,7 +600,7 @@ Item {
 
                     Rectangle {
                         visible: root.searchQuery.length > 0
-                        Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11
+                        Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 4
                         color: sClrM.containsMouse ? LivePalette.color.surface : "transparent"
                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "window-close-symbolic"; tint: LivePalette.color.onSurfaceVariant }
                         MouseArea { id: sClrM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.searchQuery = "" }
@@ -633,7 +630,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 8
                 Rectangle {
-                    width: 26; height: 26; radius: 13
+                    width: 26; height: 26; radius: 4
                     anchors.verticalCenter: parent.verticalCenter
                     color: LivePalette.color.surfaceContainerHigh
                     SymbolIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; iconName: "document-save-symbolic"; tint: LivePalette.color.primary }
@@ -702,7 +699,6 @@ Item {
                     height: 28; width: pasteChipR.implicitWidth + 18
                     radius: 4
                     color: LivePalette.color.primaryContainer
-                    scale: pasteM.pressed ? 0.94 : 1.0
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
@@ -725,7 +721,6 @@ Item {
                     height: 28; width: autoPopR.implicitWidth + 18
                     radius: 4
                     color: root.autoPopEnabled ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                    scale: apM.pressed ? 0.94 : 1.0
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -765,7 +760,6 @@ Item {
                     height: 28; width: autoCapR.implicitWidth + 18
                     radius: 4
                     color: root.autoCaptureEnabled ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                    scale: acM.pressed ? 0.94 : 1.0
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -876,7 +870,6 @@ Item {
                         id: fanStackHandle
                         Layout.preferredWidth: 50
                         Layout.preferredHeight: 38
-                        scale: fanDragMouse.pressed ? 0.92 : (fanDragMouse.containsMouse ? 1.06 : 1.0)
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         Repeater {
@@ -977,7 +970,6 @@ Item {
                         radius: 4
                         color: LivePalette.color.primary
                         opacity: (root.shellState && root.shellState.shelfZipping) ? 0.6 : 1.0
-                        scale: zipM.pressed ? 0.92 : 1.0
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Row {
                             id: zipBtnRow; anchors.centerIn: parent; spacing: 4
@@ -1021,7 +1013,7 @@ Item {
 
                     // Clear selection
                     Rectangle {
-                        width: 26; height: 26; radius: 13
+                        width: 26; height: 26; radius: 4
                         color: clrSelM.containsMouse ? LivePalette.color.surface : "transparent"
                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; iconName: "window-close-symbolic"; tint: LivePalette.color.primary }
                         MouseArea { id: clrSelM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clearSelection() }
@@ -1056,7 +1048,6 @@ Item {
                         height: 26; radius: 4
                         width: sfTxt.implicitWidth + 14
                         color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                        scale: sfM.pressed ? 0.93 : 1.0
                         Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1120,7 +1111,6 @@ Item {
                             : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
                     border.width: selected ? 1.5 : 0
                     border.color: selected ? LivePalette.color.primary : "transparent"
-                    scale: bodyDragMouse.pressed ? 0.98 : 1.0
                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1328,7 +1318,7 @@ Item {
                                     // Quick Look (image) OR Inline Edit (text) OR Open (file/url)
                                     Rectangle {
                                         visible: (sCard.isImage && !sCard.isMissing) || sCard.isText || ((sCard.isFile || sCard.isUrl) && !sCard.isMissing)
-                                        width: 24; height: 24; radius: 12
+                                        width: 24; height: 24; radius: 4
                                         color: qActM.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                         SymbolIcon {
                                             anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12
@@ -1347,7 +1337,7 @@ Item {
 
                                     // Pin toggle
                                     Rectangle {
-                                        width: 24; height: 24; radius: 12
+                                        width: 24; height: 24; radius: 4
                                         color: spM.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                         SymbolIcon {
                                             anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12
@@ -1361,7 +1351,7 @@ Item {
 
                                     // More actions expand toggle
                                     Rectangle {
-                                        width: 24; height: 24; radius: 12
+                                        width: 24; height: 24; radius: 4
                                         color: sCard.expanded || moreM.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                         SymbolIcon {
                                             anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12
@@ -1376,7 +1366,7 @@ Item {
 
                                     // Remove (triggers 4s Undo)
                                     Rectangle {
-                                        width: 24; height: 24; radius: 12
+                                        width: 24; height: 24; radius: 4
                                         color: sdM.containsMouse ? LivePalette.color.errorContainer : "transparent"
                                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; iconName: "window-close-symbolic"; tint: sdM.containsMouse ? LivePalette.color.error : LivePalette.color.onSurfaceVariant }
                                         MouseArea { id: sdM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.removeShelfItem(sCard.modelData.id) }
@@ -1409,7 +1399,6 @@ Item {
                                     implicitWidth: actPRow.implicitWidth + 12
                                     radius: 4
                                     color: actPM.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surface
-                                    scale: actPM.pressed ? 0.92 : 1.0
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
@@ -1457,7 +1446,7 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: Math.min(130, Math.max(58, inlineEditArea.contentHeight + 16))
-                                radius: 12
+                                radius: 4
                                 color: LivePalette.color.surface
                                 border.width: 1.5
                                 border.color: LivePalette.color.primary
@@ -1558,7 +1547,6 @@ Item {
                                 : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
                         border.width: selected ? 1.5 : 0
                         border.color: selected ? LivePalette.color.primary : "transparent"
-                        scale: gDragM.pressed ? 0.96 : 1.0
                         Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -1627,7 +1615,7 @@ Item {
                             ClippingRectangle {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                radius: 12
+                                radius: 4
                                 color: gCard.isMissing ? LivePalette.color.errorContainer : LivePalette.color.surface
 
                                 Image {
@@ -1700,7 +1688,7 @@ Item {
                         // Top-right hover actions pill (Pin / Look-or-Open / Delete)
                         Rectangle {
                             anchors { right: parent.right; top: parent.top; margins: 8 }
-                            implicitHeight: 22; implicitWidth: gActRow.implicitWidth + 6; radius: 11
+                            implicitHeight: 22; implicitWidth: gActRow.implicitWidth + 6; radius: 4
                             color: Qt.alpha(LivePalette.color.surfaceContainerHigh, 0.92)
                             opacity: gCard.hovered ? 1.0 : 0.0
                             visible: opacity > 0.01
@@ -1710,7 +1698,7 @@ Item {
                                 id: gActRow; anchors.centerIn: parent; spacing: 1
                                 Rectangle {
                                     visible: (gCard.isImage && !gCard.isMissing) || gCard.isText || ((gCard.isFile || gCard.isUrl) && !gCard.isMissing)
-                                    width: 20; height: 20; radius: 10
+                                    width: 20; height: 20; radius: 4
                                     color: gLookM.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                     SymbolIcon {
                                         anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11
@@ -1729,13 +1717,13 @@ Item {
                                     }
                                 }
                                 Rectangle {
-                                    width: 20; height: 20; radius: 10
+                                    width: 20; height: 20; radius: 4
                                     color: gPinM.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                     SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "view-pin-symbolic"; rotation: gCard.isPinned ? 0 : 40; tint: gCard.isPinned ? LivePalette.color.primary : LivePalette.color.onSurface }
                                     MouseArea { id: gPinM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.togglePinShelfItem(gSlot.modelData.id) }
                                 }
                                 Rectangle {
-                                    width: 20; height: 20; radius: 10
+                                    width: 20; height: 20; radius: 4
                                     color: gDelM.containsMouse ? LivePalette.color.errorContainer : "transparent"
                                     SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "window-close-symbolic"; tint: gDelM.containsMouse ? LivePalette.color.error : LivePalette.color.onSurface }
                                     MouseArea { id: gDelM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.removeShelfItem(gSlot.modelData.id) }
@@ -1830,9 +1818,8 @@ Item {
                 visible: undoSnackbar.isUndo
                 implicitWidth: undoBtnTxt.implicitWidth + 18
                 implicitHeight: 26
-                radius: 13
+                radius: 4
                 color: LivePalette.color.primary
-                scale: undoBtnM.pressed ? 0.92 : 1.0
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Text {
                     id: undoBtnTxt
@@ -2003,7 +1990,6 @@ Item {
                             anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 12 }
                             width: 38; height: 38; radius: 6
                             color: Qt.alpha(LivePalette.color.surfaceContainerHigh, qlPrevM.containsMouse ? 0.98 : 0.78)
-                            scale: qlPrevM.pressed ? 0.90 : 1.0
                             Behavior on scale { NumberAnimation { duration: 120 } }
                             Text { anchors.centerIn: parent; text: "‹"; font.pixelSize: 22; color: LivePalette.color.onSurface }
                             MouseArea { id: qlPrevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.stepQuickLook(-1) }
@@ -2013,7 +1999,6 @@ Item {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 12 }
                             width: 38; height: 38; radius: 6
                             color: Qt.alpha(LivePalette.color.surfaceContainerHigh, qlNextM.containsMouse ? 0.98 : 0.78)
-                            scale: qlNextM.pressed ? 0.90 : 1.0
                             Behavior on scale { NumberAnimation { duration: 120 } }
                             Text { anchors.centerIn: parent; text: "›"; font.pixelSize: 22; color: LivePalette.color.onSurface }
                             MouseArea { id: qlNextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.stepQuickLook(1) }

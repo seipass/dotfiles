@@ -91,7 +91,7 @@ Item {
                     Rectangle {
                         visible: root.liveMode
                         height: 22
-                        radius: 11
+                        radius: 4
                         color: LivePalette.color.primaryContainer
                         width: liveRow.implicitWidth + 14
 
@@ -332,7 +332,6 @@ Item {
                 height: 54
                 radius: isSelected ? 18 : 16
                 color: isSelected ? "transparent" : LivePalette.color.surfaceContainer
-                scale: rowMouse.pressed ? 0.96 : 1.0
                 Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }

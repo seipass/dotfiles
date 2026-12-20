@@ -8,7 +8,7 @@ Button {
     property bool primary: false
     property string iconName: ""
     font.family: Theme.font.ui
-    font.pixelSize: 13
+    font.pixelSize: Theme.type.body
     font.weight: Font.Normal
     horizontalPadding: 14
     implicitHeight: 32
@@ -48,5 +48,13 @@ Button {
         border.width: action.primary ? 0 : 1
         border.color: action.hovered ? Theme.color.outlineTop : Theme.color.outlineVariant
         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+        // WinUI 3 ControlStrokeColorSecondary top specular bevel
+        Rectangle {
+            visible: !action.primary && action.enabled
+            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 1; rightMargin: 1 }
+            height: 1
+            color: "#1cffffff"
+        }
     }
 }

@@ -804,6 +804,7 @@ ShellRoot {
     property alias showTaskbar: settings.showTaskbar
     property alias taskbarCurrentMonitorOnly: settings.taskbarCurrentMonitorOnly
     property alias superKeyAction: settings.superKeyAction
+    property alias imeCenterOsd: settings.imeCenterOsd
     function setSuperKeyAction(mode) { settings.setSuperKeyAction(mode); }
     readonly property string wallpaperPath: settings.wallpaper
     readonly property bool wallpaperMuted: settings.wallpaperMuted
@@ -813,7 +814,7 @@ ShellRoot {
     function setWallpaperFps(fps) { settings.setWallpaperFps(fps); }
     function openSettings(screen) { settings.open(screen); }
     function openSettingsPage(screen, pageIndex) { settings.page = pageIndex; settings.open(screen); }
-    function openSystemInfo(screen) { openSettingsPage(screen, 4); }
+    function openSystemInfo(screen) { openSettingsPage(screen, 5); }
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property int volumePercent: sink && sink.audio ? Math.round(sink.audio.volume * 100) : 0
@@ -1171,6 +1172,7 @@ ShellRoot {
     }
     SettingsWindow {
         id: settings
+        shellState: root
         volumePercent: root.volumePercent
         volumeMuted: root.volumeMuted
         volumeAvailable: root.volumeAvailable

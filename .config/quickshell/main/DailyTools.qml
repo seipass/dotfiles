@@ -357,7 +357,6 @@ Item {
                         Row {
                             anchors.centerIn: parent
                             spacing: 5
-                            scale: segMouse.pressed ? 0.90 : (segMouse.containsMouse && !segBtn.sel ? 1.04 : 1.0)
                             Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                             SymbolIcon {
@@ -430,9 +429,8 @@ Item {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.switchTab(2) }
                     }
                     Rectangle {
-                        width: 24; height: 24; radius: 12
+                        width: 24; height: 24; radius: 4
                         color: LivePalette.color.primary
-                        scale: miniPlayM.pressed ? 0.86 : 1.0
                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         SymbolIcon {
                             anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11
@@ -565,7 +563,6 @@ Item {
                             Rectangle {
                                 width: 32; height: 32; radius: 4
                                 color: todoAddInput.text.trim().length > 0 ? LivePalette.color.primary : LivePalette.color.surface
-                                scale: addBtnM.pressed ? 0.88 : 1.0
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                 Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 SymbolIcon {
@@ -721,7 +718,6 @@ Item {
                                     Layout.alignment: Qt.AlignTop; Layout.topMargin: 1
                                     radius: tItem.modelData.done ? 10 : 6
                                     color: tItem.modelData.done ? LivePalette.color.primary : LivePalette.color.surface
-                                    scale: tCbM.pressed ? 0.82 : 1.0
                                     Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
@@ -824,13 +820,13 @@ Item {
 
                                     Rectangle {
                                         visible: !tItem.modelData.done
-                                        width: 22; height: 22; radius: 11
+                                        width: 22; height: 22; radius: 4
                                         color: focM.containsMouse ? LivePalette.color.primaryContainer : "transparent"
                                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "media-playback-start-symbolic"; tint: focM.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant }
                                         MouseArea { id: focM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.focusOnTodo(tItem.modelData) }
                                     }
                                     Rectangle {
-                                        width: 22; height: 22; radius: 11
+                                        width: 22; height: 22; radius: 4
                                         color: edM.containsMouse ? LivePalette.color.surface : "transparent"
                                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "document-edit-symbolic"; tint: LivePalette.color.onSurfaceVariant }
                                         MouseArea {
@@ -846,7 +842,7 @@ Item {
                                         }
                                     }
                                     Rectangle {
-                                        width: 22; height: 22; radius: 11
+                                        width: 22; height: 22; radius: 4
                                         color: dlM.containsMouse ? LivePalette.color.errorContainer : "transparent"
                                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "window-close-symbolic"; tint: dlM.containsMouse ? LivePalette.color.error : LivePalette.color.onSurfaceVariant }
                                         MouseArea { id: dlM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removeTodo(tItem.modelData.id) }
@@ -902,12 +898,12 @@ Item {
                                         onAccepted: { root.addSubtask(tItem.modelData.id, text); text = ""; }
                                     }
                                     Rectangle {
-                                        width: 24; height: 24; radius: 12; color: LivePalette.color.surface
+                                        width: 24; height: 24; radius: 4; color: LivePalette.color.surface
                                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "go-up-symbolic"; tint: LivePalette.color.onSurfaceVariant }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.moveTodo(tItem.modelData.id, -1) }
                                     }
                                     Rectangle {
-                                        width: 24; height: 24; radius: 12; color: LivePalette.color.surface
+                                        width: 24; height: 24; radius: 4; color: LivePalette.color.surface
                                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; iconName: "go-down-symbolic"; tint: LivePalette.color.onSurfaceVariant }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.moveTodo(tItem.modelData.id, 1) }
                                     }
@@ -947,7 +943,7 @@ Item {
                                 font.pixelSize: 11; color: LivePalette.color.onSurface; elide: Text.ElideRight
                             }
                             Rectangle {
-                                radius: 11; implicitHeight: 24; implicitWidth: undoLbl.implicitWidth + 14
+                                radius: 4; implicitHeight: 24; implicitWidth: undoLbl.implicitWidth + 14
                                 color: LivePalette.color.primaryContainer
                                 Text { id: undoLbl; anchors.centerIn: parent; text: "元に戻す"; font.pixelSize: 10; font.weight: Font.DemiBold; color: LivePalette.color.primary }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.undoDeleteTodo() }
@@ -1112,7 +1108,6 @@ Item {
                                     Layout.preferredWidth: 38; Layout.preferredHeight: 38
                                     radius: 4
                                     color: stpM.containsMouse ? LivePalette.color.errorContainer : LivePalette.color.surfaceContainerHigh
-                                    scale: stpM.pressed ? 0.88 : 1.0
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                                     Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     SymbolIcon { anchors.centerIn: parent; implicitWidth: 16; implicitHeight: 16; iconName: "media-playback-stop-symbolic"; tint: stpM.containsMouse ? LivePalette.color.error : LivePalette.color.onSurface }
@@ -1137,7 +1132,6 @@ Item {
                                         Layout.fillWidth: true; implicitHeight: 28
                                         radius: 4
                                         color: Qt.alpha(LivePalette.color.surface, adjM.containsMouse ? 0.85 : 0.55)
-                                        scale: adjM.pressed ? 0.93 : 1.0
                                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                         Text { anchors.centerIn: parent; text: adjBtn.modelData.l; font.family: Theme.font.mono; font.pixelSize: 11; font.weight: Font.DemiBold; color: LivePalette.color.onSurface }
                                         MouseArea { id: adjM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.adjustFocusTimer(adjBtn.modelData.d) }
@@ -1163,7 +1157,6 @@ Item {
                                         Layout.fillWidth: true; implicitHeight: 30
                                         radius: 4
                                         color: LivePalette.color.surfaceContainerHigh
-                                        scale: preM.pressed ? 0.92 : 1.0
                                         Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                         Text { anchors.centerIn: parent; text: preChip.modelData.l; font.family: Theme.font.mono; font.pixelSize: 10; font.weight: Font.DemiBold; color: LivePalette.color.onSurface }
                                         MouseArea {
@@ -1194,7 +1187,7 @@ Item {
                                     font.pixelSize: 12; leftPadding: 11
                                     color: LivePalette.color.onSurface
                                     placeholderTextColor: LivePalette.color.onSurfaceVariant
-                                    background: Rectangle { radius: 12; color: LivePalette.color.surface }
+                                    background: Rectangle { radius: 4; color: LivePalette.color.surface }
                                     onAccepted: {
                                         const secs = root.parseCustomDuration(text);
                                         if (secs > 0 && root.shellState) {
@@ -1227,7 +1220,7 @@ Item {
                                     font.pixelSize: 11; leftPadding: 10; rightPadding: 8
                                     color: LivePalette.color.onSurface
                                     placeholderTextColor: LivePalette.color.onSurfaceVariant
-                                    background: Rectangle { radius: 11; color: Qt.alpha(LivePalette.color.surface, 0.72) }
+                                    background: Rectangle { radius: 4; color: Qt.alpha(LivePalette.color.surface, 0.72) }
                                     onTextEdited: if (root.shellState) root.shellState.focusTimerTask = text.trim()
                                 }
                                 Rectangle {
@@ -1363,7 +1356,7 @@ Item {
                                         required property var modelData
                                         readonly property bool isBest: root.bestLapMs >= 0 && modelData.splitMs === root.bestLapMs && root.bestLapMs !== root.worstLapMs
                                         readonly property bool isSlow: root.worstLapMs >= 0 && modelData.splitMs === root.worstLapMs && root.bestLapMs !== root.worstLapMs
-                                        Layout.fillWidth: true; implicitHeight: 28; radius: 10
+                                        Layout.fillWidth: true; implicitHeight: 28; radius: 4
                                         color: isBest ? Qt.alpha(LivePalette.color.primary, 0.16)
                                              : (isSlow ? Qt.alpha(LivePalette.color.error, 0.14)
                                                 : Qt.alpha(LivePalette.color.surface, 0.45))

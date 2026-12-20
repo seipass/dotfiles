@@ -25,6 +25,7 @@ PanelWindow {
     property var menuTarget: null
     property int menuTargetCol: 0
     property int menuTargetRow: 0
+    property string expandedSubmenu: "" // "" | "view" | "sort" | "new"
 
     property bool renameOpen: false
     property var renameTarget: null
@@ -39,16 +40,29 @@ PanelWindow {
     property string dropFolderPath: ""
     property string dropFolderName: ""
 
-    readonly property int cellW: 96
-    readonly property int cellH: 102
-    readonly property int padX: 16
-    readonly property int padY: 16
+    readonly property int cellW: 84
+    readonly property int cellH: 96
+    readonly property int padX: 12
+    readonly property int padY: 12
     readonly property int maxCols: Math.max(1, Math.floor((width - padX * 2) / cellW))
     readonly property int maxRows: Math.max(1, Math.floor((height - padY * 2) / cellH))
-    readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
+    readonly property string uiFontFamily: Theme.font.ui
     readonly property string helperScript: Quickshell.env("HOME") + "/.config/quickshell/main/desktop-files.py"
 
-    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
+    IpcHandler {
+        target: "desktop_" + (root.screen?.name ?? "main")
+        function openMenu(): void { root.openContextMenu(260, 180, null); }
+        function openItemMenu(): void {
+            if (itemsModel.count > 0) {
+                const it = itemsModel.get(0);
+                root.selectedNames = [it.name];
+                root.openContextMenu(130, 110, { name: it.name, path: it.path, displayName: it.displayName, isDir: it.isDir });
+            } else {
+                root.openContextMenu(260, 180, null);
+            }
+        }
+        function closeMenu(): void { root.menuOpen = false; root.renameOpen = false; }
+    }
 
     ListModel { id: itemsModel }
 
@@ -284,13 +298,16 @@ PanelWindow {
 
     function openContextMenu(px, py, itemObj) {
         renameOpen = false;
+        expandedSubmenu = "";
         menuTarget = itemObj || null;
         menuTargetCol = Math.max(0, Math.min(maxCols - 1, Math.floor((px - padX) / cellW)));
         menuTargetRow = Math.max(0, Math.min(maxRows - 1, Math.floor((py - padY) / cellH)));
-        const mw = 246;
-        const mh = itemObj ? 236 : 386;
-        menuX = Math.max(10, Math.min(width - mw - 10, px));
-        menuY = Math.max(10, Math.min(height - mh - 10, py));
+        const mw = 264;
+        const mh = itemObj ? 220 : 340;
+        const sw = root.screen ? root.screen.width : width;
+        const sh = (root.screen ? root.screen.height : height) - Theme.shape.taskbarHeight;
+        menuX = Math.max(12, Math.min(sw - mw - 12, px + 8));
+        menuY = Math.max(12, Math.min(sh - mh - 12, py + 8));
         menuOpen = true;
         Qt.callLater(() => contextMenuCard.forceActiveFocus());
     }
@@ -474,32 +491,32 @@ PanelWindow {
             onCanceled: canvas.marqueeActive = false
         }
 
-        // Drop target ghost cell indicator (when alignToGrid is ON and not hovering a folder)
+        // Drop target ghost cell indicator (Windows 11 subtle dashed-look slot)
         Rectangle {
             visible: root.draggingAny && root.alignToGrid && root.dropFolderPath === "" && root.dropCol >= 0 && root.dropRow >= 0
-            x: root.padX + root.dropCol * root.cellW + 4
-            y: root.padY + root.dropRow * root.cellH + 4
-            width: root.cellW - 8
-            height: root.cellH - 8
-            radius: 6
-            color: Qt.alpha(LivePalette.color.primary, 0.14)
-            border.width: 2
-            border.color: Qt.alpha(LivePalette.color.primary, 0.55)
-            Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+            x: root.padX + root.dropCol * root.cellW + 2
+            y: root.padY + root.dropRow * root.cellH + 2
+            width: root.cellW - 4
+            height: root.cellH - 4
+            radius: 4
+            color: "#1c60cdff"
+            border.width: 1
+            border.color: "#7760cdff"
+            Behavior on x { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
         }
 
-        // Marquee rubber-band selection box
+        // Authentic Windows 11 Desktop Marquee Rubber-Band Selection Box (sharp 0px corners, translucent Windows blue)
         Rectangle {
             visible: canvas.marqueeActive && (Math.abs(canvas.mCurrX - canvas.mStartX) > 6 || Math.abs(canvas.mCurrY - canvas.mStartY) > 6)
             x: Math.min(canvas.mStartX, canvas.mCurrX)
             y: Math.min(canvas.mStartY, canvas.mCurrY)
             width: Math.abs(canvas.mCurrX - canvas.mStartX)
             height: Math.abs(canvas.mCurrY - canvas.mStartY)
-            radius: 4
-            color: Qt.alpha(LivePalette.color.primary, 0.16)
+            radius: 0
+            color: "#2b0078d4"
             border.width: 1
-            border.color: Qt.alpha(LivePalette.color.primary, 0.65)
+            border.color: "#cc60cdff"
             z: 40
         }
 
@@ -536,29 +553,31 @@ PanelWindow {
                 Behavior on x { enabled: !tile.beingDragged; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 Behavior on y { enabled: !tile.beingDragged; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
-                // Scale & opacity on INNER visual card so tile's coordinate space never jitters during drag!
+                // Authentic Windows 11 Desktop Icon Tile (48px icon, transparent text with crisp drop shadow, zero M3 bubbles)
                 Rectangle {
                     anchors.fill: parent
-                    anchors.margins: 3
-                    radius: 6
-                    scale: tile.beingDragged ? 1.05 : (tile.isDropFolder ? 1.06 : (iconMouse.pressed ? 0.95 : 1.0))
-                    opacity: tile.beingDragged ? 0.88 : 1.0
+                    anchors.margins: 2
+                    radius: 4
+                    opacity: tile.beingDragged ? 0.78 : 1.0
                     color: tile.isDropFolder
-                        ? Qt.alpha(LivePalette.color.primary, 0.30)
+                        ? "#3860cdff"
                         : (tile.selected
-                            ? Qt.alpha(LivePalette.color.primaryContainer, 0.84)
-                            : (iconMouse.containsMouse && !root.draggingAny ? Qt.alpha(LivePalette.color.surfaceContainerHigh, 0.68) : "transparent"))
-                    border.width: tile.isDropFolder ? 2 : 0
-                    border.color: LivePalette.color.primary
+                            ? (iconMouse.containsMouse ? "#38ffffff" : "#28ffffff")
+                            : (iconMouse.containsMouse && !root.draggingAny ? "#18ffffff" : "transparent"))
+                    border.width: (tile.selected || tile.isDropFolder || (iconMouse.containsMouse && !root.draggingAny)) ? 1 : 0
+                    border.color: tile.isDropFolder
+                        ? Theme.color.primary
+                        : (tile.selected ? "#66ffffff" : "#26ffffff")
 
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                    Behavior on color { ColorAnimation { duration: 90 } }
+                    Behavior on opacity { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 75 } }
 
                     Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 8
-                        spacing: 5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: 6
+                        width: parent.width - 6
+                        spacing: 4
 
                         Item {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -568,8 +587,10 @@ PanelWindow {
                             Rectangle {
                                 visible: tile.isImage
                                 anchors.fill: parent
-                                radius: 11
-                                color: LivePalette.color.surfaceContainerHigh
+                                radius: 4
+                                color: "#1c1c1c"
+                                border.width: 1
+                                border.color: "#22ffffff"
                                 clip: true
 
                                 Image {
@@ -584,33 +605,49 @@ PanelWindow {
                             IconImage {
                                 visible: !tile.isImage
                                 anchors.centerIn: parent
-                                implicitSize: 44
+                                implicitSize: 46
                                 source: Quickshell.iconPath(tile.icon, "application-x-executable")
                             }
                         }
 
-                        Rectangle {
+                        // Pure transparent Windows 11 desktop label with soft dark drop shadow (zero pill background!)
+                        Item {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.min(parent.width, labelTxt.implicitWidth + 10)
-                            height: Math.min(34, labelTxt.implicitHeight + 4)
-                            radius: 7
-                            color: (tile.selected || tile.isDropFolder) ? "transparent" : Qt.alpha(LivePalette.color.surface, 0.56)
+                            width: parent.width
+                            height: Math.min(34, labelTxt.implicitHeight)
 
                             Text {
-                                id: labelTxt
-                                anchors.centerIn: parent
-                                width: Math.min(tile.width - 18, implicitWidth)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 1
+                                width: parent.width
                                 text: tile.displayName
                                 textFormat: Text.PlainText
-                                color: LivePalette.color.onSurface
-                                font.family: root.uiFontFamily
-                                font.pixelSize: 11
-                                font.weight: tile.selected ? Font.DemiBold : Font.Medium
+                                color: "#d0000000"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.caption
+                                font.weight: Font.Normal
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WrapAnywhere
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
-                                lineHeight: 1.15
+                                lineHeight: 1.12
+                            }
+                            Text {
+                                id: labelTxt
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 0
+                                width: parent.width
+                                text: tile.displayName
+                                textFormat: Text.PlainText
+                                color: "#ffffff"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.caption
+                                font.weight: Font.Normal
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WrapAnywhere
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                lineHeight: 1.12
                             }
                         }
                     }
@@ -728,148 +765,377 @@ PanelWindow {
             }
         }
 
-        // Snappy Material 3 Context Menu (Windows desktop options)
+    }
+
+    // Authentic Windows 11 Acrylic Desktop Context Menu & WinUI 3 Rename ContentDialog (Overlay layer for real Acrylic blur!)
+    PanelWindow {
+        id: overlayDialogs
+        screen: root.screen
+        visible: root.menuOpen || root.renameOpen || contextMenuCard.opacity > 0.01 || renameDialog.opacity > 0.01
+        focusable: root.menuOpen || root.renameOpen
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "win11-acrylic"
+        WlrLayershell.keyboardFocus: root.renameOpen
+            ? WlrKeyboardFocus.Exclusive
+            : (root.menuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+        anchors { left: true; right: true; top: true; bottom: true }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: {
+                root.menuOpen = false;
+                root.renameOpen = false;
+            }
+        }
+
+        // Authentic Windows 11 Desktop Context Menu (Acrylic 8px, Top Command Bar for files, Japanese Win11 hierarchy)
         Rectangle {
             id: contextMenuCard
             z: 80
             x: root.menuX
-            y: root.menuY
-            width: 246
-            height: ctxCol.implicitHeight + 16
-            radius: 8
-            color: Theme.color.surfaceContainer
+            y: Math.min(parent.height - Theme.shape.taskbarHeight - height - 10, root.menuY)
+            width: 268
+            height: ctxCol.implicitHeight + 10
+            radius: Theme.shape.flyoutRadius
+            color: Theme.color.surfaceFlyout
             border.width: 1
             border.color: Theme.color.outline
             focus: root.menuOpen
             visible: opacity > 0.01
             opacity: root.menuOpen ? 1.0 : 0.0
-            scale: root.menuOpen ? 1.0 : 0.94
-            transformOrigin: Item.TopLeft
+            transform: Translate {
+                y: root.menuOpen ? 0 : -6
+                Behavior on y {
+                    NumberAnimation {
+                        duration: root.menuOpen ? 150 : 95
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: root.menuOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                    }
+                }
+            }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.menuOpen ? 130 : 95
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.menuOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                }
+            }
 
             Keys.onEscapePressed: root.menuOpen = false
+            MouseArea { anchors.fill: parent }
 
-            Behavior on opacity { NumberAnimation { duration: root.menuOpen ? 110 : 90; easing.type: Easing.OutCubic } }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: root.menuOpen ? 150 : 95
-                    easing.type: root.menuOpen ? Easing.OutCubic : Easing.OutCubic
-                }
+            // Subtle top glass bevel
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 4; rightMargin: 4 }
+                height: 1; color: "#18ffffff"
             }
 
             ColumnLayout {
                 id: ctxCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                spacing: 4
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 5 }
+                spacing: 2
 
-                Repeater {
-                    model: root.menuTarget ? [
-                        { id: "open", icon: "document-open-symbolic", label: "開く", danger: false, checked: false, showCheck: false },
-                        ...(root.selectedNames.length <= 1 ? [{ id: "rename", icon: "document-edit-symbolic", label: "名前を変更", danger: false, checked: false, showCheck: false }] : []),
-                        { id: "copyPath", icon: "edit-copy-symbolic", label: "パスをコピー", danger: false, checked: false, showCheck: false },
-                        { id: "openDir", icon: "folder-open-symbolic", label: "デスクトップフォルダを開く", danger: false, checked: false, showCheck: false },
-                        { id: "trash", icon: "user-trash-symbolic", label: root.selectedNames.length > 1 ? "ゴミ箱へ移動 (" + root.selectedNames.length + ")" : "ゴミ箱へ移動", danger: true, checked: false, showCheck: false }
-                    ] : [
-                        { id: "toggleAuto", icon: "view-grid-symbolic", label: "アイコンの自動整列", danger: false, checked: root.autoArrange, showCheck: true },
-                        { id: "toggleGrid", icon: "view-app-grid-symbolic", label: "アイコンを等間隔に整列", danger: false, checked: root.alignToGrid, showCheck: true },
-                        { id: "sortName", icon: "view-sort-ascending-symbolic", label: "名前順に並べ替え", danger: false, checked: false, showCheck: false },
-                        { id: "sortType", icon: "preferences-desktop-apps-symbolic", label: "種類順に並べ替え", danger: false, checked: false, showCheck: false },
-                        { id: "sortMtime", icon: "document-open-recent-symbolic", label: "更新日時順に並べ替え", danger: false, checked: false, showCheck: false },
-                        { id: "newFolder", icon: "folder-new-symbolic", label: "新しいフォルダ", danger: false, checked: false, showCheck: false },
-                        { id: "newFile", icon: "document-new-symbolic", label: "新しいテキストファイル", danger: false, checked: false, showCheck: false },
-                        { id: "openDir", icon: "folder-open-symbolic", label: "デスクトップフォルダを開く", danger: false, checked: false, showCheck: false },
-                        { id: "refresh", icon: "view-refresh-symbolic", label: "最新の情報に更新", danger: false, checked: false, showCheck: false }
-                    ]
+                // Signature Windows 11 File/Folder Top Command Bar (切り取り / コピー / 名前の変更 / 削除)
+                RowLayout {
+                    visible: !!root.menuTarget
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    spacing: 4
 
-                    delegate: Rectangle {
-                        id: ctxBtn
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 36
-                        radius: 4
-                        color: modelData.danger
-                            ? Qt.alpha(LivePalette.color.errorContainer, ctxMouse.containsMouse ? 0.85 : 0.42)
-                            : (ctxMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent")
-                        scale: ctxMouse.pressed ? 0.97 : 1.0
+                    Repeater {
+                        model: [
+                            { id: "copyPath", icon: "copy",   tip: "パスのコピー", enabled: true },
+                            { id: "rename",   icon: "rename", tip: "名前の変更",   enabled: root.selectedNames.length <= 1 },
+                            { id: "trash",    icon: "delete", tip: "削除",         enabled: true }
+                        ]
+                        delegate: Rectangle {
+                            id: cmdBarBtn
+                            required property var modelData
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 34
+                            radius: Theme.shape.controlRadius
+                            color: cmdM.containsMouse && modelData.enabled ? Theme.color.surfaceHover : "transparent"
+                            opacity: modelData.enabled ? 1.0 : 0.35
 
-                        Behavior on radius { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: 85 } }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 12
-                            spacing: 10
-
-                            SymbolIcon {
-                                implicitWidth: 16
-                                implicitHeight: 16
-                                iconName: ctxBtn.modelData.icon
-                                tint: ctxBtn.modelData.danger ? LivePalette.color.error : LivePalette.color.primary
+                            FluentIcon {
+                                anchors.centerIn: parent
+                                implicitWidth: 16; implicitHeight: 16
+                                name: cmdBarBtn.modelData.icon
+                                tint: Theme.color.onSurface
                             }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: ctxBtn.modelData.label
-                                textFormat: Text.PlainText
-                                color: ctxBtn.modelData.danger ? LivePalette.color.error : LivePalette.color.onSurface
-                                font.family: root.uiFontFamily
-                                font.pixelSize: 13
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            SymbolIcon {
-                                visible: ctxBtn.modelData.showCheck && ctxBtn.modelData.checked
-                                implicitWidth: 15
-                                implicitHeight: 15
-                                iconName: "object-select-symbolic"
-                                tint: LivePalette.color.primary
+                            MouseArea {
+                                id: cmdM
+                                anchors.fill: parent; hoverEnabled: true
+                                enabled: cmdBarBtn.modelData.enabled
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const act = cmdBarBtn.modelData.id;
+                                    const tgt = root.menuTarget;
+                                    root.menuOpen = false;
+                                    if (act === "rename" && tgt) root.startRename(tgt);
+                                    else if (act === "copyPath" && tgt) {
+                                        if (root.shellState) root.shellState.copyToClipboard(tgt.path);
+                                        else Quickshell.clipboardText = tgt.path;
+                                    } else if (act === "trash") {
+                                        if (root.selectedNames.length > 1) root.trashSelected();
+                                        else if (tgt) { root.selectedNames = []; root.runAction(["trash", tgt.path], true); }
+                                    }
+                                }
                             }
                         }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
 
+                Rectangle { visible: !!root.menuTarget; Layout.fillWidth: true; height: 1; color: Theme.color.divider }
+
+                // File/Folder Menu Items
+                Repeater {
+                    model: root.menuTarget ? [
+                        { id: "open",    icon: "window-new", label: "開く" },
+                        { id: "copyPath",icon: "copy",       label: "パスのコピー" },
+                        { id: "openDir", icon: "folder",     label: "エクスプローラーで開く" }
+                    ] : []
+                    delegate: Rectangle {
+                        id: fItem
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 34
+                        radius: Theme.shape.controlRadius
+                        color: fItemM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: fItem.modelData.icon; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: fItem.modelData.label; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                        }
                         MouseArea {
-                            id: ctxMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            id: fItemM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                const act = ctxBtn.modelData.id;
+                                const act = fItem.modelData.id;
                                 const tgt = root.menuTarget;
                                 root.menuOpen = false;
                                 if (act === "open") {
                                     if (root.selectedNames.length > 1) root.openSelected();
                                     else if (tgt) root.runAction(["open", tgt.path], false);
-                                } else if (act === "rename" && tgt) {
-                                    root.startRename(tgt);
                                 } else if (act === "copyPath" && tgt) {
                                     if (root.shellState) root.shellState.copyToClipboard(tgt.path);
                                     else Quickshell.clipboardText = tgt.path;
-                                } else if (act === "trash") {
-                                    if (root.selectedNames.length > 1) root.trashSelected();
-                                    else if (tgt) {
-                                        root.selectedNames = [];
-                                        root.runAction(["trash", tgt.path], true);
-                                    }
-                                } else if (act === "toggleAuto") {
-                                    root.runAction(["set-option", "autoArrange", root.autoArrange ? "0" : "1"].concat(root.gridArgs()), false);
-                                } else if (act === "toggleGrid") {
-                                    root.runAction(["set-option", "alignToGrid", root.alignToGrid ? "0" : "1"].concat(root.gridArgs()), false);
-                                } else if (act === "newFolder") {
-                                    root.runAction(["new-folder", "新しいフォルダ", String(root.menuTargetCol), String(root.menuTargetRow)].concat(root.gridArgs()), true);
-                                } else if (act === "newFile") {
-                                    root.runAction(["new-file", "新しいテキスト", String(root.menuTargetCol), String(root.menuTargetRow)].concat(root.gridArgs()), true);
-                                } else if (act === "sortName") {
-                                    root.runAction(["sort", "name"].concat(root.gridArgs()), false);
-                                } else if (act === "sortType") {
-                                    root.runAction(["sort", "type"].concat(root.gridArgs()), false);
-                                } else if (act === "sortMtime") {
-                                    root.runAction(["sort", "mtime"].concat(root.gridArgs()), false);
                                 } else if (act === "openDir") {
                                     Quickshell.execDetached(["xdg-open", root.desktopDir || (Quickshell.env("HOME") + "/Desktop")]);
-                                } else if (act === "refresh") {
-                                    root.refresh();
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Empty Desktop Authentic Windows 11 Menu
+                ColumnLayout {
+                    visible: !root.menuTarget
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    // 表示 (V) >
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: (root.expandedSubmenu === "view" || viewRowM.containsMouse) ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "display"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "表示(V)"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                            FluentIcon { implicitWidth: 12; implicitHeight: 12; name: root.expandedSubmenu === "view" ? "chevron-down" : "chevron-right"; tint: Theme.color.onSurfaceVariant }
+                        }
+                        MouseArea {
+                            id: viewRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.expandedSubmenu = (root.expandedSubmenu === "view" ? "" : "view")
+                        }
+                    }
+                    ColumnLayout {
+                        visible: root.expandedSubmenu === "view"
+                        Layout.fillWidth: true; Layout.leftMargin: 16; spacing: 2
+                        Repeater {
+                            model: [
+                                { id: "toggleAuto", label: "アイコンの自動整列", checked: root.autoArrange },
+                                { id: "toggleGrid", label: "アイコンを等間隔に整列", checked: root.alignToGrid }
+                            ]
+                            delegate: Rectangle {
+                                id: vSub
+                                required property var modelData
+                                Layout.fillWidth: true; implicitHeight: 30; radius: Theme.shape.controlRadius
+                                color: vSubM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
+                                    Item {
+                                        Layout.preferredWidth: 14; Layout.preferredHeight: 14
+                                        FluentIcon { visible: vSub.modelData.checked; anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "check"; tint: Theme.color.primary }
+                                    }
+                                    Text { Layout.fillWidth: true; text: vSub.modelData.label; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                                }
+                                MouseArea {
+                                    id: vSubM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.menuOpen = false;
+                                        if (vSub.modelData.id === "toggleAuto") root.runAction(["set-option", "autoArrange", root.autoArrange ? "0" : "1"].concat(root.gridArgs()), false);
+                                        else root.runAction(["set-option", "alignToGrid", root.alignToGrid ? "0" : "1"].concat(root.gridArgs()), false);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 並べ替え (O) >
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: (root.expandedSubmenu === "sort" || sortRowM.containsMouse) ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "more"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "並べ替え(O)"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                            FluentIcon { implicitWidth: 12; implicitHeight: 12; name: root.expandedSubmenu === "sort" ? "chevron-down" : "chevron-right"; tint: Theme.color.onSurfaceVariant }
+                        }
+                        MouseArea {
+                            id: sortRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.expandedSubmenu = (root.expandedSubmenu === "sort" ? "" : "sort")
+                        }
+                    }
+                    ColumnLayout {
+                        visible: root.expandedSubmenu === "sort"
+                        Layout.fillWidth: true; Layout.leftMargin: 16; spacing: 2
+                        Repeater {
+                            model: [
+                                { id: "name", label: "名前" },
+                                { id: "type", label: "項目の種類" },
+                                { id: "mtime", label: "更新日時" }
+                            ]
+                            delegate: Rectangle {
+                                id: sSub
+                                required property var modelData
+                                Layout.fillWidth: true; implicitHeight: 30; radius: Theme.shape.controlRadius
+                                color: sSubM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                Text { anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 12 } text: sSub.modelData.label; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                                MouseArea {
+                                    id: sSubM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { root.menuOpen = false; root.runAction(["sort", sSub.modelData.id].concat(root.gridArgs()), false); }
+                                }
+                            }
+                        }
+                    }
+
+                    // 最新の情報に更新 (E)
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: refRowM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "refresh"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "最新の情報に更新(E)"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                        }
+                        MouseArea { id: refRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.menuOpen = false; root.refresh(); } }
+                    }
+
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.color.divider }
+
+                    // 新規作成 (W) >
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: (root.expandedSubmenu === "new" || newRowM.containsMouse) ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "add"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "新規作成(W)"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                            FluentIcon { implicitWidth: 12; implicitHeight: 12; name: root.expandedSubmenu === "new" ? "chevron-down" : "chevron-right"; tint: Theme.color.onSurfaceVariant }
+                        }
+                        MouseArea {
+                            id: newRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.expandedSubmenu = (root.expandedSubmenu === "new" ? "" : "new")
+                        }
+                    }
+                    ColumnLayout {
+                        visible: root.expandedSubmenu === "new"
+                        Layout.fillWidth: true; Layout.leftMargin: 16; spacing: 2
+                        Repeater {
+                            model: [
+                                { id: "newFolder", icon: "folder", label: "フォルダー" },
+                                { id: "newFile",   icon: "edit",   label: "テキスト ドキュメント" }
+                            ]
+                            delegate: Rectangle {
+                                id: nSub
+                                required property var modelData
+                                Layout.fillWidth: true; implicitHeight: 30; radius: Theme.shape.controlRadius
+                                color: nSubM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                                    FluentIcon { implicitWidth: 15; implicitHeight: 15; name: nSub.modelData.icon; tint: Theme.color.onSurface }
+                                    Text { Layout.fillWidth: true; text: nSub.modelData.label; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                                }
+                                MouseArea {
+                                    id: nSubM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.menuOpen = false;
+                                        if (nSub.modelData.id === "newFolder") root.runAction(["new-folder", "新しいフォルダー", String(root.menuTargetCol), String(root.menuTargetRow)].concat(root.gridArgs()), true);
+                                        else root.runAction(["new-file", "新しいテキスト ドキュメント", String(root.menuTargetCol), String(root.menuTargetRow)].concat(root.gridArgs()), true);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.color.divider }
+
+                    // ターミナルで開く
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: termRowM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "window-new"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "ターミナルで開く"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                        }
+                        MouseArea {
+                            id: termRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.menuOpen = false;
+                                Quickshell.execDetached(["kitty", "--directory", root.desktopDir || (Quickshell.env("HOME") + "/Desktop")]);
+                            }
+                        }
+                    }
+
+                    // ディスプレイ設定
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: dispRowM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "display"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "ディスプレイ設定"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                        }
+                        MouseArea {
+                            id: dispRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.menuOpen = false;
+                                if (root.shellState) root.shellState.openSettingsPage(root.screen, 0);
+                            }
+                        }
+                    }
+
+                    // 個人用設定
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: Theme.shape.controlRadius
+                        color: persRowM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "personalize"; tint: Theme.color.onSurface }
+                            Text { Layout.fillWidth: true; text: "個人用設定"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                        }
+                        MouseArea {
+                            id: persRowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.menuOpen = false;
+                                if (root.shellState) root.shellState.openSettingsPage(root.screen, 3);
                             }
                         }
                     }
@@ -877,108 +1143,88 @@ PanelWindow {
             }
         }
 
-        // Inline Material 3 Rename Dialog
+        // Authentic WinUI 3 ContentDialog for Rename
         Rectangle {
             id: renameDialog
             z: 90
             anchors.centerIn: parent
-            width: 340
-            height: renameCol.implicitHeight + 32
-            radius: 8
-            color: Theme.color.surfaceContainer
+            width: 380
+            height: renameBody.implicitHeight + 68
+            radius: Theme.shape.dialogRadius
+            color: "#ec242424"
             border.width: 1
             border.color: Theme.color.outline
+            clip: true
             visible: opacity > 0.01
             opacity: root.renameOpen ? 1.0 : 0.0
-            scale: root.renameOpen ? 1.0 : 0.94
+            scale: root.renameOpen ? 1.0 : 0.96
 
-            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic} }
+            Behavior on opacity { NumberAnimation { duration: root.renameOpen ? 140 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.renameOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
+            Behavior on scale { NumberAnimation { duration: root.renameOpen ? 160 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.renameOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
+
+            MouseArea { anchors.fill: parent }
 
             ColumnLayout {
-                id: renameCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-                spacing: 12
+                id: renameBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+                spacing: 14
 
                 Text {
-                    text: "名前を変更"
-                    color: LivePalette.color.onSurface
-                    font.family: root.uiFontFamily
-                    font.pixelSize: 15
+                    text: "名前の変更"
+                    color: Theme.color.onSurface
+                    font.family: Theme.font.ui
+                    font.pixelSize: Theme.type.subtitle
                     font.weight: Font.DemiBold
                 }
 
                 TextField {
                     id: renameInput
                     Layout.fillWidth: true
-                    implicitHeight: 42
-                    color: LivePalette.color.onSurface
-                    font.family: root.uiFontFamily
-                    font.pixelSize: 13
-                    leftPadding: 14
-                    rightPadding: 14
+                    implicitHeight: 36
+                    color: Theme.color.onSurface
+                    font.family: Theme.font.ui
+                    font.pixelSize: Theme.type.body
+                    leftPadding: 12
+                    rightPadding: 12
                     background: Rectangle {
                         radius: Theme.shape.controlRadius
-                        color: LivePalette.color.surfaceContainerHigh
-                        border.width: renameInput.activeFocus ? 2 : 0
-                        border.color: LivePalette.color.primary
+                        color: "#1b1b1b"
+                        border.width: 1
+                        border.color: renameInput.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: renameInput.activeFocus ? 2 : 1
+                            color: renameInput.activeFocus ? Theme.color.primary : Theme.color.outline
+                        }
                     }
                     Keys.onReturnPressed: root.commitRename()
                     Keys.onEnterPressed: root.commitRename()
                     Keys.onEscapePressed: root.renameOpen = false
                 }
+            }
+
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: 64
+                color: Theme.color.surfaceFooter
+                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Theme.color.divider }
 
                 RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Item { Layout.fillWidth: true }
+                    anchors.fill: parent
+                    anchors.leftMargin: 20
+                    anchors.rightMargin: 20
+                    spacing: 10
 
-                    Rectangle {
-                        implicitWidth: cancelLbl.implicitWidth + 28
-                        implicitHeight: 36
-                        radius: Theme.shape.flyoutRadius
-                        color: cancelMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                        Text {
-                            id: cancelLbl
-                            anchors.centerIn: parent
-                            text: "キャンセル"
-                            color: LivePalette.color.onSurfaceVariant
-                            font.family: root.uiFontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
-                        MouseArea {
-                            id: cancelMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.renameOpen = false
-                        }
+                    SettingsActionButton {
+                        Layout.fillWidth: true
+                        text: "変更"
+                        primary: true
+                        onClicked: root.commitRename()
                     }
-
-                    Rectangle {
-                        implicitWidth: okLbl.implicitWidth + 32
-                        implicitHeight: 36
-                        radius: Theme.shape.flyoutRadius
-                        color: LivePalette.color.primary
-                        scale: okMouse.pressed ? 0.96 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                        Text {
-                            id: okLbl
-                            anchors.centerIn: parent
-                            text: "変更"
-                            color: LivePalette.color.onPrimary
-                            font.family: root.uiFontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                        }
-                        MouseArea {
-                            id: okMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.commitRename()
-                        }
+                    SettingsActionButton {
+                        Layout.fillWidth: true
+                        text: "キャンセル"
+                        onClicked: root.renameOpen = false
                     }
                 }
             }

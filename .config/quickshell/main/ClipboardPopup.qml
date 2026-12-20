@@ -167,20 +167,18 @@ PanelWindow {
         y: root.cursorY
         width: root.cardWidth
         height: root.cardHeight
-        radius: 8
-        color: "#ea222222"
+        radius: Theme.shape.flyoutRadius
+        color: Theme.color.surfaceContainer
         border.width: 1
-        border.color: "#24ffffff"
+        border.color: Theme.color.outline
         clip: true
         focus: root.opened
         opacity: root.opened ? 1.0 : 0.0
-        scale: root.opened ? 1.0 : 0.96
-        transformOrigin: Item.TopLeft
         transform: Translate {
-            y: root.opened ? 0 : 8
+            y: root.opened ? 0 : 14
             Behavior on y {
                 NumberAnimation {
-                    duration: root.opened ? 165 : Theme.motion.flyoutExit
+                    duration: root.opened ? 180 : 105
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
@@ -189,14 +187,7 @@ PanelWindow {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: root.opened ? 130 : Theme.motion.flyoutExit
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: root.opened ? 165 : Theme.motion.flyoutExit
+                duration: root.opened ? 100 : 100
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: root.opened ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }

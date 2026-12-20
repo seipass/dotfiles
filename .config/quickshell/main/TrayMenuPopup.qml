@@ -78,14 +78,18 @@ PanelWindow {
             rightMargin: 140
             bottomMargin: Theme.shape.taskbarHeight + 10
         }
-        width: 248
+        width: 264
         height: Math.min(menuLayout.implicitHeight + 12, (root.screen ? root.screen.height : 1080) - 100)
         radius: Theme.shape.flyoutRadius
-        color: Theme.color.surfaceContainer
+        color: Theme.color.surfaceFlyout
         border.width: 1
         border.color: Theme.color.outline
         opacity: root.shown ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
+        transform: Translate {
+            y: root.shown ? 0 : 8
+            Behavior on y { NumberAnimation { duration: root.shown ? 150 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
+        }
+        Behavior on opacity { NumberAnimation { duration: root.shown ? 130 : 95; easing.type: Easing.BezierSpline; easing.bezierCurve: root.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve } }
 
         HoverHandler { id: hover }
         MouseArea { anchors.fill: parent }
@@ -106,8 +110,8 @@ PanelWindow {
 
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                    FluentIcon { implicitWidth: 13; implicitHeight: 13; name: "chevron-left"; tint: Theme.color.onSurface }
-                    Text { text: "戻る"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                    FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "chevron-left"; tint: Theme.color.onSurface }
+                    Text { text: "戻る"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
                 }
                 MouseArea {
                     id: backMouse
@@ -130,7 +134,7 @@ PanelWindow {
                     required property var modelData
                     readonly property bool isSep: !!modelData.isSeparator
                     Layout.fillWidth: true
-                    implicitHeight: isSep ? 9 : 32
+                    implicitHeight: isSep ? 9 : 34
 
                     Rectangle {
                         visible: rowWrap.isSep
@@ -160,7 +164,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: rowWrap.modelData.text || ""
                                 font.family: Theme.font.ui
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.type.body
                                 color: rowWrap.modelData.enabled ? Theme.color.onSurface : Theme.color.onSurfaceMuted
                                 elide: Text.ElideRight
                             }

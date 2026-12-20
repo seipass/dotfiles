@@ -194,9 +194,9 @@ PanelWindow {
         width: Math.min((root.screen ? root.screen.width : 1920) - 80, root.cols * 244 + (root.cols - 1) * 12 + 36)
         height: Math.min((root.screen ? root.screen.height : 1080) - 140, root.rows * 174 + (root.rows - 1) * 12 + 36)
         radius: 10
-        color: "#e2202020"
+        color: Theme.color.surfaceContainer
         border.width: 1
-        border.color: "#26ffffff"
+        border.color: Theme.color.outline
         focus: root.opened
         opacity: root.opened ? 1.0 : 0.0
         scale: root.opened ? 1.0 : 0.96

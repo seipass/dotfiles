@@ -49,11 +49,13 @@ Scope {
     property string currentRecordPath: ""
     property bool pendingStopByUser: false
 
+    property string snipShape: "rect" // "rect" | "window" | "full"
+
     readonly property var accentPalette: [
-        LivePalette.color.primary,
-        "#ff6b6b",
-        "#ffd166",
-        "#7bd88f",
+        "#60cdff",
+        "#ff5252",
+        "#fce100",
+        "#6ccb5f",
         "#ffffff"
     ]
 
@@ -64,13 +66,14 @@ Scope {
         }
         if (active || prepProc.running) return;
         mode = requestedMode || "screenshot";
+        snipShape = "rect";
         hasSelection = false;
         selX = 0; selY = 0; selW = 0; selH = 0;
         strokes = [];
         redactRects = [];
         currentStroke = null;
         tool = "select";
-        strokeColor = LivePalette.color.primary;
+        strokeColor = "#ff5252";
         prepProc.freeze = (mode !== "record");
         prepProc.running = true;
     }
@@ -263,13 +266,13 @@ Scope {
                         }
                     }
                     if (res.error) {
-                        Quickshell.execDetached(["notify-send", "Capture", res.error]);
+                        Quickshell.execDetached(["notify-send", "Snipping Tool", res.error]);
                     } else if (res.savedPath && finalizeProc.wantCopy) {
-                        Quickshell.execDetached(["notify-send", "Screenshot copied & saved", res.savedPath]);
+                        Quickshell.execDetached(["notify-send", "切り取り領域をコピーして保存しました", res.savedPath]);
                     } else if (res.savedPath) {
-                        Quickshell.execDetached(["notify-send", "Screenshot saved", res.savedPath]);
+                        Quickshell.execDetached(["notify-send", "スクリーンショットを保存しました", res.savedPath]);
                     } else if (finalizeProc.wantCopy && res.clipboardPath) {
-                        Quickshell.execDetached(["notify-send", "Screenshot copied", "Ready to paste (and saved in Super+V)."]);
+                        Quickshell.execDetached(["notify-send", "切り取り領域をクリップボードにコピーしました", "貼り付けるか、Win + V で履歴を確認できます。"]);
                     }
                 } catch (e) {
                     console.warn("Capture finalize failed:", e);
@@ -289,13 +292,13 @@ Scope {
             const mins = Math.floor(dur / 60);
             const secs = String(dur % 60).padStart(2, "0");
             if (exitCode === 0 || root.pendingStopByUser) {
-                Quickshell.execDetached(["notify-send", "Recording saved (" + mins + ":" + secs + ")", path]);
+                Quickshell.execDetached(["notify-send", "画面録画を保存しました (" + mins + ":" + secs + ")", path]);
                 if (path && root.shellState && root.shellState.shelfAutoAddCapture) {
                     root.shellState.addShelfFilePath(path, "video/mp4");
-                    root.shellState.shelfActivity("録画を Drop Shelf に追加しました");
+                    root.shellState.shelfActivity("録画をファイル置き場に追加しました");
                 }
             } else {
-                Quickshell.execDetached(["notify-send", "Recording failed", "Could not start or finish screen recording."]);
+                Quickshell.execDetached(["notify-send", "録画に失敗しました", "画面録画を開始または終了できませんでした。"]);
             }
             root.pendingStopByUser = false;
         }
@@ -358,8 +361,7 @@ Scope {
             WlrLayershell.keyboardFocus: root.active && isCurrentMonitor ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             anchors { left: true; right: true; top: true; bottom: true }
 
-            Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Yu Gothic UI" }
-            readonly property string fontName: uiFont.status === FontLoader.Ready ? uiFont.name : Qt.application.font.family
+            readonly property string fontName: Theme.font.ui
 
             onVisibleChanged: {
                 if (visible) {
@@ -682,62 +684,64 @@ Scope {
                     }
                 }
 
-                // Dimmed scrim outside selection (4 rects so inside selection stays untouched / live in record mode!)
+                // Dimmed scrim outside selection (authentic Windows 11 Snipping Tool dim)
                 Rectangle {
                     visible: !overlayWin.showSel
                     anchors.fill: parent
-                    color: "#73000000"
+                    color: "#66000000"
                 }
                 Rectangle {
                     visible: overlayWin.showSel
                     x: 0; y: 0; width: parent.width; height: root.selY
-                    color: "#80000000"
+                    color: "#73000000"
                 }
                 Rectangle {
                     visible: overlayWin.showSel
                     x: 0; y: root.selY + root.selH; width: parent.width; height: Math.max(0, parent.height - (root.selY + root.selH))
-                    color: "#80000000"
+                    color: "#73000000"
                 }
                 Rectangle {
                     visible: overlayWin.showSel
                     x: 0; y: root.selY; width: root.selX; height: root.selH
-                    color: "#80000000"
+                    color: "#73000000"
                 }
                 Rectangle {
                     visible: overlayWin.showSel
                     x: root.selX + root.selW; y: root.selY; width: Math.max(0, parent.width - (root.selX + root.selW)); height: root.selH
-                    color: "#80000000"
+                    color: "#73000000"
                 }
 
-                // Hovered Window Snap Frame (when no selection yet)
+                // Hovered Window Snap Frame (Authentic Windows 11 crisp white highlight frame)
                 Rectangle {
-                    visible: !root.hasSelection && !!overlayWin.hoveredWin
+                    visible: !root.hasSelection && !!overlayWin.hoveredWin && (root.snipShape === "window" || root.mode === "record")
                     x: overlayWin.hoveredWin ? Math.max(0, overlayWin.hoveredWin.x) : 0
                     y: overlayWin.hoveredWin ? Math.max(0, overlayWin.hoveredWin.y) : 0
                     width: overlayWin.hoveredWin ? Math.min(parent.width - x, overlayWin.hoveredWin.w) : 0
                     height: overlayWin.hoveredWin ? Math.min(parent.height - y, overlayWin.hoveredWin.h) : 0
-                    color: Qt.alpha(LivePalette.color.primary, 0.08)
+                    color: "#14ffffff"
                     border.width: 2
-                    border.color: LivePalette.color.primary
-                    radius: 6
+                    border.color: "#ffffff"
+                    radius: 4
 
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.margins: 10
-                        height: 28
-                        radius: 6
-                        width: winBadgeTxt.implicitWidth + 20
-                        color: LivePalette.color.surfaceContainerHigh
+                        height: 26
+                        radius: 4
+                        width: Math.min(parent.width - 20, winBadgeTxt.implicitWidth + 18)
+                        color: Theme.color.surfaceFlyout
+                        border.width: 1
+                        border.color: Theme.color.outline
                         Text {
                             id: winBadgeTxt
                             anchors.centerIn: parent
-                            text: overlayWin.hoveredWin ? ("Click to select · " + overlayWin.hoveredWin.title) : ""
+                            width: parent.width - 14
+                            text: overlayWin.hoveredWin ? ("クリックして選択 · " + overlayWin.hoveredWin.title) : ""
                             textFormat: Text.PlainText
-                            font.family: overlayWin.fontName
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: LivePalette.color.onSurface
+                            font.family: Theme.font.ui
+                            font.pixelSize: Theme.type.caption
+                            color: Theme.color.onSurface
                             elide: Text.ElideRight
                         }
                     }
@@ -846,7 +850,7 @@ Scope {
                                     ctx.strokeRect(x, y, w, h);
                                 } else if (st.kind === "text") {
                                     const fontPx = Math.max(15, Math.round((st.width || 3.5) * 4.5));
-                                    ctx.font = "600 " + fontPx + "px 'Adwaita Sans', 'Noto Sans CJK JP', sans-serif";
+                                    ctx.font = "600 " + fontPx + "px 'Yu Gothic UI', 'Segoe UI Variable', sans-serif";
                                     ctx.shadowColor = "rgba(0,0,0,0.72)";
                                     ctx.shadowBlur = 6;
                                     ctx.fillText(st.text || "", st.x, st.y);
@@ -862,7 +866,7 @@ Scope {
                     }
                 }
 
-                // Selection Outline + Resize Handles (never captured inside exportCanvasItem!)
+                // Authentic Windows 11 Snipping Tool 1px Crisp White Selection Frame & Sharp Corner Handles
                 Rectangle {
                     visible: overlayWin.showSel && !root.exporting
                     x: root.selX
@@ -870,71 +874,76 @@ Scope {
                     width: root.selW
                     height: root.selH
                     color: "transparent"
-                    border.width: 2
-                    border.color: root.mode === "record" ? LivePalette.color.error : LivePalette.color.primary
+                    border.width: 1
+                    border.color: root.mode === "record" ? "#ff5252" : "#ffffff"
 
                     Repeater {
                         model: [
-                            { ax: -5, ay: -5 },
-                            { ax: parent.width - 5, ay: -5 },
-                            { ax: -5, ay: parent.height - 5 },
-                            { ax: parent.width - 5, ay: parent.height - 5 }
+                            { ax: -4, ay: -4 },
+                            { ax: parent.width - 4, ay: -4 },
+                            { ax: -4, ay: parent.height - 4 },
+                            { ax: parent.width - 4, ay: parent.height - 4 }
                         ]
                         delegate: Rectangle {
                             required property var modelData
                             x: modelData.ax
                             y: modelData.ay
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: root.mode === "record" ? LivePalette.color.error : LivePalette.color.primary
+                            width: 8
+                            height: 8
+                            radius: 1
+                            color: root.mode === "record" ? "#ff5252" : "#ffffff"
+                            border.width: 1
+                            border.color: "#66000000"
                         }
                     }
                 }
 
-                // Selection Dimensions Pill
+                // Compact Win11 Dimensions Badge
                 Rectangle {
                     visible: overlayWin.showSel && !root.exporting
                     x: Math.max(12, Math.min(parent.width - width - 12, root.selX))
-                    y: root.selY >= 40 ? (root.selY - 34) : (root.selY + 8)
-                    height: 26
-                    width: dimTxt.implicitWidth + 18
-                    radius: 13
-                    color: LivePalette.color.surfaceContainerHigh
+                    y: root.selY >= 38 ? (root.selY - 30) : (root.selY + 8)
+                    height: 24
+                    width: dimTxt.implicitWidth + 14
+                    radius: 4
+                    color: Theme.color.surfaceFlyout
+                    border.width: 1
+                    border.color: Theme.color.outline
                     Text {
                         id: dimTxt
                         anchors.centerIn: parent
                         text: Math.round(root.selW) + " × " + Math.round(root.selH)
-                        font.family: Theme.font.mono
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        color: LivePalette.color.onSurface
+                        font.family: Theme.font.ui
+                        font.pixelSize: Theme.type.caption
+                        color: Theme.color.onSurface
                     }
                 }
 
-                // Inline Text Stamp Input Pill
+                // WinUI 3 Inline Text Stamp Input Box
                 Rectangle {
                     visible: overlayWin.textPromptOpen
                     x: Math.max(16, Math.min(parent.width - width - 16, root.selX + overlayWin.textAnchorX))
                     y: Math.max(16, Math.min(parent.height - height - 16, root.selY + overlayWin.textAnchorY - 22))
-                    width: 240
-                    height: 40
-                    radius: Theme.shape.flyoutRadius
-                    color: LivePalette.color.surfaceContainerHigh
-                    border.width: 2
-                    border.color: root.strokeColor
+                    width: 248
+                    height: 38
+                    radius: Theme.shape.controlRadius
+                    color: Theme.color.surfaceFlyout
+                    border.width: 1
+                    border.color: Theme.color.outlineStrong
+
+                    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 2; color: root.strokeColor }
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
+                        anchors.leftMargin: 12
                         anchors.rightMargin: 8
                         spacing: 6
                         TextInput {
                             id: textStampInput
                             Layout.fillWidth: true
-                            color: LivePalette.color.onSurface
-                            font.family: overlayWin.fontName
-                            font.pixelSize: 13
+                            color: Theme.color.onSurface
+                            font.family: Theme.font.ui
+                            font.pixelSize: Theme.type.body
                             verticalAlignment: TextInput.AlignVCenter
                             onAccepted: overlayWin.commitAnnotationText()
                             Keys.onEscapePressed: {
@@ -944,229 +953,262 @@ Scope {
                             Text {
                                 anchors.fill: parent
                                 verticalAlignment: TextInput.AlignVCenter
-                                text: "Type label & press Enter…"
-                                font.family: overlayWin.fontName
-                                font.pixelSize: 12
-                                color: LivePalette.color.onSurfaceVariant
+                                text: "テキストを入力して Enter"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.body
+                                color: Theme.color.onSurfaceMuted
                                 visible: parent.text.length === 0
                             }
                         }
                     }
                 }
 
-                // Top Mode Bar Pill (per focused monitor)
+                // Authentic Windows 11 24H2 Top-Center Floating Acrylic Snipping Tool Toolbar (Win + Shift + S)
                 Rectangle {
+                    id: win11SnipBar
                     visible: overlayWin.isCurrentMonitor && !root.exporting
                     anchors.top: parent.top
-                    anchors.topMargin: 16
+                    anchors.topMargin: 14
                     anchors.horizontalCenter: parent.horizontalCenter
-                    height: 44
-                    width: topBarRow.implicitWidth + 20
+                    height: 50
+                    width: topBarRow.implicitWidth + 16
                     radius: Theme.shape.flyoutRadius
-                    color: LivePalette.color.surfaceContainer
+                    color: Theme.color.surfaceFlyout
+                    border.width: 1
+                    border.color: Theme.color.outline
+
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 4; rightMargin: 4 }
+                        height: 1; color: "#1cffffff"
+                    }
+
+                    MouseArea { anchors.fill: parent }
 
                     Row {
                         id: topBarRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 4
 
-                        Repeater {
-                            model: [
-                                { id: "screenshot", label: "Screenshot", icon: "camera-photo-symbolic" },
-                                { id: "record",     label: "Record",     icon: "media-record-symbolic" }
-                            ]
-                            delegate: Rectangle {
-                                id: mChip
-                                required property var modelData
-                                readonly property bool selected: root.mode === modelData.id || (modelData.id === "screenshot" && root.mode !== "record")
-                                height: 32
-                                width: mRow.implicitWidth + 20
-                                radius: 6
-                                color: selected ? (modelData.id === "record" ? LivePalette.color.errorContainer : LivePalette.color.primaryContainer) : "transparent"
-                                Row {
-                                    id: mRow
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    SymbolIcon {
-                                        width: 14; height: 14
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        iconName: mChip.modelData.icon
-                                        tint: mChip.selected ? (mChip.modelData.id === "record" ? LivePalette.color.error : LivePalette.color.primary) : LivePalette.color.onSurfaceVariant
+                        // 1. Segmented Screenshot / Video Recording Switch
+                        Rectangle {
+                            height: 36
+                            width: segRow.implicitWidth + 6
+                            radius: Theme.shape.controlRadius
+                            color: "#0effffff"
+                            border.width: 1
+                            border.color: Theme.color.outlineVariant
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Row {
+                                id: segRow
+                                anchors.centerIn: parent
+                                spacing: 2
+
+                                Repeater {
+                                    model: [
+                                        { id: "screenshot", label: "切り取り", icon: "camera" },
+                                        { id: "record",     label: "録画",     icon: "record" }
+                                    ]
+                                    delegate: Rectangle {
+                                        id: mChip
+                                        required property var modelData
+                                        readonly property bool selected: (modelData.id === "record") ? (root.mode === "record") : (root.mode !== "record")
+                                        height: 30
+                                        width: 34
+                                        radius: 3
+                                        color: selected
+                                            ? (modelData.id === "record" ? "#38ff5252" : "#22ffffff")
+                                            : (mChipM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                        border.width: selected ? 1 : 0
+                                        border.color: selected ? (modelData.id === "record" ? "#66ff5252" : "#26ffffff") : "transparent"
+
+                                        FluentIcon {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 16; implicitHeight: 16
+                                            name: mChip.modelData.icon
+                                            tint: mChip.selected && mChip.modelData.id === "record" ? "#ff7b7b" : Theme.color.onSurface
+                                        }
+                                        MouseArea {
+                                            id: mChipM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.switchMode(mChip.modelData.id)
+                                        }
                                     }
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: mChip.modelData.label
-                                        font.family: overlayWin.fontName
-                                        font.pixelSize: 12
-                                        font.weight: mChip.selected ? Font.DemiBold : Font.Medium
-                                        color: mChip.selected ? (mChip.modelData.id === "record" ? LivePalette.color.error : LivePalette.color.primary) : LivePalette.color.onSurface
-                                    }
-                                }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.switchMode(mChip.modelData.id)
                                 }
                             }
                         }
 
-                        Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: LivePalette.color.outlineVariant }
+                        Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: Theme.color.divider }
 
+                        // 2. Capture Shape Modes (四角形 / ウィンドウ / 全画面)
+                        Repeater {
+                            model: [
+                                { id: "rect",   label: "四角形",     icon: "snip-rect" },
+                                { id: "window", label: "ウィンドウ", icon: "snip-window" },
+                                { id: "full",   label: "全画面",     icon: "snip-full" }
+                            ]
+                            delegate: Rectangle {
+                                id: shapeBtn
+                                required property var modelData
+                                readonly property bool active: root.mode !== "ocr" && root.mode !== "translate" && root.snipShape === modelData.id
+                                height: 36
+                                width: shapeRow.implicitWidth + 16
+                                radius: Theme.shape.controlRadius
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: active ? Theme.color.surfaceActive : (shM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                border.width: active ? 1 : 0
+                                border.color: "#22ffffff"
+
+                                Row {
+                                    id: shapeRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    FluentIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        implicitWidth: 16; implicitHeight: 16
+                                        name: shapeBtn.modelData.icon
+                                        tint: shapeBtn.active ? Theme.color.primary : Theme.color.onSurface
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: shapeBtn.modelData.label
+                                        font.family: Theme.font.ui
+                                        font.pixelSize: 13
+                                        color: Theme.color.onSurface
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: shapeBtn.active
+                                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
+                                    width: 16; height: 2.5; radius: 1.25
+                                    color: Theme.color.primary
+                                }
+
+                                MouseArea {
+                                    id: shM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.mode === "ocr" || root.mode === "translate" || root.mode === "search") root.mode = "screenshot";
+                                        root.snipShape = shapeBtn.modelData.id;
+                                        if (shapeBtn.modelData.id === "full") {
+                                            if (root.mode === "record") root.startRecording(overlayWin.monInfo, false);
+                                            else overlayWin.selectFullMonitor();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Text Extractor (OCR) button
                         Rectangle {
-                            height: 32
-                            width: fullMonTxt.implicitWidth + 20
-                            radius: 6
-                            color: fullMonMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                            Text {
-                                id: fullMonTxt
-                                anchors.centerIn: parent
-                                text: "Full Monitor"
-                                font.family: overlayWin.fontName
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: LivePalette.color.onSurface
+                            visible: root.hasOcr && root.mode !== "record"
+                            height: 36
+                            width: ocrTopRow.implicitWidth + 16
+                            radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: root.mode === "ocr" ? Theme.color.surfaceActive : (ocrTopM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                            Row {
+                                id: ocrTopRow; anchors.centerIn: parent; spacing: 6
+                                FluentIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 15; implicitHeight: 15; name: "search"; tint: root.mode === "ocr" ? Theme.color.primary : Theme.color.onSurface }
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: "テキスト抽出"; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
                             }
                             MouseArea {
-                                id: fullMonMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: overlayWin.selectFullMonitor()
+                                id: ocrTopM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: root.mode = (root.mode === "ocr" ? "screenshot" : "ocr")
                             }
                         }
 
                         Rectangle {
                             visible: root.mode === "record" && !overlayWin.showSel
-                            height: 32
-                            width: recMonTxt.implicitWidth + 22
-                            radius: 6
-                            color: LivePalette.color.error
+                            height: 34
+                            width: recMonTxt.implicitWidth + 20
+                            radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: recMonM.containsMouse ? "#e04848" : "#c42b1c"
                             Text {
                                 id: recMonTxt
                                 anchors.centerIn: parent
-                                text: "● Record Monitor"
-                                font.family: overlayWin.fontName
-                                font.pixelSize: 12
+                                text: "● 全画面録画"
+                                font.family: Theme.font.ui
+                                font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                color: "#1c0b0b"
+                                color: "#ffffff"
                             }
                             MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
+                                id: recMonM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: root.startRecording(overlayWin.monInfo, false)
                             }
                         }
 
+                        Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: Theme.color.divider }
+
+                        // 4. Close Snipping Overlay (×)
                         Rectangle {
-                            visible: (root.mode === "ocr" || root.mode === "translate") && root.hasYomitoku && root.hasTesseract
-                            height: 32
-                            width: topOcrEngTxt.implicitWidth + 20
-                            radius: 6
-                            color: root.ocrEngine === "yomitoku" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
-                            Text {
-                                id: topOcrEngTxt
-                                anchors.centerIn: parent
-                                text: root.ocrEngine === "yomitoku" ? "OCR: YomiToku" : "OCR: Tesseract"
-                                font.family: overlayWin.fontName
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: root.ocrEngine === "yomitoku" ? LivePalette.color.primary : LivePalette.color.onSurface
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.ocrEngine = (root.ocrEngine === "yomitoku" ? "tesseract" : "yomitoku")
-                            }
-                        }
-
-                        HeaderIconButton {
-                            implicitWidth: 32; implicitHeight: 32; radius: 6
+                            width: 36; height: 36; radius: Theme.shape.controlRadius
                             anchors.verticalCenter: parent.verticalCenter
-                            iconName: "window-close-symbolic"
-                            label: "Cancel capture"
-                            onClicked: root.closeOverlay()
+                            color: cancelSnipM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                            FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "close"; tint: Theme.color.onSurface }
+                            MouseArea {
+                                id: cancelSnipM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: root.closeOverlay()
+                            }
                         }
                     }
                 }
 
-                // Helper Hint Pill (before selection exists)
-                Rectangle {
-                    visible: overlayWin.isCurrentMonitor && !overlayWin.showSel
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 28
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    height: 34
-                    width: hintRow.implicitWidth + 24
-                    radius: 6
-                    color: LivePalette.color.surfaceContainer
-                    Text {
-                        id: hintRow
-                        anchors.centerIn: parent
-                        text: root.mode === "record"
-                            ? "Drag a region, click a window, or choose Record Monitor · Esc to cancel"
-                            : root.mode === "quicksave" ? "Drag a region or click a window to quick-save & copy · Esc to cancel"
-                            : root.mode === "ocr" ? "Drag a region or click a window to extract text (OCR) · Esc to cancel"
-                            : root.mode === "translate" ? "Drag a region or click a window to translate text · Esc to cancel"
-                            : root.mode === "search" ? "Drag a region or click a window for visual search · Esc to cancel"
-                            : "Drag to select region, click any window to snap, or pick Full Monitor · Esc to cancel"
-                        font.family: overlayWin.fontName
-                        font.pixelSize: 12
-                        color: LivePalette.color.onSurfaceVariant
-                    }
-                }
-
-                // Floating M3 Expressive Dock Pill (Tools + Actions once selected)
+                // Authentic Windows 11 Quick Markup & Action Toolbar (appears right below selection!)
                 Rectangle {
                     id: actionDock
                     visible: overlayWin.showSel && !root.exporting && (root.mode === "screenshot" || root.mode === "record")
-                    readonly property real preferredY: root.selY + root.selH + 12
+                    readonly property real preferredY: root.selY + root.selH + 10
                     x: Math.max(12, Math.min(parent.width - width - 12, root.selX + root.selW / 2 - width / 2))
                     y: preferredY + height <= parent.height - 12
                         ? preferredY
-                        : Math.max(68, root.selY - height - 12)
-                    height: dockRow.implicitHeight + 14
-                    width: Math.min(parent.width - 24, dockRow.implicitWidth + 20)
+                        : Math.max(72, root.selY - height - 10)
+                    height: 46
+                    width: Math.min(parent.width - 24, dockRow.implicitWidth + 16)
                     radius: Theme.shape.flyoutRadius
-                    color: LivePalette.color.surfaceContainer
+                    color: Theme.color.surfaceFlyout
+                    border.width: 1
+                    border.color: Theme.color.outline
 
-                    MouseArea { anchors.fill: parent } // prevent click-through to selection canvas
+                    MouseArea { anchors.fill: parent }
 
                     Row {
                         id: dockRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 4
 
-                        // Annotation tools (Screenshot Mode)
                         Repeater {
                             model: root.mode === "screenshot" ? [
-                                { id: "select",    label: "Move" },
-                                { id: "pen",       label: "Pen" },
-                                { id: "highlight", label: "Mark" },
-                                { id: "arrow",     label: "Arrow" },
-                                { id: "rect",      label: "Box" },
-                                { id: "redact",    label: "Blur" },
-                                { id: "text",      label: "Text" }
+                                { id: "select",    label: "移動" },
+                                { id: "pen",       label: "ペン" },
+                                { id: "highlight", label: "蛍光ペン" },
+                                { id: "arrow",     label: "矢印" },
+                                { id: "rect",      label: "枠線" },
+                                { id: "redact",    label: "モザイク" },
+                                { id: "text",      label: "テキスト" }
                             ] : []
                             delegate: Rectangle {
                                 id: tChip
                                 required property var modelData
                                 readonly property bool selected: root.tool === modelData.id
-                                height: 30
+                                height: 32
                                 width: tTxt.implicitWidth + 16
-                                radius: 6
-                                color: selected ? LivePalette.color.primaryContainer : "transparent"
+                                radius: Theme.shape.controlRadius
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: selected ? Theme.color.surfaceActive : (tChipM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                border.width: selected ? 1 : 0
+                                border.color: "#22ffffff"
                                 Text {
                                     id: tTxt
                                     anchors.centerIn: parent
                                     text: tChip.modelData.label
-                                    font.family: overlayWin.fontName
-                                    font.pixelSize: 11
-                                    font.weight: tChip.selected ? Font.DemiBold : Font.Medium
-                                    color: tChip.selected ? LivePalette.color.primary : LivePalette.color.onSurface
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: 13
+                                    color: tChip.selected ? Theme.color.primary : Theme.color.onSurface
                                 }
                                 MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
+                                    id: tChipM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: root.tool = tChip.modelData.id
                                 }
                             }
@@ -1174,24 +1216,21 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "screenshot"
-                            width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: LivePalette.color.outlineVariant
+                            width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.color.divider
                         }
 
-                        // Color dots (Screenshot Mode)
                         Repeater {
                             model: root.mode === "screenshot" ? root.accentPalette : []
                             delegate: Rectangle {
                                 id: cDot
                                 required property color modelData
-                                width: 20; height: 20; radius: 10
+                                width: 18; height: 18; radius: 9
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: modelData
-                                border.width: String(root.strokeColor) === String(modelData) ? 2 : 0
-                                border.color: LivePalette.color.onSurface
-                                scale: String(root.strokeColor) === String(modelData) ? 1.15 : 1.0
+                                border.width: String(root.strokeColor) === String(modelData) ? 2 : 1
+                                border.color: String(root.strokeColor) === String(modelData) ? "#ffffff" : "#44ffffff"
                                 MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: root.strokeColor = cDot.modelData
                                 }
                             }
@@ -1199,122 +1238,102 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "screenshot" && root.strokes.length > 0
-                            height: 30; width: undoTxt.implicitWidth + 16; radius: 6
-                            color: LivePalette.color.surfaceContainerHigh
-                            Text { id: undoTxt; anchors.centerIn: parent; text: "Undo"; font.family: overlayWin.fontName; font.pixelSize: 11; color: LivePalette.color.onSurface }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.undoAnnotation() }
+                            height: 32; width: undoTxt.implicitWidth + 16; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: undoM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
+                            Text { id: undoTxt; anchors.centerIn: parent; text: "元に戻す"; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                            MouseArea { id: undoM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.undoAnnotation() }
                         }
 
-                        // Record options (Record Mode)
                         Repeater {
                             model: root.mode === "record" ? [
-                                { id: "none",   label: "Mute" },
-                                { id: "system", label: "System Audio" },
-                                { id: "mic",    label: "Mic" },
-                                { id: "both",   label: "Sys+Mic" }
+                                { id: "none",   label: "ミュート" },
+                                { id: "system", label: "システム音" },
+                                { id: "mic",    label: "マイク" },
+                                { id: "both",   label: "両方" }
                             ] : []
                             delegate: Rectangle {
                                 id: audChip
                                 required property var modelData
                                 readonly property bool selected: root.recordAudio === modelData.id
-                                height: 30; width: audTxt.implicitWidth + 16; radius: 6
-                                color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
+                                height: 32; width: audTxt.implicitWidth + 16; radius: Theme.shape.controlRadius
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: selected ? Theme.color.surfaceActive : (audM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                border.width: selected ? 1 : 0; border.color: "#22ffffff"
                                 Text {
-                                    id: audTxt
-                                    anchors.centerIn: parent
+                                    id: audTxt; anchors.centerIn: parent
                                     text: audChip.modelData.label
-                                    font.family: overlayWin.fontName; font.pixelSize: 11
-                                    font.weight: audChip.selected ? Font.DemiBold : Font.Medium
-                                    color: audChip.selected ? LivePalette.color.primary : LivePalette.color.onSurface
+                                    font.family: Theme.font.ui; font.pixelSize: 13
+                                    color: audChip.selected ? Theme.color.primary : Theme.color.onSurface
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.recordAudio = audChip.modelData.id }
+                                MouseArea { id: audM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.recordAudio = audChip.modelData.id }
                             }
                         }
 
                         Rectangle {
                             visible: root.mode === "record"
-                            height: 30; width: fpsTxt.implicitWidth + 16; radius: 6
-                            color: LivePalette.color.surfaceContainerHigh
-                            Text {
-                                id: fpsTxt
-                                anchors.centerIn: parent
-                                text: root.recordFps + " fps"
-                                font.family: overlayWin.fontName; font.pixelSize: 11; font.weight: Font.Medium
-                                color: LivePalette.color.onSurface
-                            }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: root.recordFps = (root.recordFps === 60 ? 30 : 60)
-                            }
+                            height: 32; width: fpsTxt.implicitWidth + 16; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: fpsM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
+                            Text { id: fpsTxt; anchors.centerIn: parent; text: root.recordFps + " fps"; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                            MouseArea { id: fpsM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.recordFps = (root.recordFps === 60 ? 30 : 60) }
                         }
 
                         Rectangle {
                             visible: root.mode === "record"
-                            height: 30; width: curTxt.implicitWidth + 16; radius: 6
-                            color: root.recordCursor ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
+                            height: 32; width: curTxt.implicitWidth + 16; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: root.recordCursor ? Theme.color.surfaceActive : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
                             Text {
-                                id: curTxt
-                                anchors.centerIn: parent
-                                text: root.recordCursor ? "Cursor: On" : "Cursor: Off"
-                                font.family: overlayWin.fontName; font.pixelSize: 11; font.weight: Font.Medium
-                                color: root.recordCursor ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                                id: curTxt; anchors.centerIn: parent
+                                text: root.recordCursor ? "カーソル: あり" : "カーソル: なし"
+                                font.family: Theme.font.ui; font.pixelSize: 13
+                                color: root.recordCursor ? Theme.color.primary : Theme.color.onSurfaceVariant
                             }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: root.recordCursor = !root.recordCursor
-                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.recordCursor = !root.recordCursor }
                         }
 
-                        Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: LivePalette.color.outlineVariant }
+                        Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.color.divider }
 
-                        // Export Actions
                         Rectangle {
                             visible: root.mode === "screenshot"
-                            height: 32; width: copyTxt.implicitWidth + 18; radius: 6
-                            color: LivePalette.color.primary
-                            Text { id: copyTxt; anchors.centerIn: parent; text: "Copy"; font.family: overlayWin.fontName; font.pixelSize: 12; font.weight: Font.DemiBold; color: LivePalette.color.onPrimary }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, []) }
+                            height: 32; width: copyTxt.implicitWidth + 20; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: copyBtnM.containsMouse ? Theme.color.primaryHover : Theme.color.primary
+                            Text { id: copyTxt; anchors.centerIn: parent; text: "コピー"; font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.color.onPrimary }
+                            MouseArea { id: copyBtnM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, []) }
                         }
 
                         Rectangle {
                             visible: root.mode === "screenshot"
-                            height: 32; width: saveTxt.implicitWidth + 18; radius: 6
-                            color: LivePalette.color.surfaceContainerHigh
-                            Text { id: saveTxt; anchors.centerIn: parent; text: "Save"; font.family: overlayWin.fontName; font.pixelSize: 12; font.weight: Font.Medium; color: LivePalette.color.onSurface }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(true, false, []) }
+                            height: 32; width: saveTxt.implicitWidth + 18; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: saveBtnM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
+                            Text { id: saveTxt; anchors.centerIn: parent; text: "保存"; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                            MouseArea { id: saveBtnM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(true, false, []) }
                         }
 
                         Rectangle {
                             visible: root.mode === "screenshot" && root.hasOcr
-                            height: 32; width: ocrTxt.implicitWidth + 16; radius: 6
-                            color: LivePalette.color.surfaceContainerHigh
-                            Text { id: ocrTxt; anchors.centerIn: parent; text: "OCR"; font.family: overlayWin.fontName; font.pixelSize: 11; color: LivePalette.color.onSurface }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, ["--ocr"]) }
-                        }
-
-                        Rectangle {
-                            visible: root.mode === "screenshot" && root.hasYomitoku && root.hasTesseract
-                            height: 32; width: ocrEngTxt.implicitWidth + 16; radius: 6
-                            color: root.ocrEngine === "yomitoku" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
-                            Text {
-                                id: ocrEngTxt
-                                anchors.centerIn: parent
-                                text: root.ocrEngine === "yomitoku" ? "YomiToku" : "Tesseract"
-                                font.family: overlayWin.fontName; font.pixelSize: 11; font.weight: Font.Medium
-                                color: root.ocrEngine === "yomitoku" ? LivePalette.color.primary : LivePalette.color.onSurface
-                            }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: root.ocrEngine = (root.ocrEngine === "yomitoku" ? "tesseract" : "yomitoku")
-                            }
+                            height: 32; width: ocrTxt.implicitWidth + 16; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: ocrBtnM.containsMouse ? Theme.color.surfaceControlHover : Theme.color.surfaceControl
+                            border.width: 1; border.color: Theme.color.outlineVariant
+                            Text { id: ocrTxt; anchors.centerIn: parent; text: "文字抽出"; font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface }
+                            MouseArea { id: ocrBtnM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, ["--ocr"]) }
                         }
 
                         Rectangle {
                             visible: root.mode === "record"
-                            height: 32; width: startRecTxt.implicitWidth + 22; radius: 6
-                            color: LivePalette.color.error
-                            Text { id: startRecTxt; anchors.centerIn: parent; text: "● Start Recording"; font.family: overlayWin.fontName; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#1c0b0b" }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.startRecording(overlayWin.monInfo, true) }
+                            height: 32; width: startRecTxt.implicitWidth + 22; radius: Theme.shape.controlRadius
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: startRecM.containsMouse ? "#e04848" : "#c42b1c"
+                            Text { id: startRecTxt; anchors.centerIn: parent; text: "● 録画開始"; font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: "#ffffff" }
+                            MouseArea { id: startRecM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.startRecording(overlayWin.monInfo, true) }
                         }
                     }
                 }

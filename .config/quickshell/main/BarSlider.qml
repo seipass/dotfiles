@@ -34,20 +34,20 @@ Slider {
     handle: Rectangle {
         x: control.leftPadding + control.visualPosition * (control.availableWidth - width)
         y: control.topPadding + control.availableHeight / 2 - height / 2
-        width: 18
-        height: 18
-        radius: 9
+        width: 20
+        height: 20
+        radius: 10
         color: "#454545"
         border.width: 1
-        border.color: "#26ffffff"
+        border.color: "#2cffffff"
 
         Rectangle {
             anchors.centerIn: parent
-            width: control.pressed ? 8 : (control.hovered ? 12 : 10)
+            width: control.pressed ? 8 : (control.hovered ? 14 : 11)
             height: width
             radius: width / 2
             color: control.enabled ? Theme.color.primary : Theme.color.onSurfaceMuted
-            Behavior on width { NumberAnimation { duration: Theme.motion.fast } }
+            Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
         }
     }
 }

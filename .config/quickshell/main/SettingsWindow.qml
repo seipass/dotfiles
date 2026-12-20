@@ -8,14 +8,16 @@ import "Theme.js" as Theme
 
 Window {
     id: root
+    property var shellState: null
     readonly property string uiFont: Theme.font.ui
+    property string settingsQuery: ""
 
     // Live audio state passed from shell.qml
     property int volumePercent: 0
     property bool volumeMuted: false
     property bool volumeAvailable: false
 
-    // Shared dotfiles/shell settings (edited from Quick Tools, persisted in dashboard.ini)
+    // Shared dotfiles/shell settings (persisted in dashboard.ini — single source of truth)
     property alias weatherCity: saved.weatherCity
     property alias wallpaper: saved.wallpaper
     property alias wallpaperMuted: saved.wallpaperMuted
@@ -36,6 +38,7 @@ Window {
     property alias quotaProvider: saved.quotaProvider
     property alias earthquakeInterval: saved.earthquakeInterval
     property alias superKeyAction: saved.superKeyAction
+    property alias imeCenterOsd: saved.imeCenterOsd
     property alias page: persisted.page
 
     property string pendingPaletteMode: ""
@@ -56,7 +59,26 @@ Window {
 
     readonly property bool bluetoothPowered: /Powered:\s+yes/.test(bluetoothStatus)
     readonly property bool isCompact: width < 720
-    readonly property int safePage: Math.max(0, Math.min(4, root.page))
+    readonly property int safePage: Math.max(0, Math.min(5, root.page))
+    readonly property var searchCatalog: [
+        { label: "サウンド・音量・音量ミキサー", page: 0, kw: "sound audio volume mixer サウンド 音量 ミキサー" },
+        { label: "ディスプレイ・明るさ・夜間モード", page: 0, kw: "display brightness night light ディスプレイ 明るさ 夜間" },
+        { label: "通知・応答不可・スリープ防止", page: 0, kw: "notification dnd focus caffeine sleep 通知 応答不可 スリープ" },
+        { label: "クリップボード・ファイル置き場設定", page: 0, kw: "clipboard drop shelf capture クリップボード ファイル置き場" },
+        { label: "タスク マネージャー・イベント ログ・更新", page: 0, kw: "task manager log update タスク マネージャー ログ 更新" },
+        { label: "Bluetooth デバイス", page: 1, kw: "bluetooth device pair ブルートゥース デバイス" },
+        { label: "Stream Deck MK.2 キー設定", page: 1, kw: "stream deck button brightness key ストリームデック" },
+        { label: "Wi-Fi・ネットワークとインターネット", page: 2, kw: "wifi network internet ethernet ネットワーク インターネット" },
+        { label: "背景・壁紙・Wallpaper Engine", page: 3, kw: "wallpaper background engine video fps 壁紙 背景" },
+        { label: "タスクバー・デスクトップ・天気の地域", page: 3, kw: "taskbar desktop icon clock tray weather city タスクバー デスクトップ 時計 天気" },
+        { label: "日本語 MS-IME (fcitx5)・時刻と言語", page: 4, kw: "ime fcitx5 japanese language time osd 入力 日本語 言語 時刻" },
+        { label: "バージョン情報・PC の仕様", page: 5, kw: "about version spec cpu gpu memory バージョン 情報 スペック" }
+    ]
+    readonly property var filteredSearchCatalog: {
+        const q = settingsQuery.trim().toLowerCase();
+        if (!q) return [];
+        return searchCatalog.filter(it => it.label.toLowerCase().includes(q) || it.kw.toLowerCase().includes(q));
+    }
 
     readonly property var parsedWifiNetworks: {
         if (!wifiStatus) return [];
@@ -106,21 +128,21 @@ Window {
 
     function refreshCurrentPage() {
         if (safePage === 0) {
-            if (!wifiScan.running) wifiScan.running = true;
-            if (!savedWifi.running) savedWifi.running = true;
+            if (!readBrightness.running) readBrightness.running = true;
         } else if (safePage === 1) {
             if (!bluetooth.running) bluetooth.running = true;
             if (!pairedDevices.running) pairedDevices.running = true;
             if (!connectedDevices.running) connectedDevices.running = true;
         } else if (safePage === 2) {
-            if (!readBrightness.running) readBrightness.running = true;
+            if (!wifiScan.running) wifiScan.running = true;
+            if (!savedWifi.running) savedWifi.running = true;
         }
     }
 
     Component.onCompleted: {
         if (saved.paletteColors) LivePalette.apply(saved.paletteColors);
         if (saved.paletteMode !== "auto" || !root.wallpaper) root.applyPalette(saved.paletteMode);
-        if (persisted.page > 4) persisted.page = 4;
+        if (persisted.page > 5) persisted.page = 0;
         Qt.callLater(root.resolveWallpaper);
     }
 
@@ -423,11 +445,11 @@ Window {
         target: "settings"
         function open(): void { root.open(null); }
         function openPage(pageIndex: int): void {
-            root.page = Math.max(0, Math.min(4, pageIndex));
+            root.page = Math.max(0, Math.min(5, pageIndex));
             root.open(null);
         }
         function togglePage(pageIndex: int): void {
-            const idx = Math.max(0, Math.min(4, pageIndex));
+            const idx = Math.max(0, Math.min(5, pageIndex));
             if (root.visible && root.page === idx) {
                 root.close();
             } else {
@@ -459,6 +481,7 @@ Window {
         property string quotaProvider: "auto"
         property int earthquakeInterval: 0
         property string superKeyAction: "overview"
+        property bool imeCenterOsd: false
     }
 
     ColorQuantizer {
@@ -613,36 +636,91 @@ Window {
                             }
                         }
                     }
-                    MouseArea { id: acctMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.page = 4 }
+                    MouseArea { id: acctMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.page = 5 }
                 }
 
-                // Windows 11 Settings Search Box (visual match)
-                Rectangle {
+                // Authentic Live Windows 11 Settings Search Box (filters & jumps to any setting!)
+                ColumnLayout {
                     visible: !root.isCompact
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 34
-                    radius: Theme.shape.controlRadius
-                    color: "#292929"
-                    border.width: 1
-                    border.color: Theme.color.outlineVariant
+                    spacing: 4
 
                     Rectangle {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: 1; color: Theme.color.outlineStrong
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 34
+                        radius: Theme.shape.controlRadius
+                        color: "#292929"
+                        border.width: 1
+                        border.color: settingsSearchInput.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: settingsSearchInput.activeFocus ? 2 : 1
+                            color: settingsSearchInput.activeFocus ? Theme.color.primary : Theme.color.outlineStrong
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10; spacing: 8
+                            TextInput {
+                                id: settingsSearchInput
+                                Layout.fillWidth: true
+                                text: root.settingsQuery
+                                onTextChanged: root.settingsQuery = text
+                                font.family: Theme.font.ui
+                                font.pixelSize: 13
+                                color: Theme.color.onSurface
+                                verticalAlignment: TextInput.AlignVCenter
+                                clip: true
+                                Keys.onEscapePressed: { text = ""; focus = false; }
+                                Text {
+                                    anchors.fill: parent; verticalAlignment: TextInput.AlignVCenter
+                                    text: "設定の検索"
+                                    font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurfaceMuted
+                                    visible: parent.text.length === 0
+                                }
+                            }
+                            FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "search"; tint: Theme.color.onSurfaceVariant }
+                        }
                     }
 
-                    RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10
-                        Text {
-                            Layout.fillWidth: true
-                            text: "設定の検索"
-                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceMuted
+                    Rectangle {
+                        visible: root.filteredSearchCatalog.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: sResCol.implicitHeight + 8
+                        radius: Theme.shape.controlRadius
+                        color: "#2b2b2b"
+                        border.width: 1
+                        border.color: Theme.color.outline
+
+                        ColumnLayout {
+                            id: sResCol
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 }
+                            spacing: 2
+                            Repeater {
+                                model: root.filteredSearchCatalog.slice(0, 6)
+                                delegate: Rectangle {
+                                    id: sHit
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: 30
+                                    radius: Theme.shape.controlRadius
+                                    color: sHitM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                    Text {
+                                        anchors { verticalCenter: parent.verticalCenter; left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
+                                        text: sHit.modelData.label
+                                        font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface; elide: Text.ElideRight
+                                    }
+                                    MouseArea {
+                                        id: sHitM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { root.page = sHit.modelData.page; settingsSearchInput.text = ""; }
+                                    }
+                                }
+                            }
                         }
-                        FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "search"; tint: Theme.color.onSurfaceVariant }
                     }
                 }
 
-                // NavigationView Items with WinUI 3 3px Left Accent Indicator Bar
+                // NavigationView Items with WinUI 3 3px Left Accent Indicator Bar (Authentic Win11 Order!)
                 Column {
                     id: navCol
                     Layout.fillWidth: true
@@ -651,10 +729,11 @@ Window {
                     Repeater {
                         id: navRepeater
                         model: [
-                            { name: "ネットワークとインターネット", icon: "wifi-4" },
+                            { name: "システム", icon: "display" },
                             { name: "Bluetooth とデバイス", icon: "bluetooth" },
-                            { name: "サウンドとディスプレイ", icon: "display" },
-                            { name: "個人用設定とシステム", icon: "personalize" },
+                            { name: "ネットワークとインターネット", icon: "wifi-4" },
+                            { name: "個人用設定", icon: "personalize" },
+                            { name: "時刻と言語", icon: "timer" },
                             { name: "バージョン情報", icon: "info" }
                         ]
                         delegate: Rectangle {
@@ -761,19 +840,20 @@ Window {
 
                         Text {
                             font.family: Theme.font.ui
-                            text: ["ネットワークとインターネット", "Bluetooth とデバイス", "サウンドとディスプレイ", "個人用設定とシステム", "バージョン情報"][root.safePage]
+                            text: ["システム", "Bluetooth とデバイス", "ネットワークとインターネット", "個人用設定", "時刻と言語", "バージョン情報"][root.safePage]
                             color: Theme.color.onSurface
-                            font.pixelSize: root.isCompact ? 24 : 28
+                            font.pixelSize: root.isCompact ? 24 : Theme.type.title
                             font.weight: Font.DemiBold
                         }
                         Text {
                             font.family: Theme.font.ui
                             Layout.fillWidth: true
                             text: [
+                                "サウンド、ディスプレイ、通知、電源、クリップボードとシステム管理",
+                                "Bluetooth デバイス、Stream Deck MK.2 のキー割り当てと輝度",
                                 "Wi-Fi ネットワーク、保存済みプロファイル、接続設定",
-                                "Bluetooth のオン/オフ、ペアリング済みデバイス管理",
-                                "オーディオ出力、音量、ディスプレイの明るさ",
-                                "タスクバー、壁紙、個人用設定、システム管理",
+                                "背景・Wallpaper Engine、タスクバー、デスクトップ、天気の地域",
+                                "日本語 MS-IME (fcitx5)、時刻・言語とバックグラウンド更新",
                                 "デバイスの仕様、ハードウェア、OS のバージョン情報"
                             ][root.safePage]
                             color: Theme.color.onSurfaceMuted
@@ -782,9 +862,9 @@ Window {
                         }
                     }
 
-                    // ================= PAGE 0: NETWORK =================
+                    // ================= PAGE 2: NETWORK & INTERNET =================
                     ColumnLayout {
-                        visible: root.safePage === 0
+                        visible: root.safePage === 2
                         Layout.fillWidth: true
                         spacing: 18
 
@@ -904,8 +984,8 @@ Window {
                                                 : modelData.signal >= 40 ? "network-wireless-signal-good-symbolic"
                                                 : "network-wireless-signal-weak-symbolic"
                                         title: modelData.ssid
-                                        subtitle: (modelData.security || "Open") + " · Signal " + modelData.signal + "%"
-                                        badge: modelData.inUse ? "Connected" : ""
+                                        subtitle: (modelData.security || "オープン") + " · 電波強度 " + modelData.signal + "%"
+                                        badge: modelData.inUse ? "接続済み" : ""
                                         showChevron: !modelData.inUse
                                         active: modelData.inUse
                                         busy: connectWifi.running
@@ -957,31 +1037,35 @@ Window {
                                     Layout.fillWidth: true
                                     spacing: 2
                                     Text {
+                                        Layout.fillWidth: true
                                         text: "Bluetooth"
                                         font.family: Theme.font.ui
                                         font.pixelSize: 14
                                         color: Theme.color.onSurface
+                                        elide: Text.ElideRight
                                     }
                                     Text {
+                                        Layout.fillWidth: true
                                         text: bluetooth.running ? "アダプターを確認中..."
                                             : !root.bluetoothStatus ? "Bluetooth アダプターが見つかりません"
                                             : root.bluetoothPowered ? "ペアリング済みデバイスから検出可能" : "オフ"
                                         font.family: Theme.font.ui
                                         font.pixelSize: 12
                                         color: Theme.color.onSurfaceMuted
+                                        elide: Text.ElideRight
                                     }
                                 }
 
                                 Text {
                                     text: root.bluetoothPowered ? "オン" : "オフ"
                                     font.family: Theme.font.ui
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     color: Theme.color.onSurface
                                 }
 
                                 // Authentic WinUI 3 40x20 ToggleSwitch
                                 Rectangle {
-                                    width: 40; height: 20; radius: 10
+                                    Layout.preferredWidth: 40; Layout.preferredHeight: 20; radius: 10
                                     color: root.bluetoothPowered ? Theme.color.primary : "transparent"
                                     border.width: root.bluetoothPowered ? 0 : 1
                                     border.color: "#9e9e9e"
@@ -1101,11 +1185,47 @@ Window {
                                 color: Theme.color.onSurfaceMuted
                             }
                         }
+
+                        // Unified Stream Deck MK.2 Device Management (moved from SidebarTools into Settings!)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                Layout.leftMargin: 2
+                                text: "Stream Deck MK.2"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.bodyStrong
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 540
+                                radius: Theme.shape.cardRadius
+                                color: Theme.color.surfaceCard
+                                border.width: 1
+                                border.color: Theme.color.outlineVariant
+                                clip: true
+
+                                Loader {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    active: root.visible && root.safePage === 1
+                                    sourceComponent: StreamDeckPanel {
+                                        shellState: root.shellState
+                                        panelWidth: width
+                                        hostScreen: root.screen
+                                    }
+                                }
+                            }
+                        }
                     }
 
-                    // ================= PAGE 2: SOUND & DISPLAY =================
+                    // ================= PAGE 0: SYSTEM (Sound, Display, Focus, Drop Shelf, System Tools) =================
                     ColumnLayout {
-                        visible: root.safePage === 2
+                        visible: root.safePage === 0
                         Layout.fillWidth: true
                         spacing: 16
 
@@ -1274,77 +1394,88 @@ Window {
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    // ================= PAGE 3: PERSONALIZATION & SYSTEM =================
-                    ColumnLayout {
-                        visible: root.safePage === 3
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Text {
-                            Layout.leftMargin: 2
-                            text: "デスクトップとタスクバー"
-                            font.family: Theme.font.ui
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            color: Theme.color.onSurface
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "night-light-symbolic"
+                                title: "夜間モード"
+                                subtitle: "画面の色温度を暖色にして目の疲れを軽減"
+                                checked: !!(root.shellState && root.shellState.nightLightActive)
+                                onToggled: if (root.shellState) root.shellState.toggleNightLight()
+                            }
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 4
+                            spacing: 6
+
+                            Text {
+                                Layout.leftMargin: 2
+                                text: "通知・電源・クリップボード"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.bodyStrong
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                            }
 
                             ToggleRow {
                                 Layout.fillWidth: true
-                                iconName: "folder-symbolic"
-                                title: "デスクトップ アイコンを表示"
-                                subtitle: "デスクトップ上にファイルやショートカットを表示"
-                                checked: root.desktopIcons
-                                onToggled: root.desktopIcons = !root.desktopIcons
+                                iconName: "notifications-disabled-symbolic"
+                                title: "応答不可"
+                                subtitle: "デスクトップ通知のポップアップを一時停止"
+                                checked: !!(root.shellState && root.shellState.doNotDisturb)
+                                onToggled: if (root.shellState) root.shellState.doNotDisturb = !root.shellState.doNotDisturb
                             }
+
                             ToggleRow {
                                 Layout.fillWidth: true
-                                iconName: "preferences-system-notifications-symbolic"
-                                title: "システム トレイ アイコンを表示"
-                                subtitle: "タスクバー右端の隠れたインジケーターを有効にする"
-                                checked: root.showTray
-                                onToggled: root.showTray = !root.showTray
+                                iconName: "caffeine-cup-full"
+                                title: "スリープ防止 (画面をオンのままにする)"
+                                subtitle: "アイドル状態でもスリープに移行しないように抑制"
+                                checked: !!(root.shellState && root.shellState.caffeineActive)
+                                onToggled: if (root.shellState) root.shellState.toggleCaffeine()
                             }
+
                             ToggleRow {
                                 Layout.fillWidth: true
-                                iconName: "display-brightness-symbolic"
-                                title: "このモニターのウィンドウのみ表示"
-                                subtitle: "マルチモニター環境で各ディスプレイごとにタスクバー項目を分離"
-                                checked: root.taskbarCurrentMonitorOnly
-                                onToggled: root.taskbarCurrentMonitorOnly = !root.taskbarCurrentMonitorOnly
+                                iconName: "document-save-symbolic"
+                                title: "切り取り・録画をファイル置き場へ自動追加"
+                                subtitle: "Snipping Tool の結果を自動的にファイル置き場へ保存"
+                                checked: !!(root.shellState && root.shellState.shelfAutoAddCapture)
+                                onToggled: if (root.shellState) root.shellState.setShelfAutoAddCapture(!root.shellState.shelfAutoAddCapture)
                             }
-                        }
 
-                        Item { implicitHeight: 6 }
-
-                        Text {
-                            Layout.leftMargin: 2
-                            text: "システム ツール"
-                            font.family: Theme.font.ui
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            color: Theme.color.onSurface
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "edit-paste-symbolic"
+                                title: "ドラッグ後にファイル置き場から自動削除"
+                                subtitle: "ピン留めされていない項目を他アプリへドロップ後に自動整理"
+                                checked: !!(root.shellState && root.shellState.shelfAutoPop)
+                                onToggled: if (root.shellState) root.shellState.setShelfAutoPop(!root.shellState.shelfAutoPop)
+                            }
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 4
+                            spacing: 6
+
+                            Text {
+                                Layout.leftMargin: 2
+                                text: "システム ツール"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.bodyStrong
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                            }
 
                             SettingsCard {
                                 Layout.fillWidth: true
                                 fontFamily: Theme.font.ui
                                 iconName: "utilities-system-monitor-symbolic"
                                 title: "タスク マネージャー"
-                                subtitle: "CPU、メモリ、実行中のプロセスを表示 (htop)"
+                                subtitle: "CPU、メモリ、実行中のプロセスを表示 (btop)"
                                 showChevron: true
-                                onClicked: Quickshell.execDetached(["kitty", "-e", "htop"])
+                                onClicked: Quickshell.execDetached(["kitty", "--title", "タスク マネージャー", "btop"])
                             }
                             SettingsCard {
                                 Layout.fillWidth: true
@@ -1369,10 +1500,240 @@ Window {
                         }
                     }
 
-                    // ================= PAGE 4: ABOUT =================
+                    // ================= PAGE 3: PERSONALIZATION (Wallpaper Engine, Taskbar, Desktop, Weather) =================
+                    ColumnLayout {
+                        visible: root.safePage === 3
+                        Layout.fillWidth: true
+                        spacing: 16
+
+                        // Background & Wallpaper Engine (Unified from SidebarTools!)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    Layout.leftMargin: 2
+                                    text: "背景と Wallpaper Engine"
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: Theme.type.bodyStrong
+                                    font.weight: Font.DemiBold
+                                    color: Theme.color.onSurface
+                                }
+                                Item { Layout.fillWidth: true }
+                                SettingsActionButton {
+                                    text: "画像ファイルを参照"
+                                    onClicked: root.chooseFile("wallpaper")
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: wpBrowserWrap.implicitHeight + 24
+                                radius: Theme.shape.cardRadius
+                                color: Theme.color.surfaceCard
+                                border.width: 1
+                                border.color: Theme.color.outlineVariant
+
+                                ColumnLayout {
+                                    id: wpBrowserWrap
+                                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                                    spacing: 10
+
+                                    WallpaperBrowser {
+                                        Layout.fillWidth: true
+                                        selected: root.wallpaper
+                                        muted: root.wallpaperMuted
+                                        targetFps: root.wallpaperFps
+                                        onChosen: path => root.setWallpaper(path)
+                                        onMuteToggled: muted => root.setWallpaperMuted(muted)
+                                        onFpsChosen: fps => root.setWallpaperFps(fps)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Taskbar & Desktop
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                Layout.leftMargin: 2
+                                text: "タスクバーとデスクトップ"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.bodyStrong
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                            }
+
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "folder-symbolic"
+                                title: "デスクトップ アイコンを表示"
+                                subtitle: "デスクトップ上にファイルやショートカットを表示"
+                                checked: root.desktopIcons
+                                onToggled: root.desktopIcons = !root.desktopIcons
+                            }
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "preferences-system-time-symbolic"
+                                title: "デスクトップ時計を表示"
+                                subtitle: "壁紙上に大型クロックを表示"
+                                checked: root.desktopClock
+                                onToggled: root.desktopClock = !root.desktopClock
+                            }
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "preferences-system-notifications-symbolic"
+                                title: "システム トレイ アイコンを表示"
+                                subtitle: "タスクバー右端の隠れたインジケーターを有効にする"
+                                checked: root.showTray
+                                onToggled: root.showTray = !root.showTray
+                            }
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "display-brightness-symbolic"
+                                title: "このモニターのウィンドウのみ表示"
+                                subtitle: "マルチモニター環境で各ディスプレイごとにタスクバー項目を分離"
+                                checked: root.taskbarCurrentMonitorOnly
+                                onToggled: root.taskbarCurrentMonitorOnly = !root.taskbarCurrentMonitorOnly
+                            }
+
+                            // Weather City Selector Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                radius: Theme.shape.cardRadius
+                                color: Theme.color.surfaceCard
+                                border.width: 1
+                                border.color: Theme.color.outlineVariant
+                                implicitHeight: cityCol.implicitHeight + 24
+
+                                ColumnLayout {
+                                    id: cityCol
+                                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                    spacing: 8
+
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 10
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 2
+                                            Text { Layout.fillWidth: true; text: "天気ウィジェットの地域"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface; elide: Text.ElideRight }
+                                            Text { Layout.fillWidth: true; text: root.weatherCity ? ("現在の設定: " + root.weatherCity) : "都市名を入力して設定"; font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted; elide: Text.ElideRight }
+                                        }
+                                        TextField {
+                                            id: cityField
+                                            Layout.preferredWidth: 200
+                                            Layout.preferredHeight: 32
+                                            text: root.weatherCity
+                                            placeholderText: "例: Nagoya, Tokyo"
+                                            font.family: Theme.font.ui; font.pixelSize: 13
+                                            color: Theme.color.onSurface
+                                            placeholderTextColor: Theme.color.onSurfaceMuted
+                                            leftPadding: 10
+                                            onTextEdited: root.searchCity(text)
+                                            onAccepted: { root.setWeatherCity(text.trim()); root.citySuggestions = []; }
+                                            background: Rectangle {
+                                                radius: Theme.shape.controlRadius
+                                                color: "#1b1b1b"
+                                                border.width: 1; border.color: cityField.activeFocus ? Theme.color.outlineStrong : Theme.color.outlineVariant
+                                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: cityField.activeFocus ? 2 : 1; color: cityField.activeFocus ? Theme.color.primary : Theme.color.outline }
+                                            }
+                                        }
+                                        SettingsActionButton {
+                                            text: "適用"
+                                            primary: true
+                                            onClicked: { root.setWeatherCity(cityField.text.trim()); root.citySuggestions = []; }
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        visible: root.citySuggestions.length > 0
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Repeater {
+                                            model: root.citySuggestions.slice(0, 5)
+                                            delegate: Rectangle {
+                                                id: citySug
+                                                required property var modelData
+                                                Layout.fillWidth: true; implicitHeight: 32; radius: Theme.shape.controlRadius
+                                                color: citySugM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                                Text {
+                                                    anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
+                                                    text: citySug.modelData.name + (citySug.modelData.admin ? ", " + citySug.modelData.admin : "") + (citySug.modelData.country ? " (" + citySug.modelData.country + ")" : "")
+                                                    font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface
+                                                }
+                                                MouseArea {
+                                                    id: citySugM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        cityField.text = citySug.modelData.name;
+                                                        root.setWeatherCity(citySug.modelData.name);
+                                                        root.citySuggestions = [];
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ================= PAGE 4: TIME & LANGUAGE (MS-IME / fcitx5) =================
+                    ColumnLayout {
+                        visible: root.safePage === 4
+                        Layout.fillWidth: true
+                        spacing: 16
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                Layout.leftMargin: 2
+                                text: "日本語入力 (MS-IME / fcitx5)"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.bodyStrong
+                                font.weight: Font.DemiBold
+                                color: Theme.color.onSurface
+                            }
+
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "input-keyboard-symbolic"
+                                title: "入力モード切替時に画面中央へ「あ / A」を表示"
+                                subtitle: "Windows 11 標準ではオフ（タスクバーの「あ / A」のみ更新）"
+                                checked: root.imeCenterOsd
+                                onToggled: root.imeCenterOsd = !root.imeCenterOsd
+                            }
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                fontFamily: Theme.font.ui
+                                iconName: "preferences-desktop-locale-symbolic"
+                                title: "fcitx5 詳細設定を開く"
+                                subtitle: "変換候補、キー割り当て、辞書、Mozc 詳細設定"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["fcitx5-configtool"])
+                            }
+
+                            SettingsCard {
+                                Layout.fillWidth: true
+                                fontFamily: Theme.font.ui
+                                iconName: "view-refresh-symbolic"
+                                title: "MS-IME テーマを再読み込み"
+                                subtitle: "Windows 11 ダークテーマ (win11-dark) を即時反映"
+                                showChevron: true
+                                onClicked: Quickshell.execDetached(["fcitx5-remote", "-r"])
+                            }
+                        }
+                    }
+
+                    // ================= PAGE 5: ABOUT =================
                     SystemAbout {
                         Layout.fillWidth: true
-                        visible: root.safePage === 4
+                        visible: root.safePage === 5
                         fontFamily: Theme.font.ui
                     }
 

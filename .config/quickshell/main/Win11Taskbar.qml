@@ -31,7 +31,8 @@ PanelWindow {
     readonly property var hyprMonitor: Hyprland.monitorFor(root.screen)
     readonly property bool fullscreenActive: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
     readonly property int activeWorkspaceId: hyprMonitor?.activeWorkspace?.id ?? 1
-    readonly property bool startOpen: !!(launcherController && launcherController.launcherOpen)
+    readonly property bool startOpen: !!(launcherController && launcherController.launcherOpen && !launcherController.searchMode)
+    readonly property bool searchOpen: !!(launcherController && launcherController.launcherOpen && launcherController.searchMode)
     readonly property bool isPrimaryMonitor: !!(hyprMonitor && hyprMonitor.focused) || (Quickshell.screens.length > 0 && root.screen === Quickshell.screens[0])
     readonly property var taskbarEntries: taskbarController
         ? taskbarController.entriesForMonitor(hyprMonitor, !!(shellState && shellState.taskbarCurrentMonitorOnly))
@@ -41,8 +42,11 @@ PanelWindow {
     property var hoveredAppEntry: null
     property real hoveredAppX: 0
     property bool previewHovered: false
+    property bool anyAppHovered: false
     property var contextEntry: null
     property real contextX: 0
+    property bool barMenuOpen: false
+    property real barMenuX: 0
 
     visible: !fullscreenActive
     color: "transparent"
@@ -71,6 +75,7 @@ PanelWindow {
         tools.closeTools();
         trayOverflowOpen = false;
         imeMenuOpen = false;
+        barMenuOpen = false;
         hoveredAppEntry = null;
         contextEntry = null;
     }
@@ -142,12 +147,19 @@ PanelWindow {
             notifCenter.closeFlyout();
             root.imeMenuOpen = !root.imeMenuOpen;
         }
-        function imeOsd(): void { root.flashImeOsd(); }
+        function barMenu(): void {
+            quickSettings.closeFlyout();
+            notifCenter.closeFlyout();
+            root.barMenuX = (root.screen ? root.screen.width : 1920) * 0.72;
+            root.barMenuOpen = !root.barMenuOpen;
+        }
+        function imeOsd(): void { root.flashImeOsd(true); }
         function closeAll(): void { root.closeAllFlyouts(); }
     }
 
-    // Poll fcitx5 IME state + flash authentic Windows 11 Center IME Mode Indicator ("あ" / "A") on change
-    function flashImeOsd() {
+    // Poll fcitx5 IME state; real Windows 11 24H2 does NOT show center OSD by default unless enabled in Settings
+    function flashImeOsd(forceShow) {
+        if (!forceShow && !(root.shellState && root.shellState.imeCenterOsd)) return;
         if (!root.hyprMonitor || !root.hyprMonitor.focused || root.fullscreenActive) return;
         root.imeOsdVisible = true;
         imeOsdTimer.restart();
@@ -244,10 +256,10 @@ PanelWindow {
                 rightMargin: 128
                 bottomMargin: Theme.shape.taskbarHeight + 8
             }
-            width: 196
+            width: 214
             height: imeMenuCol.implicitHeight + 10
-            radius: 8
-            color: Theme.color.surfaceContainer
+            radius: Theme.shape.flyoutRadius
+            color: Theme.color.surfaceFlyout
             border.width: 1
             border.color: Theme.color.outline
 
@@ -268,15 +280,15 @@ PanelWindow {
                         id: imOpt
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: 32
-                        radius: 4
+                        implicitHeight: 34
+                        radius: Theme.shape.controlRadius
                         color: imM.containsMouse ? Theme.color.surfaceHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
                             Item {
-                                Layout.preferredWidth: 14
-                                Layout.preferredHeight: 14
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: 6; height: 6; radius: 3
@@ -286,11 +298,11 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: imOpt.modelData.label
-                                font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
+                                font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
                             }
                             Text {
                                 text: imOpt.modelData.key
-                                font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceMuted
+                                font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted
                             }
                         }
                         MouseArea {
@@ -304,7 +316,7 @@ PanelWindow {
                                     Quickshell.execDetached(["fcitx5-remote", "-c"]);
                                     root.imeLabel = "A";
                                 }
-                                root.flashImeOsd();
+                                root.flashImeOsd(false);
                             }
                         }
                     }
@@ -314,19 +326,19 @@ PanelWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 32
-                    radius: 4
+                    implicitHeight: 34
+                    radius: Theme.shape.controlRadius
                     color: imCfgM.containsMouse ? Theme.color.surfaceHover : "transparent"
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "settings"; tint: Theme.color.onSurface }
-                        Text { text: "IME 設定"; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                        FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "settings"; tint: Theme.color.onSurface }
+                        Text { text: "IME 設定"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
                     }
                     MouseArea {
                         id: imCfgM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.imeMenuOpen = false;
-                            Quickshell.execDetached(["fcitx5-configtool"]);
+                            if (root.shellState) root.shellState.openSettingsPage(root.screen, 4);
                         }
                     }
                 }
@@ -336,9 +348,9 @@ PanelWindow {
 
     Timer {
         id: previewHideTimer
-        interval: 240
+        interval: 340
         onTriggered: {
-            if (!root.previewHovered) root.hoveredAppEntry = null;
+            if (!root.previewHovered && !root.anyAppHovered) root.hoveredAppEntry = null;
         }
     }
 
@@ -472,7 +484,7 @@ PanelWindow {
         }
     }
 
-    // Authentic Windows 11 App Window Hover Preview Cards (Live ScreencopyView Thumbnails!)
+    // Authentic Windows 11 App Window Hover Preview Cards (Gap-free hover bridge + HoverHandler + smooth DWM X-glide!)
     PanelWindow {
         id: appPreviewWindow
         screen: root.screen
@@ -493,151 +505,174 @@ PanelWindow {
         }
         Timer {
             id: previewCloseTimer
-            interval: Theme.motion.flyoutExit + 15
+            interval: Theme.motion.flyoutExit + 20
             onTriggered: {
                 appPreviewWindow.closing = false;
                 if (!appPreviewWindow.shown) appPreviewWindow.cachedEntry = null;
             }
         }
         visible: shown || closing
-        anchors { left: true; bottom: true }
-        margins.bottom: Theme.shape.taskbarHeight + 8
-        margins.left: Math.max(12, Math.min((root.screen ? root.screen.width : 1920) - implicitWidth - 12, Math.round(root.hoveredAppX - implicitWidth / 2)))
-        implicitWidth: Math.min(1152, Math.max(236, previewRow.implicitWidth + 16))
-        implicitHeight: 170
+        anchors { left: true; right: true; bottom: true }
+        margins.bottom: Theme.shape.taskbarHeight
+        implicitHeight: 184
         color: "transparent"
         focusable: false
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "win11-acrylic"
+        mask: Region { item: previewHoverZone }
 
-        Rectangle {
-            id: previewFrame
-            anchors.fill: parent
-            radius: 8
-            color: "#e6242424"
-            border.width: 1
-            border.color: "#24ffffff"
-            opacity: appPreviewWindow.shown ? 1.0 : 0.0
-            transform: Translate {
-                y: appPreviewWindow.shown ? 0 : 10
-                Behavior on y {
+        // Invisible bottom hover bridge extending right down to the taskbar edge so cursor NEVER loses hover!
+        Item {
+            id: previewHoverZone
+            readonly property real targetW: Math.min(1156, Math.max(236, previewRow.implicitWidth + 16))
+            readonly property real targetX: Math.max(12, Math.min(parent.width - targetW - 12, Math.round(root.hoveredAppX - targetW / 2)))
+            x: targetX
+            y: parent.height - height
+            width: targetW
+            height: 180
+
+            Behavior on x {
+                enabled: appPreviewWindow.shown && !appPreviewWindow.closing
+                NumberAnimation {
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.motion.enterCurve
+                }
+            }
+
+            HoverHandler {
+                id: previewZoneHover
+                onHoveredChanged: {
+                    root.previewHovered = hovered;
+                    if (hovered) previewHideTimer.stop();
+                    else if (!root.anyAppHovered) previewHideTimer.restart();
+                }
+            }
+
+            Rectangle {
+                id: previewFrame
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; bottomMargin: 8 }
+                radius: Theme.shape.flyoutRadius
+                color: Theme.color.surfaceContainer
+                border.width: 1
+                border.color: Theme.color.outline
+                opacity: appPreviewWindow.shown ? 1.0 : 0.0
+                transform: Translate {
+                    y: appPreviewWindow.shown ? 0 : 12
+                    Behavior on y {
+                        NumberAnimation {
+                            duration: appPreviewWindow.shown ? 175 : Theme.motion.flyoutExit
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
+                        }
+                    }
+                }
+                Behavior on opacity {
                     NumberAnimation {
-                        duration: appPreviewWindow.shown ? 160 : Theme.motion.flyoutExit
+                        duration: appPreviewWindow.shown ? 130 : Theme.motion.flyoutExit
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
                     }
                 }
-            }
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: appPreviewWindow.shown ? 130 : Theme.motion.flyoutExit
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: appPreviewWindow.shown ? Theme.motion.enterCurve : Theme.motion.exitCurve
+
+                // Subtle top glass specular highlight
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 4; rightMargin: 4 }
+                    height: 1; color: "#1cffffff"
                 }
-            }
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onEntered: { root.previewHovered = true; previewHideTimer.stop(); }
-                onExited: { root.previewHovered = false; previewHideTimer.restart(); }
-            }
+                Row {
+                    id: previewRow
+                    anchors.centerIn: parent
+                    spacing: 8
 
-            Row {
-                id: previewRow
-                anchors.centerIn: parent
-                spacing: 8
+                    Repeater {
+                        model: appPreviewWindow.wins.slice(0, 5)
+                        delegate: Rectangle {
+                            id: winCard
+                            required property var modelData
+                            readonly property bool hovered: winHover.hovered || closeWinMouse.containsMouse
+                            width: 220
+                            height: 154
+                            radius: Theme.shape.controlRadius
+                            color: hovered ? "#16ffffff" : "transparent"
+                            Behavior on color { ColorAnimation { duration: 85 } }
 
-                Repeater {
-                    model: appPreviewWindow.wins.slice(0, 5)
-                    delegate: Rectangle {
-                        id: winCard
-                        required property var modelData
-                        readonly property bool hovered: winHover.hovered || closeWinMouse.containsMouse
-                        width: 220
-                        height: 154
-                        radius: 6
-                        color: hovered ? "#12ffffff" : "transparent"
-                        Behavior on color { ColorAnimation { duration: 90 } }
+                            HoverHandler { id: winHover }
 
-                        HoverHandler { id: winHover }
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 6
+                                spacing: 6
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 6
-                            spacing: 6
-
-                            // Card Header: App icon + Window Title + Red Hover Close
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 22
-                                spacing: 7
-
-                                IconImage {
-                                    visible: !!appPreviewWindow.entry
-                                    source: visible ? Quickshell.iconPath(appPreviewWindow.entry.desktop?.icon || appPreviewWindow.entry.appId, "application-x-executable") : ""
-                                    implicitSize: 15
-                                }
-                                Text {
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    text: winCard.modelData.title || winCard.modelData.lastIpcObject?.title || "Window"
-                                    font.family: Theme.font.ui
-                                    font.pixelSize: 12
-                                    color: Theme.color.onSurface
-                                    elide: Text.ElideRight
-                                }
-                                Rectangle {
-                                    visible: winCard.hovered
-                                    width: 22; height: 22; radius: 4
-                                    color: closeWinMouse.containsMouse ? Theme.color.errorFill : "transparent"
-                                    FluentIcon {
-                                        anchors.centerIn: parent
-                                        implicitWidth: 10; implicitHeight: 10
-                                        name: "close"
-                                        tint: closeWinMouse.containsMouse ? "#ffffff" : Theme.color.onSurfaceVariant
+                                    Layout.preferredHeight: 22
+                                    spacing: 7
+
+                                    IconImage {
+                                        visible: !!appPreviewWindow.entry
+                                        source: visible ? Quickshell.iconPath(appPreviewWindow.entry.desktop?.icon || appPreviewWindow.entry.appId, "application-x-executable") : ""
+                                        implicitSize: 16
                                     }
-                                    MouseArea {
-                                        id: closeWinMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (root.taskbarController) root.taskbarController.closeWindow(winCard.modelData);
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: winCard.modelData.title || winCard.modelData.lastIpcObject?.title || "Window"
+                                        font.family: Theme.font.ui
+                                        font.pixelSize: Theme.type.caption
+                                        color: Theme.color.onSurface
+                                        elide: Text.ElideRight
+                                    }
+                                    Rectangle {
+                                        visible: winCard.hovered
+                                        width: 24; height: 22; radius: Theme.shape.controlRadius
+                                        color: closeWinMouse.containsMouse ? Theme.color.errorFill : "transparent"
+                                        FluentIcon {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 10; implicitHeight: 10
+                                            name: "close"
+                                            tint: closeWinMouse.containsMouse ? "#ffffff" : Theme.color.onSurfaceVariant
+                                        }
+                                        MouseArea {
+                                            id: closeWinMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (root.taskbarController) root.taskbarController.closeWindow(winCard.modelData);
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            // Authentic Live ScreencopyView Window Preview Thumbnail
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                radius: 4
-                                color: "#181818"
-                                border.width: 1
-                                border.color: winCard.hovered ? "#44ffffff" : "#18ffffff"
-                                clip: true
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 4
+                                    color: "#161616"
+                                    border.width: 1
+                                    border.color: winCard.hovered ? "#44ffffff" : "#1cffffff"
+                                    clip: true
 
-                                ScreencopyView {
-                                    anchors.fill: parent
-                                    captureSource: appPreviewWindow.shown ? winCard.modelData.wayland : null
-                                    live: appPreviewWindow.shown
-                                    paintCursor: false
+                                    ScreencopyView {
+                                        anchors.fill: parent
+                                        captureSource: appPreviewWindow.shown ? winCard.modelData.wayland : null
+                                        live: appPreviewWindow.shown
+                                        paintCursor: false
+                                    }
                                 }
                             }
-                        }
 
-                        MouseArea {
-                            id: winMouse
-                            anchors.fill: parent
-                            anchors.topMargin: 28
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: { root.previewHovered = true; previewHideTimer.stop(); }
-                            onClicked: {
-                                if (root.taskbarController) root.taskbarController.focusWindow(winCard.modelData);
-                                root.hoveredAppEntry = null;
+                            MouseArea {
+                                id: winMouse
+                                anchors.fill: parent
+                                anchors.topMargin: 28
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.taskbarController) root.taskbarController.focusWindow(winCard.modelData);
+                                    root.hoveredAppEntry = null;
+                                }
                             }
                         }
                     }
@@ -669,10 +704,10 @@ PanelWindow {
         Rectangle {
             x: Math.max(12, Math.min(parent.width - width - 12, Math.round(root.contextX - width / 2)))
             y: parent.height - Theme.shape.taskbarHeight - height - 10
-            width: 236
+            width: 262
             height: ctxCol.implicitHeight + 10
             radius: Theme.shape.flyoutRadius
-            color: Theme.color.surfaceContainer
+            color: Theme.color.surfaceFlyout
             border.width: 1
             border.color: Theme.color.outline
 
@@ -688,7 +723,7 @@ PanelWindow {
                 Rectangle {
                     visible: !!(contextMenuWindow.entry && contextMenuWindow.entry.desktop)
                     Layout.fillWidth: true
-                    implicitHeight: 32
+                    implicitHeight: 34
                     radius: Theme.shape.controlRadius
                     color: newWinMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
@@ -697,12 +732,12 @@ PanelWindow {
                         IconImage {
                             visible: !!contextMenuWindow.entry
                             source: visible ? Quickshell.iconPath(contextMenuWindow.entry.desktop?.icon || contextMenuWindow.entry.appId, "application-x-executable") : ""
-                            implicitSize: 15
+                            implicitSize: 16
                         }
                         Text {
                             Layout.fillWidth: true
                             text: contextMenuWindow.entry ? (contextMenuWindow.entry.desktop?.name || contextMenuWindow.entry.appId) : ""
-                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
+                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
                             elide: Text.ElideRight
                         }
                     }
@@ -720,16 +755,16 @@ PanelWindow {
                 Rectangle {
                     visible: !!(contextMenuWindow.entry && contextMenuWindow.entry.desktop)
                     Layout.fillWidth: true
-                    implicitHeight: 32
+                    implicitHeight: 34
                     radius: Theme.shape.controlRadius
                     color: pinMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "pin"; tint: Theme.color.onSurface }
+                        FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "pin"; tint: Theme.color.onSurface }
                         Text {
                             text: contextMenuWindow.isPinned ? "タスクバーからピン留めを外す" : "タスクバーにピン留めする"
-                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
+                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
                         }
                     }
                     MouseArea {
@@ -746,16 +781,16 @@ PanelWindow {
                 Rectangle {
                     visible: contextMenuWindow.hasWindows
                     Layout.fillWidth: true
-                    implicitHeight: 32
+                    implicitHeight: 34
                     radius: Theme.shape.controlRadius
                     color: closeAllMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        FluentIcon { implicitWidth: 14; implicitHeight: 14; name: "close"; tint: Theme.color.onSurface }
+                        FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "close"; tint: Theme.color.onSurface }
                         Text {
                             text: (contextMenuWindow.entry && contextMenuWindow.entry.windows.length > 1) ? "すべてのウィンドウを閉じる" : "ウィンドウを閉じる"
-                            font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
+                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
                         }
                     }
                     MouseArea {
@@ -773,11 +808,98 @@ PanelWindow {
         }
     }
 
+    // Authentic Windows 11 Empty Taskbar Right-Click Menu (タスク マネージャー / タスクバーの設定)
+    PanelWindow {
+        id: barMenuWin
+        screen: root.screen
+        visible: root.barMenuOpen && !root.fullscreenActive
+        anchors { left: true; right: true; top: true; bottom: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "win11-acrylic"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: root.barMenuOpen = false
+        }
+
+        Rectangle {
+            x: Math.max(12, Math.min(parent.width - width - 12, Math.round(root.barMenuX - width / 2)))
+            y: parent.height - Theme.shape.taskbarHeight - height - 8
+            width: 224
+            height: barMenuCol.implicitHeight + 10
+            radius: Theme.shape.flyoutRadius
+            color: Theme.color.surfaceFlyout
+            border.width: 1
+            border.color: Theme.color.outline
+
+            MouseArea { anchors.fill: parent }
+
+            ColumnLayout {
+                id: barMenuCol
+                anchors.fill: parent
+                anchors.margins: 5
+                spacing: 2
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: Theme.shape.controlRadius
+                    color: tmM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                        FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "display"; tint: Theme.color.onSurface }
+                        Text { text: "タスク マネージャー"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                    }
+                    MouseArea {
+                        id: tmM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.barMenuOpen = false;
+                            Quickshell.execDetached(["kitty", "--title", "タスク マネージャー", "btop"]);
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: Theme.shape.controlRadius
+                    color: tbSetM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                        FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "settings"; tint: Theme.color.onSurface }
+                        Text { text: "タスクバーの設定"; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                    }
+                    MouseArea {
+                        id: tbSetM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.barMenuOpen = false;
+                            if (root.shellState) root.shellState.openSettingsPage(root.screen, 3);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Main Taskbar Surface (48px height, Windows 11 Dark Acrylic)
     Rectangle {
         id: barSurface
         anchors.fill: parent
         color: Theme.color.taskbarBg
+
+        // Empty-space right click -> Task Manager & Taskbar Settings
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: function(event) {
+                root.closeAllFlyouts();
+                root.barMenuX = event.x;
+                root.barMenuOpen = true;
+            }
+        }
 
         // Crisp 1px top specular border
         Rectangle {
@@ -847,11 +969,16 @@ PanelWindow {
             }
         }
 
-        // CENTER: Start, Search Pill, Task View, Pinned & Running Apps
+        // CENTER: Start, Search Pill, Task View, Pinned & Running Apps (smooth Win11 drag-to-reorder without breaking grab!)
         Row {
             id: centerCluster
             anchors.centerIn: parent
             spacing: 4
+            property string dragId: ""
+            property int dragFromIdx: -1
+            property int dragTargetIdx: -1
+            property real dragOffsetX: 0
+            property bool dragActive: false
 
             // 1. Windows 11 Start Button (Single Diagonal Gradient 4-Pane Official SVG)
             Rectangle {
@@ -889,16 +1016,20 @@ PanelWindow {
                 }
             }
 
-            // 2. Windows 11 24H2 Authentic Search Pill (220x32, Elevated Charcoal + Flipped Magnifying Glass)
+            // 2. Windows 11 24H2 Authentic Interactive Search Pill (opens live Search view immediately focused!)
             Rectangle {
                 id: searchPill
-                width: 220
+                width: 224
                 height: 32
                 anchors.verticalCenter: parent.verticalCenter
                 radius: 16
-                color: searchPillMouse.containsMouse ? "#e63b3b3b" : "#d92f2f2f"
+                color: root.searchOpen
+                    ? "#cc383838"
+                    : (searchPillMouse.containsMouse ? "#cc343434" : "#b82c2c2c")
                 border.width: 1
-                border.color: searchPillMouse.containsMouse ? "#32ffffff" : "#22ffffff"
+                border.color: root.searchOpen
+                    ? "#55ffffff"
+                    : (searchPillMouse.containsMouse ? "#32ffffff" : "#22ffffff")
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                 RowLayout {
@@ -908,17 +1039,18 @@ PanelWindow {
                     spacing: 9
 
                     FluentIcon {
-                        implicitWidth: 16
-                        implicitHeight: 16
+                        implicitWidth: 15
+                        implicitHeight: 15
                         name: "search"
+                        flipX: true
                         tint: Theme.color.onSurface
                     }
                     Text {
                         Layout.fillWidth: true
                         text: "検索"
                         font.family: Theme.font.ui
-                        font.pixelSize: 13
-                        color: "#d4d4d4"
+                        font.pixelSize: Theme.type.body
+                        color: "#dadada"
                     }
                 }
 
@@ -929,19 +1061,19 @@ PanelWindow {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         root.closeAllFlyouts();
-                        if (root.launcherController) root.launcherController.toggleLauncher(false);
+                        if (root.launcherController) root.launcherController.toggleSearch();
                     }
                 }
             }
 
-            // 3. Windows 11 Layered Task View Button (Official SVG)
+            // 3. Windows 11 Layered Task View Button (Official High-Contrast SVG)
             Rectangle {
                 id: taskViewBtn
                 width: 40
                 height: 40
                 radius: Theme.shape.controlRadius
                 color: (root.overviewController && root.overviewController.opened)
-                    ? "#10ffffff"
+                    ? "#14ffffff"
                     : (taskViewMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
@@ -956,22 +1088,6 @@ PanelWindow {
                     mipmap: true
                     scale: taskViewMouse.pressed ? 0.86 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.fast } }
-                }
-
-                // Workspace indicator dot on hover
-                Rectangle {
-                    visible: taskViewMouse.containsMouse
-                    anchors { top: parent.top; right: parent.right; margins: 2 }
-                    width: 14; height: 14; radius: 7
-                    color: Theme.color.primary
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.activeWorkspaceId
-                        font.family: Theme.font.ui
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        color: Theme.color.onPrimary
-                    }
                 }
 
                 WheelHandler {
@@ -999,7 +1115,7 @@ PanelWindow {
                 }
             }
 
-            // 4. Pinned & Running Applications
+            // 4. Pinned & Running Applications (Drag horizontally to reorder like real Windows 11!)
             Repeater {
                 model: root.taskbarEntries
                 delegate: Rectangle {
@@ -1011,23 +1127,46 @@ PanelWindow {
                     readonly property bool isRunning: wins.length > 0
                     readonly property bool isActive: wins.some(w => w && w.activated)
                     readonly property bool isMulti: wins.length > 1
+                    readonly property bool isBeingDragged: centerCluster.dragActive && centerCluster.dragId === modelData.id
+                    readonly property real siblingShiftX: {
+                        if (!centerCluster.dragActive || isBeingDragged) return 0;
+                        const from = centerCluster.dragFromIdx;
+                        const to = centerCluster.dragTargetIdx;
+                        if (from < 0 || to < 0 || from === to) return 0;
+                        if (from < to && index > from && index <= to) return -44;
+                        if (from > to && index >= to && index < from) return 44;
+                        return 0;
+                    }
 
                     width: 40
                     height: 40
+                    z: isBeingDragged ? 30 : 1
                     radius: Theme.shape.controlRadius
-                    color: isActive
-                        ? "#0effffff"
-                        : (appMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
-                    border.width: isActive ? 1 : 0
-                    border.color: "#12ffffff"
+                    color: isBeingDragged
+                        ? "#22ffffff"
+                        : (isActive ? "#12ffffff" : (appMouse.containsMouse ? Theme.color.surfaceHover : "transparent"))
+                    border.width: (isActive || isBeingDragged) ? 1 : 0
+                    border.color: isBeingDragged ? "#38ffffff" : "#18ffffff"
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                    transform: Translate {
+                        x: appTile.isBeingDragged ? centerCluster.dragOffsetX : appTile.siblingShiftX
+                        Behavior on x {
+                            enabled: !appTile.isBeingDragged
+                            NumberAnimation {
+                                duration: 165
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.motion.enterCurve
+                            }
+                        }
+                    }
 
                     // Subtle top specular highlight on active tile
                     Rectangle {
                         visible: appTile.isActive
                         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 3; rightMargin: 3 }
                         height: 1
-                        color: "#16ffffff"
+                        color: "#1cffffff"
                     }
 
                     // Multi-window subtle stacked backing edge (authentic Win11)
@@ -1035,15 +1174,15 @@ PanelWindow {
                         visible: appTile.isMulti
                         anchors { right: parent.right; rightMargin: -2.5; verticalCenter: parent.verticalCenter }
                         width: 2; height: 26; radius: 1
-                        color: "#32ffffff"
+                        color: "#36ffffff"
                     }
 
                     IconImage {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: appMouse.pressed ? 1 : -1
+                        anchors.verticalCenterOffset: appMouse.pressed && !appTile.isBeingDragged ? 1 : -1
                         source: Quickshell.iconPath(appTile.modelData.desktop?.icon || appTile.modelData.appId, "application-x-executable")
                         implicitSize: 24
-                        scale: appMouse.pressed ? 0.85 : 1.0
+                        scale: appTile.isBeingDragged ? 1.06 : (appMouse.pressed ? 0.86 : 1.0)
                         Behavior on scale { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
                     }
 
@@ -1057,9 +1196,9 @@ PanelWindow {
                         height: 3
                         width: appTile.isActive ? 16 : (appTile.isRunning ? 6 : 0)
                         radius: 1.5
-                        color: appTile.isActive ? Theme.color.primary : "#9e9e9e"
+                        color: appTile.isActive ? Theme.color.primary : "#a0a0a0"
                         visible: appTile.isRunning
-                        Behavior on width { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.motion.enterCurve } }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                     }
 
@@ -1068,10 +1207,13 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        cursorShape: Qt.PointingHandCursor
+                        cursorShape: appTile.isBeingDragged ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                        property real pressBarX: 0
+                        property bool dragged: false
 
                         onEntered: {
-                            if (appTile.isRunning) {
+                            root.anyAppHovered = true;
+                            if (appTile.isRunning && !centerCluster.dragActive) {
                                 previewHideTimer.stop();
                                 const pt = appTile.mapToItem(barSurface, appTile.width / 2, 0);
                                 root.hoveredAppX = pt.x;
@@ -1079,15 +1221,58 @@ PanelWindow {
                             }
                         }
                         onExited: {
+                            root.anyAppHovered = false;
                             if (root.hoveredAppEntry === appTile.modelData) {
                                 previewHideTimer.restart();
                             }
                         }
-                        onClicked: function(event) {
+                        onPressed: function(event) {
+                            dragged = false;
+                            if (event.button === Qt.LeftButton) {
+                                pressBarX = appTile.mapToItem(barSurface, event.x, 0).x;
+                            }
+                        }
+                        onPositionChanged: function(event) {
+                            if (!(event.buttons & Qt.LeftButton)) return;
+                            const curBarX = appTile.mapToItem(barSurface, event.x, 0).x;
+                            const dx = curBarX - pressBarX;
+                            if (!dragged && Math.abs(dx) > 6) {
+                                dragged = true;
+                                root.hoveredAppEntry = null;
+                                centerCluster.dragId = appTile.modelData.id;
+                                centerCluster.dragFromIdx = appTile.index;
+                                centerCluster.dragTargetIdx = appTile.index;
+                                centerCluster.dragActive = true;
+                            }
+                            if (dragged) {
+                                const minDx = -centerCluster.dragFromIdx * 44;
+                                const maxDx = (root.taskbarEntries.length - 1 - centerCluster.dragFromIdx) * 44;
+                                centerCluster.dragOffsetX = Math.max(minDx - 12, Math.min(maxDx + 12, dx));
+                                const step = Math.round(centerCluster.dragOffsetX / 44);
+                                centerCluster.dragTargetIdx = Math.max(0, Math.min(root.taskbarEntries.length - 1, centerCluster.dragFromIdx + step));
+                            }
+                        }
+                        onReleased: function(event) {
+                            if (dragged) {
+                                const fromIdx = centerCluster.dragFromIdx;
+                                const toIdx = centerCluster.dragTargetIdx;
+                                const visIds = root.taskbarEntries.map(e => e.id);
+                                dragged = false;
+                                centerCluster.dragActive = false;
+                                centerCluster.dragId = "";
+                                centerCluster.dragFromIdx = -1;
+                                centerCluster.dragTargetIdx = -1;
+                                centerCluster.dragOffsetX = 0;
+                                if (root.taskbarController && fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+                                    root.taskbarController.move(fromIdx, toIdx, visIds);
+                                }
+                                return;
+                            }
                             quickSettings.closeFlyout();
                             notifCenter.closeFlyout();
                             widgetsBoard.closeBoard();
                             root.trayOverflowOpen = false;
+                            root.barMenuOpen = false;
                             if (event.button === Qt.LeftButton) {
                                 root.hoveredAppEntry = null;
                                 if (root.taskbarController) root.taskbarController.activate(appTile.modelData, root.hyprMonitor);
@@ -1098,6 +1283,16 @@ PanelWindow {
                                 const pt = appTile.mapToItem(barSurface, appTile.width / 2, 0);
                                 root.contextX = pt.x;
                                 root.contextEntry = appTile.modelData;
+                            }
+                        }
+                        onCanceled: {
+                            if (dragged) {
+                                dragged = false;
+                                centerCluster.dragActive = false;
+                                centerCluster.dragId = "";
+                                centerCluster.dragFromIdx = -1;
+                                centerCluster.dragTargetIdx = -1;
+                                centerCluster.dragOffsetX = 0;
                             }
                         }
                     }
@@ -1242,7 +1437,7 @@ PanelWindow {
                             root.imeMenuOpen = false;
                             Quickshell.execDetached(["fcitx5-remote", "-t"]);
                             root.imeLabel = (root.imeLabel === "あ") ? "A" : "あ";
-                            root.flashImeOsd();
+                            root.flashImeOsd(false);
                         }
                     }
                 }
@@ -1342,7 +1537,7 @@ PanelWindow {
                             anchors.right: parent.right
                             text: Qt.formatDateTime(root.panelDate, "yyyy/MM/dd")
                             font.family: Theme.font.ui
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.weight: Font.Normal
                             color: Theme.color.onSurface
                         }

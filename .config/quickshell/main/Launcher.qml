@@ -16,11 +16,31 @@ PanelWindow {
     property bool launcherOpen: false
     property bool closing: false
     property bool emojiMode: false
+    property bool searchMode: false
+    property string searchTab: "all" // "all" | "apps" | "files" | "settings"
     property bool allAppsMode: false
     property bool powerPopupOpen: false
     property int pinnedPage: 0
     property var recentFiles: []
     property var toolResult: ({})
+    readonly property var settingsShortcuts: [
+        { name: "システム設定", sub: "サウンド、ディスプレイ、通知、電源", icon: "display", page: 0, kw: "system sound audio volume display brightness night light システム サウンド 音量 明るさ 通知" },
+        { name: "Bluetooth とデバイス", sub: "Bluetooth、Stream Deck MK.2", icon: "bluetooth", page: 1, kw: "bluetooth device stream deck ブルートゥース デバイス" },
+        { name: "ネットワークとインターネット", sub: "Wi-Fi、イーサネット接続", icon: "wifi-4", page: 2, kw: "wifi network internet ethernet ネットワーク インターネット" },
+        { name: "個人用設定", sub: "背景、Wallpaper Engine、タスクバー、デスクトップ", icon: "personalize", page: 3, kw: "wallpaper background theme taskbar desktop weather 壁紙 個人用設定 タスクバー デスクトップ 天気" },
+        { name: "時刻と言語 (MS-IME)", sub: "日本語 IME、日付と時刻", icon: "timer", page: 4, kw: "time language ime fcitx5 keyboard 時刻 言語 日本語 入力" },
+        { name: "バージョン情報", sub: "PC の仕様、ハードウェア、OS 情報", icon: "info", page: 5, kw: "about version spec cpu gpu memory バージョン 情報 スペック" }
+    ]
+    readonly property var matchedSettings: {
+        const q = searchInput.text.trim().toLowerCase();
+        if (!q) return settingsShortcuts;
+        return settingsShortcuts.filter(s => s.name.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q) || s.kw.toLowerCase().includes(q));
+    }
+    readonly property var matchedFiles: {
+        const q = searchInput.text.trim().toLowerCase();
+        if (!q) return recentFiles;
+        return recentFiles.filter(f => (f.name || "").toLowerCase().includes(q));
+    }
     readonly property var toolMatch: searchInput.text.match(/^\/(calc|time|color|qr|weather)[ \t]+(.*)$/i)
     readonly property string mode: emojiMode ? "emoji" : toolMatch ? toolMatch[1].toLowerCase() : ""
     readonly property string argument: emojiMode ? searchInput.text.trim() : toolMatch ? toolMatch[2].trim() : ""
@@ -30,7 +50,8 @@ PanelWindow {
     readonly property bool commandPicker: !emojiMode && /^\/[a-z]*$/i.test(searchInput.text)
     readonly property var commandResults: commands.filter(item => item[0].startsWith(searchInput.text.toLowerCase()))
     readonly property bool webSearch: !emojiMode && /^\/web\s+\S/i.test(searchInput.text)
-    readonly property bool showingHomeGrid: !emojiMode && !allAppsMode && !mode && !commandPicker && searchInput.text.trim().length === 0
+    readonly property bool showingHomeGrid: !emojiMode && !searchMode && !allAppsMode && !mode && !commandPicker && searchInput.text.trim().length === 0
+    readonly property bool showingSearchHome: !emojiMode && searchMode && !allAppsMode && !mode && !commandPicker && searchInput.text.trim().length === 0
     readonly property string userName: Quickshell.env("USER") || "User"
 
     function completeCommand(index) {
@@ -225,7 +246,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
-    WlrLayershell.keyboardFocus: launcherOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     MouseArea {
         anchors.fill: parent
@@ -238,6 +259,7 @@ PanelWindow {
     IpcHandler {
         target: "launcher"
         function toggle(): void { launcherWindow.toggleLauncher(false); }
+        function search(): void { launcherWindow.toggleSearch(); }
         function emoji(): void { launcherWindow.toggleLauncher(true); }
         function open(): void { if (!launcherWindow.launcherOpen) launcherWindow.toggleLauncher(false); }
         function close(): void { launcherWindow.closeLauncher(); }
@@ -246,17 +268,15 @@ PanelWindow {
 
     Timer {
         id: closeTimer
-        interval: Theme.motion.exit + 30
+        interval: 155
         onTriggered: launcherWindow.closing = false
     }
 
-    function toggleLauncher(emoji): void {
-        if (launcherOpen && emojiMode === emoji) {
-            closeLauncher();
-            return;
-        }
+    function openPanel(emoji, asSearch): void {
         closeTimer.stop();
-        emojiMode = emoji;
+        emojiMode = !!emoji;
+        searchMode = !!asSearch;
+        searchTab = "all";
         allAppsMode = false;
         powerPopupOpen = false;
         pinnedPage = 0;
@@ -278,6 +298,22 @@ PanelWindow {
         if (!recentFilesProc.running) recentFilesProc.running = true;
         if (emoji) toolDelay.restart();
         Qt.callLater(() => searchInput.forceActiveFocus());
+    }
+
+    function toggleLauncher(emoji): void {
+        if (launcherOpen && emojiMode === !!emoji && !searchMode) {
+            closeLauncher();
+            return;
+        }
+        openPanel(emoji, false);
+    }
+
+    function toggleSearch(): void {
+        if (launcherOpen && searchMode && !emojiMode) {
+            closeLauncher();
+            return;
+        }
+        openPanel(false, true);
     }
 
     function closeLauncher(): void {
@@ -346,10 +382,10 @@ PanelWindow {
 
         opacity: launcherWindow.launcherOpen ? 1.0 : 0.0
         transform: Translate {
-            y: launcherWindow.launcherOpen ? 0 : 28
+            y: launcherWindow.launcherOpen ? 0 : 56
             Behavior on y {
                 NumberAnimation {
-                    duration: launcherWindow.launcherOpen ? Theme.motion.flyoutEnter : Theme.motion.flyoutExit
+                    duration: launcherWindow.launcherOpen ? 245 : 135
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: launcherWindow.launcherOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
                 }
@@ -357,7 +393,7 @@ PanelWindow {
         }
         Behavior on opacity {
             NumberAnimation {
-                duration: launcherWindow.launcherOpen ? 140 : Theme.motion.flyoutExit
+                duration: launcherWindow.launcherOpen ? 95 : 115
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: launcherWindow.launcherOpen ? Theme.motion.enterCurve : Theme.motion.exitCurve
             }
@@ -409,7 +445,7 @@ PanelWindow {
                         selectionColor: Theme.color.primaryContainer
                         selectedTextColor: Theme.color.onSurface
                         font.family: Theme.font.ui
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.type.body
                         clip: true
                         onTextChanged: appList.currentIndex = 0
                         onAccepted: launcherWindow.launchSelected()
@@ -440,7 +476,7 @@ PanelWindow {
                         anchors { left: parent.left; leftMargin: 40; verticalCenter: parent.verticalCenter }
                         text: launcherWindow.emojiMode ? "絵文字を検索" : "アプリ、設定、ドキュメントを検索"
                         font.family: Theme.font.ui
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.type.body
                         color: Theme.color.onSurfaceMuted
                         visible: searchInput.text.length === 0
                         enabled: false
@@ -462,6 +498,219 @@ PanelWindow {
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { searchInput.text = ""; searchInput.forceActiveFocus(); }
                         }
+                    }
+                }
+
+                // Windows 11 Search Home View (when opened from Taskbar Search Bar with empty query)
+                ColumnLayout {
+                    visible: launcherWindow.showingSearchHome
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 16
+
+                    // Authentic Windows 11 Search Scope Tabs (すべて / アプリ / ドキュメント / 設定)
+                    Row {
+                        spacing: 6
+                        Repeater {
+                            model: [
+                                { id: "all", label: "すべて" },
+                                { id: "apps", label: "アプリ" },
+                                { id: "files", label: "ドキュメント" },
+                                { id: "settings", label: "設定" }
+                            ]
+                            delegate: Rectangle {
+                                id: sTab
+                                required property var modelData
+                                readonly property bool active: launcherWindow.searchTab === modelData.id
+                                height: 30
+                                width: sTabTxt.implicitWidth + 20
+                                radius: Theme.shape.controlRadius
+                                color: active ? Theme.color.surfaceActive : (sTabM.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                Text {
+                                    id: sTabTxt
+                                    anchors.centerIn: parent
+                                    text: sTab.modelData.label
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: Theme.type.body
+                                    font.weight: sTab.active ? Font.DemiBold : Font.Normal
+                                    color: sTab.active ? Theme.color.onSurface : Theme.color.onSurfaceVariant
+                                }
+                                Rectangle {
+                                    visible: sTab.active
+                                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                                    width: 18; height: 3; radius: 1.5
+                                    color: Theme.color.primary
+                                }
+                                MouseArea {
+                                    id: sTabM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: launcherWindow.searchTab = sTab.modelData.id
+                                }
+                            }
+                        }
+                    }
+
+                    // Top Apps 5-Card Strip
+                    ColumnLayout {
+                        visible: launcherWindow.searchTab === "all" || launcherWindow.searchTab === "apps"
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Text {
+                            text: "よく使うアプリ"
+                            font.family: Theme.font.ui
+                            font.pixelSize: Theme.type.bodyStrong
+                            font.weight: Font.DemiBold
+                            color: Theme.color.onSurface
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Repeater {
+                                model: launcherWindow.pinnedAllEntries.slice(0, 5)
+                                delegate: Rectangle {
+                                    id: topAppCard
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: 90
+                                    radius: Theme.shape.cardRadius
+                                    color: topAppM.containsMouse ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
+                                    border.width: 1
+                                    border.color: Theme.color.outlineVariant
+                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                    Column {
+                                        anchors.centerIn: parent
+                                        width: parent.width - 12
+                                        spacing: 8
+                                        IconImage {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            source: Quickshell.iconPath(topAppCard.modelData.icon, "application-x-executable")
+                                            implicitSize: 32
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: topAppCard.modelData.name || ""
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: Theme.type.caption
+                                            color: Theme.color.onSurface
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: topAppM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: launcherWindow.launchEntry(topAppCard.modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Quick Settings Links
+                    ColumnLayout {
+                        visible: launcherWindow.searchTab === "all" || launcherWindow.searchTab === "settings"
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            text: "クイック設定"
+                            font.family: Theme.font.ui
+                            font.pixelSize: Theme.type.bodyStrong
+                            font.weight: Font.DemiBold
+                            color: Theme.color.onSurface
+                        }
+
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 2
+                            columnSpacing: 8
+                            rowSpacing: 6
+
+                            Repeater {
+                                model: launcherWindow.settingsShortcuts.slice(0, launcherWindow.searchTab === "settings" ? 6 : 4)
+                                delegate: Rectangle {
+                                    id: setQuick
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: 46
+                                    radius: Theme.shape.cardRadius
+                                    color: setQuickM.containsMouse ? Theme.color.surfaceCardHover : Theme.color.surfaceCard
+                                    border.width: 1
+                                    border.color: Theme.color.outlineVariant
+                                    RowLayout {
+                                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+                                        FluentIcon { implicitWidth: 16; implicitHeight: 16; name: setQuick.modelData.icon; tint: Theme.color.primary }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: setQuick.modelData.name
+                                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: setQuickM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            launcherWindow.closeLauncher();
+                                            if (launcherWindow.shellState) launcherWindow.shellState.openSettingsPage(launcherWindow.screen, setQuick.modelData.page);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Recent Files List
+                    ColumnLayout {
+                        visible: launcherWindow.searchTab === "all" || launcherWindow.searchTab === "files"
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 6
+
+                        Text {
+                            text: "最近のファイル"
+                            font.family: Theme.font.ui
+                            font.pixelSize: Theme.type.bodyStrong
+                            font.weight: Font.DemiBold
+                            color: Theme.color.onSurface
+                        }
+
+                        Repeater {
+                            model: launcherWindow.recentFiles.slice(0, launcherWindow.searchTab === "files" ? 6 : 4)
+                            delegate: Rectangle {
+                                id: sRecRow
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: 40
+                                radius: Theme.shape.controlRadius
+                                color: sRecM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
+                                    IconImage {
+                                        source: Quickshell.iconPath(sRecRow.modelData.icon || "text-x-generic", "text-x-generic")
+                                        implicitSize: 20
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: sRecRow.modelData.name || ""
+                                        font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        text: sRecRow.modelData.sub || ""
+                                        font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted
+                                    }
+                                }
+                                MouseArea {
+                                    id: sRecM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        launcherWindow.closeLauncher();
+                                        if (sRecRow.modelData.path) Quickshell.execDetached(["xdg-open", sRecRow.modelData.path]);
+                                    }
+                                }
+                            }
+                        }
+                        Item { Layout.fillHeight: true }
                     }
                 }
 
@@ -720,10 +969,81 @@ PanelWindow {
 
                 // ALL APPS / SEARCH / EMOJI VIEW
                 ColumnLayout {
-                    visible: !launcherWindow.showingHomeGrid && (!launcherWindow.mode || launcherWindow.emojiMode)
+                    visible: !launcherWindow.showingHomeGrid && !launcherWindow.showingSearchHome && (!launcherWindow.mode || launcherWindow.emojiMode)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 10
+
+                    // Direct Web Search fallback item when typing a query (authentic Windows 11 Search)
+                    Rectangle {
+                        visible: !launcherWindow.emojiMode && !launcherWindow.allAppsMode && searchInput.text.trim().length > 0 && !launcherWindow.commandPicker && !launcherWindow.webSearch
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        radius: Theme.shape.controlRadius
+                        color: webFallbackM.containsMouse ? Theme.color.surfaceHover : Theme.color.surfaceCard
+                        border.width: 1
+                        border.color: Theme.color.outlineVariant
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+                            FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "globe"; tint: Theme.color.primary }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Web で検索: 「" + searchInput.text.trim() + "」"
+                                font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
+                                elide: Text.ElideRight
+                            }
+                            Text { text: "検索結果を開く"; font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted }
+                        }
+                        MouseArea {
+                            id: webFallbackM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Qt.openUrlExternally("https://www.google.com/search?q=" + encodeURIComponent(searchInput.text.trim()));
+                                launcherWindow.closeLauncher();
+                            }
+                        }
+                    }
+
+                    // Instant Settings matches when searching
+                    ColumnLayout {
+                        visible: !launcherWindow.emojiMode && !launcherWindow.allAppsMode && searchInput.text.trim().length > 0 && launcherWindow.matchedSettings.length > 0
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: "設定"
+                            font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; font.weight: Font.DemiBold; color: Theme.color.onSurfaceMuted
+                            Layout.leftMargin: 8
+                        }
+
+                        Repeater {
+                            model: launcherWindow.matchedSettings.slice(0, 2)
+                            delegate: Rectangle {
+                                id: mSetRow
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: 42
+                                radius: Theme.shape.controlRadius
+                                color: mSetM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 12
+                                    FluentIcon { implicitWidth: 16; implicitHeight: 16; name: mSetRow.modelData.icon; tint: Theme.color.primary }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true; spacing: 1
+                                        Text { text: mSetRow.modelData.name; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
+                                        Text { text: mSetRow.modelData.sub; font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    }
+                                    Text { text: "システム設定"; font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted }
+                                }
+                                MouseArea {
+                                    id: mSetM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        launcherWindow.closeLauncher();
+                                        if (launcherWindow.shellState) launcherWindow.shellState.openSettingsPage(launcherWindow.screen, mSetRow.modelData.page);
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     RowLayout {
                         visible: launcherWindow.allAppsMode && searchInput.text.trim().length === 0
@@ -919,8 +1239,9 @@ PanelWindow {
                 }
             }
 
-            // Windows 11 Start Menu Bottom Slab (64px)
+            // Windows 11 Start Menu Bottom Slab (64px; hidden in Search mode like real Windows 11)
             Rectangle {
+                visible: !launcherWindow.searchMode
                 Layout.fillWidth: true
                 Layout.preferredHeight: 64
                 color: Theme.color.surfaceFooter
@@ -1015,12 +1336,12 @@ PanelWindow {
                 rightMargin: 28
                 bottomMargin: 68
             }
-            width: 172
+            width: 184
             height: powerMenuCol.implicitHeight + 8
             radius: Theme.shape.flyoutRadius
-            color: "#f22c2c2c"
+            color: Theme.color.surfaceFlyout
             border.width: 1
-            border.color: Theme.color.outlineStrong
+            border.color: Theme.color.outline
             z: 20
 
             ColumnLayout {
@@ -1046,8 +1367,8 @@ PanelWindow {
 
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                            FluentIcon { implicitWidth: 15; implicitHeight: 15; name: pItem.modelData.icon; tint: Theme.color.onSurface }
-                            Text { text: pItem.modelData.label; font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface }
+                            FluentIcon { implicitWidth: 16; implicitHeight: 16; name: pItem.modelData.icon; tint: Theme.color.onSurface }
+                            Text { text: pItem.modelData.label; font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface }
                         }
 
                         MouseArea {

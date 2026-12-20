@@ -116,7 +116,9 @@ PanelWindow {
         // TOP CARD: Windows 11 Notification Center
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(340, Math.max(156, notifCol.implicitHeight + 32))
+            Layout.preferredHeight: root.notifications.length === 0
+                ? 156
+                : Math.min(360, Math.max(156, Math.ceil(notifListView.contentHeight) + 74))
             radius: Theme.shape.flyoutRadius
             color: Theme.color.surfaceContainer
             border.width: 1
@@ -211,12 +213,13 @@ PanelWindow {
                 }
 
                 ListView {
+                    id: notifListView
                     visible: root.notifications.length > 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.maximumHeight: 260
                     clip: true
                     spacing: 8
+                    boundsBehavior: Flickable.StopAtBounds
                     model: root.notifications
 
                     delegate: Rectangle {

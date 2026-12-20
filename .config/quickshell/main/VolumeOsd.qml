@@ -29,105 +29,72 @@ PanelWindow {
     Component.onCompleted: ready = true
     onPercentChanged: flash()
     onMutedChanged: flash()
-    visible: showing || chip.opacity > 0
+
+    visible: showing || chip.opacity > 0.01
     anchors.bottom: true
-    margins.bottom: 24
-    implicitWidth: 268
-    implicitHeight: 80
+    margins.bottom: Theme.shape.taskbarHeight + 14
+    implicitWidth: 224
+    implicitHeight: 54
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: false
     mask: Region { width: 0; height: 0 }
     WlrLayershell.layer: WlrLayer.Overlay
-    Timer { id: hideDelay; interval: 1200; onTriggered: root.showing = false }
+    Timer { id: hideDelay; interval: 1400; onTriggered: root.showing = false }
 
+    // Windows 11 22H2+ Compact Bottom-Center Hardware Flyout
     Rectangle {
         id: chip
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 58
-        radius: height / 2
-        color: LivePalette.color.surfaceContainerHigh
-        opacity: root.showing ? 1 : 0
-        scale: root.showing ? 1 : 0.88
-        transformOrigin: Item.Bottom
+        height: 48
+        radius: Theme.shape.flyoutRadius
+        color: Theme.color.surfaceContainer
+        border.width: 1
+        border.color: Theme.color.outline
+        opacity: root.showing ? 1.0 : 0.0
+
         transform: Translate {
-            y: root.showing ? 0 : 16
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.showing ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.showing ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: root.showing ? Theme.motion.overshootStandard : 0
-                }
-            }
+            y: root.showing ? 0 : 10
+            Behavior on y { NumberAnimation { duration: Theme.motion.standard; easing.type: Easing.OutExpo } }
         }
         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-        Behavior on scale {
-            NumberAnimation {
-                duration: root.showing ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.showing ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.showing ? Theme.motion.overshootStandard : 0
-            }
-        }
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 18
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
             spacing: 12
 
-            Rectangle {
-                Layout.preferredWidth: 36
-                Layout.preferredHeight: 36
-                radius: root.muted ? 11 : 18
-                color: root.muted ? LivePalette.color.surfaceContainer : LivePalette.color.primaryContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+            SymbolIcon {
+                implicitWidth: 18
+                implicitHeight: 18
+                iconName: root.iconName
+                tint: root.muted ? Theme.color.onSurfaceMuted : Theme.color.onSurface
+            }
 
-                SymbolIcon {
-                    anchors.centerIn: parent
-                    implicitWidth: 18
-                    implicitHeight: 18
-                    iconName: root.iconName
-                    tint: root.muted ? LivePalette.color.onSurfaceVariant : LivePalette.color.primary
+            Rectangle {
+                Layout.fillWidth: true
+                height: 4
+                radius: 2
+                color: "#4a4a4a"
+
+                Rectangle {
+                    width: root.muted ? 0 : parent.width * Math.max(0, Math.min(100, root.percent)) / 100
+                    height: parent.height
+                    radius: 2
+                    color: Theme.color.primary
+                    Behavior on width { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
                 }
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text {
-                        text: root.label
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                        color: LivePalette.color.onSurface
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: root.muted ? "Muted" : root.percent + "%"
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        color: root.muted ? LivePalette.color.onSurfaceVariant : LivePalette.color.primary
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 8
-                    radius: 4
-                    clip: true
-                    color: LivePalette.color.surfaceContainer
-
-                    Rectangle {
-                        width: root.muted ? 0 : parent.width * Math.max(0, Math.min(100, root.percent)) / 100
-                        height: parent.height
-                        radius: 4
-                        color: LivePalette.color.primary
-                        Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                    }
-                }
+            Text {
+                Layout.preferredWidth: 26
+                horizontalAlignment: Text.AlignRight
+                text: root.muted ? "0" : String(root.percent)
+                font.family: Theme.font.ui
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: Theme.color.onSurface
             }
         }
     }

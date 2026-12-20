@@ -1103,6 +1103,7 @@ ShellRoot {
     Launcher {
         id: launcher
         taskbarController: sharedTaskbar
+        shellState: root
     }
 
 
@@ -1146,18 +1147,13 @@ ShellRoot {
     IpcHandler {
         target: "superaction"
         function toggle(): void {
-            const mode = settings.superKeyAction || "overview";
-            if (mode === "overview") {
-                if (actionHub.opened) actionHub.closeHub();
-                workspaceOverview.toggle();
-            } else if (mode === "actionhub") {
-                if (workspaceOverview.opened) workspaceOverview.closeOverview();
-                actionHub.toggle();
-            }
+            if (workspaceOverview.opened) workspaceOverview.closeOverview();
+            if (actionHub.opened) actionHub.closeHub();
+            launcher.toggleLauncher(false);
         }
         function overview(): void { workspaceOverview.toggle(); }
         function actionhub(): void { actionHub.toggle(); }
-        function mode(): string { return settings.superKeyAction || "overview"; }
+        function mode(): string { return settings.superKeyAction || "start"; }
         function setMode(nextMode: string): void {
             if (nextMode === "overview" || nextMode === "actionhub" || nextMode === "none") {
                 settings.setSuperKeyAction(nextMode);
@@ -1406,26 +1402,22 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        ShellFrame {
-            required property var modelData
-            screen: modelData
-        }
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        VerticalBar {
+        Win11Taskbar {
             required property var modelData
 
             screen: modelData
             shellState: root
             launcherController: launcher
             taskbarController: sharedTaskbar
+            overviewController: workspaceOverview
             panelDate: clock.date
             volumePercent: root.volumePercent
             volumeMuted: root.volumeMuted
             volumeAvailable: root.volumeAvailable
+            networkLabel: root.networkLabel
+            weatherTemp: root.weatherTemp
+            weatherDescription: root.weatherDescription
+            weatherIcon: root.weatherIcon
         }
     }
 
@@ -1501,36 +1493,5 @@ ShellRoot {
         onTriggered: root.refreshEarthquake()
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        DynamicIsland {
-            required property var modelData
-
-            screen: modelData
-            shellState: root
-            panelDate: clock.date
-            volumePercent: root.volumePercent
-            volumeMuted: root.volumeMuted
-            volumeAvailable: root.volumeAvailable
-            networkLabel: root.networkLabel
-            weatherTemp: root.weatherTemp
-            weatherDescription: root.weatherDescription
-            weatherIcon: root.weatherIcon
-            earthquakeInfo: root.earthquakeInfo
-            earthquakeHistory: root.earthquakeHistory
-            earthquakeLoading: root.earthquakeLoading
-            earthquakeLive: root.earthquakeLive && settings.earthquakeInterval === 0
-            onEarthquakeRefreshRequested: root.refreshEarthquake()
-            focusTimerActive: root.focusTimerActive
-            focusTimerRunning: root.focusTimerRunning
-            focusTimerSeconds: root.focusTimerSeconds
-            focusTimerProgress: root.focusTimerProgress
-            focusTimerLabel: root.focusTimerLabel
-            onFocusTimerToggleRequested: root.toggleFocusTimerPause()
-            onFocusTimerStopRequested: root.stopFocusTimer()
-            settingsController: settings
-            leftDockOffset: root.pinnedToolsWidthFor(modelData)
-        }
-    }
+    // DynamicIsland replaced by Win11Taskbar in Windows 11 mode
 }

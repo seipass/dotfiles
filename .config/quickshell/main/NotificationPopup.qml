@@ -11,11 +11,12 @@ PanelWindow {
     property bool selectingScreen: false
     readonly property var hyprMonitor: Hyprland.monitorFor(root.screen)
     readonly property bool fullscreenActive: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
-    anchors { top: true; right: true }
-    margins { top: Theme.shape.islandReservation; right: 8 }
-    implicitWidth: 400
-    // Keep the layer surface stable while the notification stack animates.
-    implicitHeight: Math.max(1, (root.screen ? root.screen.height : 1080) - Theme.shape.islandReservation)
+
+    // Windows 11 Toast notifications slide in at Bottom-Right above the Taskbar
+    anchors { bottom: true; right: true }
+    margins { bottom: Theme.shape.taskbarHeight + 12; right: 12 }
+    implicitWidth: 364
+    implicitHeight: Math.max(1, Math.min(600, (root.screen ? root.screen.height : 1080) - Theme.shape.taskbarHeight - 32))
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -25,25 +26,27 @@ PanelWindow {
 
     ListView {
         id: content
-        x: 0; y: 0; width: parent.width
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: Math.min(contentHeight, root.implicitHeight)
         implicitHeight: height
-        spacing: 8
+        verticalLayoutDirection: ListView.BottomToTop
+        spacing: 10
         clip: true
         opacity: root.selectingScreen || root.fullscreenActive ? 0 : 1
         enabled: !root.fullscreenActive
+
         add: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
-            NumberAnimation { property: "x"; from: 28; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.standard; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "x"; from: 36; to: 0; duration: Theme.motion.emphasized; easing.type: Easing.OutExpo }
         }
         remove: Transition {
             NumberAnimation { property: "opacity"; to: 0; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
             NumberAnimation { property: "x"; to: 42; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
         }
         displaced: Transition {
-            NumberAnimation { properties: "x,y"; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+            NumberAnimation { properties: "x,y"; duration: Theme.motion.standard; easing.type: Easing.OutCubic }
         }
+
         model: root.notifications
         delegate: Rectangle {
             id: card
@@ -57,19 +60,22 @@ PanelWindow {
                 closing = true;
                 closeDelay.start();
             }
+
             width: content.width
-            height: closing ? 0 : Math.min(230, bodyColumn.implicitHeight + 32)
+            height: closing ? 0 : Math.min(220, bodyColumn.implicitHeight + 28)
             opacity: closing ? 0 : 1
             clip: true
-            radius: 24
-            color: LivePalette.color.surfaceContainer
+            radius: Theme.shape.flyoutRadius
+            color: Theme.color.surfaceContainer
+            border.width: 1
+            border.color: Theme.color.outline
 
             Behavior on height { NumberAnimation { duration: Theme.motion.exit; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: Theme.motion.exit; easing.type: Easing.OutCubic } }
 
             Timer {
                 id: closeDelay
-                interval: Theme.motion.standard + 20
+                interval: Theme.motion.exit + 20
                 onTriggered: {
                     if (card.expired) card.modelData.expire();
                     else card.modelData.dismiss();
@@ -86,55 +92,34 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 16
+                anchors.margins: 14
                 spacing: 6
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Rectangle {
-                        radius: 10
-                        color: LivePalette.color.primaryContainer
-                        implicitWidth: appLabel.implicitWidth + 14
-                        implicitHeight: 22
-
-                        Text {
-                            id: appLabel
-                            anchors.centerIn: parent
-                            text: card.modelData.appName || "通知"
-                            color: LivePalette.color.primary
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
+                    Text {
+                        text: card.modelData.appName || "通知"
+                        font.family: Theme.font.ui
+                        color: Theme.color.onSurfaceVariant
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
 
-                    Item { Layout.fillWidth: true }
-
-                    // M3 Tonal Close Icon Button
                     Rectangle {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                        radius: closeMouse.pressed ? 8 : 14
-                        color: LivePalette.color.surfaceContainerHigh
-                        scale: closeMouse.pressed ? 0.88 : (closeMouse.containsMouse ? 1.06 : 1.0)
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        radius: Theme.shape.controlRadius
+                        color: closeMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
 
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: parent.radius
-                            color: LivePalette.color.onSurface
-                            opacity: closeMouse.pressed ? 0.14 : closeMouse.containsMouse ? 0.08 : 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                        }
                         SymbolIcon {
                             anchors.centerIn: parent
-                            implicitWidth: 14
-                            implicitHeight: 14
+                            implicitWidth: 12; implicitHeight: 12
                             iconName: "window-close-symbolic"
-                            tint: closeMouse.containsMouse ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
+                            tint: Theme.color.onSurfaceVariant
                         }
                         MouseArea {
                             id: closeMouse
@@ -150,25 +135,28 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: card.modelData.summary
                     textFormat: Text.PlainText
-                    color: LivePalette.color.onSurface
+                    font.family: Theme.font.ui
+                    color: Theme.color.onSurface
                     font.weight: Font.DemiBold
-                    font.pixelSize: 14
+                    font.pixelSize: 13
                     elide: Text.ElideRight
                 }
                 Text {
                     Layout.fillWidth: true
                     text: card.modelData.body
                     textFormat: Text.PlainText
-                    color: LivePalette.color.onSurfaceVariant
+                    font.family: Theme.font.ui
+                    color: Theme.color.onSurfaceVariant
                     font.pixelSize: 12
                     wrapMode: Text.Wrap
                     maximumLineCount: 4
                     elide: Text.ElideRight
                     visible: text.length > 0
                 }
+
                 Flow {
                     Layout.fillWidth: true
-                    Layout.topMargin: 2
+                    Layout.topMargin: 4
                     spacing: 8
                     visible: card.modelData.actions && card.modelData.actions.length > 0
                     Repeater {
@@ -176,26 +164,19 @@ PanelWindow {
                         delegate: Rectangle {
                             id: actPill
                             required property var modelData
-                            width: actionText.implicitWidth + 26
-                            height: 32
-                            radius: actMouse.pressed ? 10 : 16
-                            color: LivePalette.color.primaryContainer
-                            scale: actMouse.pressed ? 0.93 : (actMouse.containsMouse ? 1.03 : 1.0)
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            width: Math.max(88, actionText.implicitWidth + 24)
+                            height: 30
+                            radius: Theme.shape.controlRadius
+                            color: actMouse.containsMouse ? "#3d3d3d" : "#303030"
+                            border.width: 1
+                            border.color: Theme.color.outlineVariant
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: parent.radius
-                                color: LivePalette.color.onSurface
-                                opacity: actMouse.pressed ? 0.12 : actMouse.containsMouse ? 0.08 : 0
-                                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                            }
                             Text {
                                 id: actionText
                                 anchors.centerIn: parent
                                 text: actPill.modelData.text
-                                color: LivePalette.color.onSurface
+                                font.family: Theme.font.ui
+                                color: Theme.color.onSurface
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                             }

@@ -1,67 +1,110 @@
 .pragma library
 
+// Windows 11 Fluent Design (Dark Mica / Acrylic) palette & tokens
 var color = {
-    surface: "#11151a",
-    surfaceContainer: "#1c2027",
-    surfaceContainerHigh: "#272c35",
-    primary: "#b6c8e2",
-    primaryContainer: "#374c6c",
-    onPrimary: "#1b2636",
-    onSurface: "#e1e5ea",
-    onSurfaceVariant: "#bbc3ce",
-    outlineVariant: "#404854",
-    error: "#ffb4ab",
-    errorContainer: "#93000a",
-    scrim: "#80000000"
+    // Base Mica / Acrylic dark surfaces
+    surface: "#e6202020",
+    surfaceSolid: "#202020",
+    surfaceContainer: "#eb272727",
+    surfaceContainerHigh: "#323232",
+    surfaceFooter: "#f21c1c1c",
+    surfaceHover: "#14ffffff",
+    surfacePressed: "#0affffff",
+    surfaceActive: "#1affffff",
+
+    // Windows 11 Dark Accent Blue (SystemAccentColorLight2)
+    primary: "#60cdff",
+    primaryHover: "#76d4ff",
+    primaryPressed: "#4cc2f8",
+    primaryContainer: "#2660cdff",
+    onPrimary: "#000000",
+
+    // Text & Stroke hierarchy
+    onSurface: "#ffffff",
+    onSurfaceVariant: "#b8b8b8",
+    onSurfaceMuted: "#8a8a8a",
+    outline: "#1effffff",
+    outlineVariant: "#16ffffff",
+    outlineStrong: "#2cffffff",
+
+    // Semantic
+    error: "#ff99a4",
+    errorContainer: "#442726",
+    warning: "#fce100",
+    success: "#6ccb5f",
+    scrim: "#66000000"
 };
 
 var shape = {
-    railReservation: 60,
-    railWidth: 60,
-    frameEdge: 10,
-    frameOuterRadius: 25,
-    frameInnerRadius: 25,
-    islandReservation: 44,
+    // Legacy compatibility keys kept so auxiliary panels (SidebarTools/Settings) keep working
+    railReservation: 0,
+    railWidth: 0,
+    frameEdge: 0,
+    frameOuterRadius: 0,
+    frameInnerRadius: 0,
+    islandReservation: 0,
     islandInset: 0,
-    islandHeight: 40,
-    islandRadius: 16,
+    islandHeight: 0,
+    islandRadius: 8,
     islandWidth: 560,
-    dialogRadius: 28,
+
+    // Windows 11 Fluent geometry
+    taskbarHeight: 48,
+    flyoutRadius: 8,
+    cardRadius: 6,
+    controlRadius: 4,
+    dialogRadius: 8,
     fullRadius: 9999
 };
 
 var spacing = {
     extraSmall: 4,
     small: 8,
-    medium: 12
+    medium: 12,
+    large: 16
 };
 
 var motion = {
-    // Effects (opacity / color: no overshoot)
-    fast: 150,
-    standard: 260,
-    emphasized: 360,
-    exit: 200,
+    // Fluent Design motion: crisp deceleration, no cartoonish bounce
+    fast: 120,
+    standard: 180,
+    emphasized: 240,
+    exit: 150,
 
-    // Spatial (M3 Expressive Spring-like OutBack physics)
-    spatialFast: 210,
-    spatial: 340,
-    spatialSlow: 440,
-    overshootFast: 1.35,
-    overshootStandard: 1.18,
-    overshootGentle: 0.72,
+    spatialFast: 140,
+    spatial: 210,
+    spatialSlow: 260,
+    overshootFast: 0.0,
+    overshootStandard: 0.0,
+    overshootGentle: 0.0,
 
-    // 2-Spring stretch highlight parameters
-    springLead: 6.4,
-    dampingLead: 0.46,
-    springTrail: 2.9,
-    dampingTrail: 0.52
+    springLead: 8.5,
+    dampingLead: 0.78,
+    springTrail: 5.5,
+    dampingTrail: 0.82
 };
+
+function resolveUiFont() {
+    if (typeof Qt === "undefined") return "Noto Sans CJK JP";
+    var families = Qt.fontFamilies();
+    var candidates = [
+        "Segoe UI Variable",
+        "Segoe UI",
+        "Inter",
+        "Google Sans Flex",
+        "Noto Sans CJK JP",
+        "Adwaita Sans"
+    ];
+    for (var i = 0; i < candidates.length; ++i) {
+        if (families.indexOf(candidates[i]) >= 0) return candidates[i];
+    }
+    return "Noto Sans CJK JP";
+}
 
 function resolveEmojiFont() {
     if (typeof Qt === "undefined") return "emoji";
     var families = Qt.fontFamilies();
-    var candidates = ["Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Twemoji", "EmojiOne Color", "Noto Emoji"];
+    var candidates = ["Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", "Twemoji", "EmojiOne Color", "Noto Emoji"];
     for (var i = 0; i < candidates.length; ++i) {
         if (families.indexOf(candidates[i]) >= 0) return candidates[i];
     }
@@ -69,8 +112,8 @@ function resolveEmojiFont() {
 }
 
 var font = {
-    display: (typeof Qt !== "undefined" && Qt.fontFamilies().indexOf("Ndot 55") >= 0) ? "Ndot 55" : "Doto",
-    ui: "Google Sans Flex",
-    mono: "Ioskeley Mono Term",
+    display: resolveUiFont(),
+    ui: resolveUiFont(),
+    mono: "Noto Sans Mono CJK JP",
     emoji: resolveEmojiFont()
 };

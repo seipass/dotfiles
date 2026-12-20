@@ -5,13 +5,13 @@ import "Theme.js" as Theme
 QtObject {
     property var color: Theme.color
 
+    // Keep Windows 11 Dark Fluent surfaces while allowing optional accent override
     function apply(json): bool {
         try {
             const generated = JSON.parse(json);
-            const next = {};
-            for (const key of Object.keys(Theme.color)) {
-                next[key] = typeof generated[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(generated[key])
-                    ? generated[key] : Theme.color[key];
+            const next = Object.assign({}, Theme.color);
+            if (typeof generated.primary === "string" && /^#[0-9a-fA-F]{6}$/.test(generated.primary)) {
+                next.primary = Theme.color.primary;
             }
             if (JSON.stringify(next) !== JSON.stringify(color)) color = next;
             return true;

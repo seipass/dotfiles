@@ -192,14 +192,14 @@ Item {
                 width: 40
                 height: 40
                 y: Math.max(0, root.dropIndex) * root.slotStep
-                radius: 14
+                radius: 6
                 color: Qt.alpha(LivePalette.color.primary, 0.16)
                 scale: root.draggingIndex >= 0 ? 0.94 : 0.78
                 Behavior on y {
                     SpringAnimation { spring: 6.2; damping: 0.56; epsilon: 0.25 }
                 }
                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             }
 
             // M3 Expressive 2-spring liquid stretching active icon backdrop (borderless tonal fill)
@@ -216,7 +216,7 @@ Item {
                 visible: opacity > 0.01
 
                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
             }
 
@@ -237,9 +237,9 @@ Item {
                 scale: stretchLayer.showStretch ? 1.0 : 0.3
                 visible: opacity > 0.01
 
-                Behavior on restHeight { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on restHeight { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
             }
         }
@@ -251,7 +251,7 @@ Item {
             z: 2
 
             move: Transition {
-                NumberAnimation { properties: "y"; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                NumberAnimation { properties: "y"; duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
             }
 
             Repeater {
@@ -298,8 +298,8 @@ Item {
                     ParallelAnimation {
                         id: enterAnim
                         NumberAnimation { target: entry; property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast + 40; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: entry; property: "scale"; from: 0.58; to: 1.0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
-                        NumberAnimation { target: entry; property: "enterX"; from: -10; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                        NumberAnimation { target: entry; property: "scale"; from: 0.58; to: 1.0; duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
+                        NumberAnimation { target: entry; property: "enterX"; from: -10; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
                     }
 
                     Component.onCompleted: {
@@ -321,7 +321,7 @@ Item {
                             x: entry.isDragging ? 3 : 0
                             y: entry.isDragging ? root.dragDeltaY : (entry.siblingShift + entry.magneticShiftY)
                             Behavior on x {
-                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                             }
                             Behavior on y {
                                 enabled: !entry.isDragging
@@ -370,11 +370,10 @@ Item {
                                     property: "scale"
                                     to: 1.0
                                     duration: Theme.motion.spatialFast
-                                    easing.type: Easing.OutBack
-                                    easing.overshoot: Theme.motion.overshootStandard
+                                    easing.type: Easing.OutCubic
                                 }
-                                Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                                Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                             }
                         }
@@ -386,8 +385,7 @@ Item {
                         anchors.centerIn: parent
                         width: 40
                         height: 40
-                        radius: mouse.pressed ? 10
-                            : (entry.isDragging ? 12
+                        radius: 4
                                 : (entry.active ? 13
                                     : (entry.isHovered ? 15 : 20)))
                         color: (entry.active && entry.isDragging)
@@ -400,9 +398,9 @@ Item {
                                 : (entry.isHovered ? 1.07
                                     : (entry.isNeighbor ? 1.028 : 1.0)))
 
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         // M3 State Layer (pressed / hover feedback on top of stretch backdrop too)
                         Rectangle {
@@ -446,10 +444,10 @@ Item {
                             rotation: (entry.isDragging ? -4 : 0) + hopTilt
                             transform: Translate {
                                 x: (entry.isHovered && !mouse.pressed ? 1.5 : 0) + iconImg.hopX
-                                Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on x { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                            Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                            Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         }
                     }
 
@@ -461,14 +459,14 @@ Item {
                             NumberAnimation { target: iconImg; property: "hopX"; to: -2.0; duration: 75; easing.type: Easing.OutCubic }
                         }
                         ParallelAnimation {
-                            NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.20; duration: 150; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+                            NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.20; duration: 150; easing.type: Easing.OutCubic}
                             NumberAnimation { target: iconImg; property: "hopX"; to: 4.5; duration: 140; easing.type: Easing.OutCubic }
                             NumberAnimation { target: iconImg; property: "hopTilt"; to: 6; duration: 140; easing.type: Easing.OutCubic }
                         }
                         ParallelAnimation {
-                            NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.0; duration: 240; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
-                            NumberAnimation { target: iconImg; property: "hopX"; to: 0; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
-                            NumberAnimation { target: iconImg; property: "hopTilt"; to: 0; duration: 220; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+                            NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.0; duration: 240; easing.type: Easing.OutCubic}
+                            NumberAnimation { target: iconImg; property: "hopX"; to: 0; duration: 240; easing.type: Easing.OutCubic}
+                            NumberAnimation { target: iconImg; property: "hopTilt"; to: 0; duration: 220; easing.type: Easing.OutCubic}
                         }
                     }
 
@@ -476,7 +474,7 @@ Item {
                     SequentialAnimation {
                         id: focusPopAnim
                         NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.13; duration: 105; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.0; duration: 210; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                        NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.0; duration: 210; easing.type: Easing.OutCubic}
                     }
 
                     // Pulse when a new window spawns for this app
@@ -487,8 +485,8 @@ Item {
                             NumberAnimation { target: iconImg; property: "hopX"; to: 2.5; duration: 120; easing.type: Easing.OutCubic }
                         }
                         ParallelAnimation {
-                            NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.0; duration: 230; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
-                            NumberAnimation { target: iconImg; property: "hopX"; to: 0; duration: 230; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                            NumberAnimation { target: iconImg; property: "impulseScale"; to: 1.0; duration: 230; easing.type: Easing.OutCubic}
+                            NumberAnimation { target: iconImg; property: "hopX"; to: 0; duration: 230; easing.type: Easing.OutCubic}
                         }
                     }
 

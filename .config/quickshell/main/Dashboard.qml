@@ -25,7 +25,7 @@ Item {
     signal settingsRequested()
     signal closeRequested()
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
 
     function changeMonth(offset) {
         displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + offset, 1);
@@ -113,7 +113,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 2
                 Layout.fillHeight: true
-                radius: 24
+                radius: 8
                 color: LivePalette.color.surfaceContainer
 
                 RowLayout {
@@ -125,7 +125,7 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 32
                         Layout.preferredHeight: 32
-                        radius: 16
+                        radius: 6
                         color: LivePalette.color.primaryContainer
                         SymbolIcon {
                             anchors.centerIn: parent
@@ -148,7 +148,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.fillHeight: true
-                radius: 24
+                radius: 8
                 color: LivePalette.color.surfaceContainer
 
                 RowLayout {
@@ -160,12 +160,12 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 32
                         Layout.preferredHeight: 32
-                        radius: volMuteMouse.pressed ? 10 : 16
+                        radius: 4
                         color: root.volumeMuted ? LivePalette.color.errorContainer : LivePalette.color.primaryContainer
                         scale: volMuteMouse.pressed ? 0.90 : (volMuteMouse.containsMouse ? 1.05 : 1.0)
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Rectangle {
                             anchors.fill: parent
                             radius: parent.radius
@@ -210,7 +210,7 @@ Item {
         ClippingRectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 154
-            radius: 24
+            radius: 8
             color: LivePalette.color.surfaceContainer
 
             Image {
@@ -221,7 +221,7 @@ Item {
             }
             Rectangle {
                 anchors.fill: parent
-                radius: 24
+                radius: 8
                 color: Qt.alpha(LivePalette.color.surfaceContainer, 0.72)
             }
 
@@ -237,7 +237,7 @@ Item {
                     ClippingRectangle {
                         Layout.preferredWidth: 54
                         Layout.preferredHeight: 54
-                        radius: 16
+                        radius: 6
                         color: LivePalette.color.surfaceContainerHigh
 
                         Image {
@@ -298,8 +298,8 @@ Item {
                                     ? (canAct ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh)
                                     : Qt.alpha(LivePalette.color.surfaceContainerHigh, canAct ? 0.95 : 0.65)
                                 scale: mediaBtnMouse.pressed ? 0.88 : (mediaBtn.isPlay && mediaBtnMouse.containsMouse ? 1.05 : 1.0)
-                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                 Rectangle {
                                     anchors.fill: parent
@@ -365,7 +365,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 4
                 Layout.fillHeight: true
-                radius: 24
+                radius: 8
                 color: LivePalette.color.surfaceContainer
 
                 ColumnLayout {
@@ -386,11 +386,11 @@ Item {
                         }
                         Rectangle {
                             Layout.preferredWidth: 46; Layout.preferredHeight: 28
-                            radius: todayMouse.pressed ? 9 : 14
+                            radius: 4
                             color: LivePalette.color.primaryContainer
                             scale: todayMouse.pressed ? 0.90 : (todayMouse.containsMouse ? 1.04 : 1.0)
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             Rectangle {
                                 anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
                                 opacity: todayMouse.pressed ? 0.12 : todayMouse.containsMouse ? 0.08 : 0
@@ -410,11 +410,11 @@ Item {
                                 bottomRightRadius: previousMouse.pressed ? 9 : 5
                                 color: LivePalette.color.surfaceContainerHigh
                                 scale: previousMouse.pressed ? 0.90 : 1.0
-                                Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 Rectangle {
                                     anchors.fill: parent
                                     topLeftRadius: parent.topLeftRadius; bottomLeftRadius: parent.bottomLeftRadius
@@ -434,11 +434,11 @@ Item {
                                 bottomRightRadius: nextMouse.pressed ? 9 : 14
                                 color: LivePalette.color.surfaceContainerHigh
                                 scale: nextMouse.pressed ? 0.90 : 1.0
-                                Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 Rectangle {
                                     anchors.fill: parent
                                     topLeftRadius: parent.topLeftRadius; bottomLeftRadius: parent.bottomLeftRadius
@@ -490,9 +490,9 @@ Item {
                                     fillColor: dayCell.selected ? LivePalette.color.primary : LivePalette.color.primaryContainer
                                     strokeColor: dayCell.selected ? "transparent" : LivePalette.color.primary
                                     strokeWidth: dayCell.selected ? 0 : 1.2
-                                    Behavior on morph { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialSlow; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on morph { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialSlow; easing.type: Easing.OutCubic} }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on fillColor { ColorAnimation { duration: Theme.motion.fast } }
                                 }
                                 Rectangle {
@@ -500,11 +500,11 @@ Item {
                                     visible: !dayCell.today
                                     width: Math.min(28, dayCell.width, dayCell.height)
                                     height: width
-                                    radius: dayMouse.pressed ? 7 : (dayCell.selected ? width / 2 : 9)
+                                    radius: 4
                                     scale: dayMouse.pressed ? 0.88 : (dayMouse.containsMouse ? 1.05 : 1.0)
                                     color: dayCell.selected ? LivePalette.color.primary : dayMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
                                 }
                                 Text {
@@ -544,7 +544,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 2
                 Layout.fillHeight: true
-                radius: 24
+                radius: 8
                 color: LivePalette.color.surfaceContainer
 
                 ColumnLayout {

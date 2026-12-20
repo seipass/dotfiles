@@ -55,7 +55,7 @@ PanelWindow {
         || Mpris.players.values[0] || null
     readonly property bool musicPlaying: !!(player && player.isPlaying)
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
     implicitHeight: root.screen ? root.screen.height : 1080
@@ -199,15 +199,13 @@ PanelWindow {
         Behavior on width {
             NumberAnimation {
                 duration: root.expanded ? Theme.motion.spatial : 240
-                easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.expanded ? 0.50 : 0
+                easing.type: root.expanded ? Easing.OutCubic : Easing.OutCubic
             }
         }
         Behavior on height {
             NumberAnimation {
                 duration: root.expanded ? Theme.motion.spatialSlow : 220
-                easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.expanded ? Theme.motion.overshootGentle : 0
+                easing.type: root.expanded ? Easing.OutCubic : Easing.OutCubic
             }
         }
         Behavior on joinRadius { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -334,7 +332,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(208, Math.max(72, (islandExtension.item ? islandExtension.item.implicitWidth : 80) + 16))
                     height: 28
-                    radius: 14
+                    radius: 6
                     color: musicHighlighted
                         ? LivePalette.color.primaryContainer
                         : LivePalette.color.surfaceContainer
@@ -376,15 +374,15 @@ PanelWindow {
                     width: timerPillRow.implicitWidth + 16
                     height: 28
                     clip: true
-                    radius: timerPillMouse.pressed ? 9 : 14
+                    radius: 4
                     color: root.focusTimerRunning
                         ? LivePalette.color.primaryContainer
                         : LivePalette.color.surfaceContainerHigh
                     scale: timerPillMouse.pressed ? 0.93 : (timerPillMouse.containsMouse ? 1.04 : 1.0)
                     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     // Subtle live progress fill sweep
                     Rectangle {
@@ -447,12 +445,12 @@ PanelWindow {
                 anchors.centerIn: parent
                 width: clockRow.implicitWidth + 18
                 height: 28
-                radius: clockMouse.pressed ? 9 : 14
+                radius: 4
                 color: clockMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
                 scale: clockMouse.pressed ? 0.94 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Row {
                     id: clockRow
@@ -518,12 +516,12 @@ PanelWindow {
                         ? LivePalette.color.surfaceContainerHigh
                         : LivePalette.color.surfaceContainer
                     scale: weatherMouse.pressed ? 0.94 : 1.0
-                    Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     Row {
                         id: weatherRow
@@ -578,12 +576,12 @@ PanelWindow {
                             : (volMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer))
                     scale: volMouse.pressed ? 0.94 : 1.0
                     Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                    Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on topLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on bottomLeftRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on topRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on bottomRightRadius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     Row {
                         id: volumeContent
@@ -730,13 +728,13 @@ PanelWindow {
                 rightMargin: 8
             }
             height: 38
-            radius: 19
+            radius: 6
             color: root.dropDragActive ? LivePalette.color.primary : LivePalette.color.primaryContainer
             opacity: root.dropBannerActive ? 1.0 : 0.0
             scale: root.dropBannerActive ? 1.0 : 0.88
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
             Row {
@@ -789,14 +787,14 @@ PanelWindow {
             anchors.bottomMargin: shown ? 16 : 6
             implicitHeight: 34
             implicitWidth: expDropRow.implicitWidth + 24
-            radius: 17
+            radius: 6
             color: root.dropDragActive ? LivePalette.color.primary : LivePalette.color.primaryContainer
             opacity: shown ? 1.0 : 0.0
             scale: shown ? 1.0 : 0.88
             visible: opacity > 0.01
-            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Row {
                 id: expDropRow
                 anchors.centerIn: parent

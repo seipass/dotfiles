@@ -85,7 +85,7 @@ ColumnLayout {
         color: searchField.activeFocus
             ? LivePalette.color.surfaceContainerHigh
             : LivePalette.color.surfaceContainer
-        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
         RowLayout {
@@ -151,12 +151,12 @@ ColumnLayout {
                 readonly property bool selected: root.filterMode === modelData.key
                 Layout.fillWidth: true
                 implicitHeight: 30
-                radius: fChipMouse.pressed ? 8 : (selected ? 10 : 15)
+                radius: 4
                 color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                 scale: fChipMouse.pressed ? 0.93 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Rectangle {
                     anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
@@ -200,10 +200,10 @@ ColumnLayout {
         ScrollBar.vertical: ScrollBar {}
         add: Transition {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
+            NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
         }
         displaced: Transition {
-            NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+            NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
         }
 
         delegate: Rectangle {
@@ -218,14 +218,14 @@ ColumnLayout {
 
             width: ListView.view.width - 4
             implicitHeight: isImage ? 80 : 56
-            radius: clipMouse.pressed ? 14 : (isCopied ? 24 : 18)
+            radius: 4
             color: isCopied
                 ? LivePalette.color.primaryContainer
                 : (isPinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer)
             scale: clipMouse.pressed ? 0.97 : 1.0
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
             Rectangle {
                 anchors.fill: parent
@@ -316,7 +316,7 @@ ColumnLayout {
                                 ? (entryCard.modelData.width + " × " + entryCard.modelData.height + " · ")
                                 : "") + root.formatSize(entryCard.modelData.size))
                             : (entryCard.isCopied ? "Copied" : ((entryCard.isPinned ? "Pinned · " : "") + (entryCard.modelData.time || "")))
-                        font.family: entryCard.isImage ? Theme.font.mono : "Google Sans Flex"
+                        font.family: entryCard.isImage ? Theme.font.mono : "Noto Sans CJK JP"
                         font.pixelSize: 10
                         font.weight: entryCard.isCopied ? Font.DemiBold : Font.Normal
                         color: entryCard.isCopied
@@ -332,7 +332,7 @@ ColumnLayout {
                     spacing: 2
 
                     Rectangle {
-                        width: 28; height: 28; radius: 14
+                        width: 28; height: 28; radius: 6
                         opacity: entryCard.isPinned || entryCard.hovered ? 1.0 : 0.42
                         color: entryCard.isPinned
                             ? LivePalette.color.primaryContainer
@@ -340,7 +340,7 @@ ColumnLayout {
                         scale: pinActMouse.pressed ? 0.88 : 1.0
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         SymbolIcon {
                             anchors.centerIn: parent
@@ -348,7 +348,7 @@ ColumnLayout {
                             iconName: "view-pin-symbolic"
                             rotation: entryCard.isPinned ? 0 : 40
                             tint: entryCard.isPinned ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                            Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         }
                         MouseArea {
                             id: pinActMouse
@@ -360,13 +360,13 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        width: 28; height: 28; radius: 14
+                        width: 28; height: 28; radius: 6
                         opacity: entryCard.hovered ? 1.0 : 0.32
                         color: delActMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
                         scale: delActMouse.pressed ? 0.88 : 1.0
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         SymbolIcon {
                             anchors.centerIn: parent

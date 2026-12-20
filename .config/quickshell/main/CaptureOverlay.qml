@@ -354,10 +354,11 @@ Scope {
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "win11-acrylic"
             WlrLayershell.keyboardFocus: root.active && isCurrentMonitor ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             anchors { left: true; right: true; top: true; bottom: true }
 
-            FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+            Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
             readonly property string fontName: uiFont.status === FontLoader.Ready ? uiFont.name : Qt.application.font.family
 
             onVisibleChanged: {
@@ -718,14 +719,14 @@ Scope {
                     color: Qt.alpha(LivePalette.color.primary, 0.08)
                     border.width: 2
                     border.color: LivePalette.color.primary
-                    radius: 16
+                    radius: 6
 
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.margins: 10
                         height: 28
-                        radius: 14
+                        radius: 6
                         width: winBadgeTxt.implicitWidth + 20
                         color: LivePalette.color.surfaceContainerHigh
                         Text {
@@ -980,7 +981,7 @@ Scope {
                                 readonly property bool selected: root.mode === modelData.id || (modelData.id === "screenshot" && root.mode !== "record")
                                 height: 32
                                 width: mRow.implicitWidth + 20
-                                radius: 16
+                                radius: 6
                                 color: selected ? (modelData.id === "record" ? LivePalette.color.errorContainer : LivePalette.color.primaryContainer) : "transparent"
                                 Row {
                                     id: mRow
@@ -1014,7 +1015,7 @@ Scope {
                         Rectangle {
                             height: 32
                             width: fullMonTxt.implicitWidth + 20
-                            radius: 16
+                            radius: 6
                             color: fullMonMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
                             Text {
                                 id: fullMonTxt
@@ -1038,7 +1039,7 @@ Scope {
                             visible: root.mode === "record" && !overlayWin.showSel
                             height: 32
                             width: recMonTxt.implicitWidth + 22
-                            radius: 16
+                            radius: 6
                             color: LivePalette.color.error
                             Text {
                                 id: recMonTxt
@@ -1060,7 +1061,7 @@ Scope {
                             visible: (root.mode === "ocr" || root.mode === "translate") && root.hasYomitoku && root.hasTesseract
                             height: 32
                             width: topOcrEngTxt.implicitWidth + 20
-                            radius: 16
+                            radius: 6
                             color: root.ocrEngine === "yomitoku" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                             Text {
                                 id: topOcrEngTxt
@@ -1079,7 +1080,7 @@ Scope {
                         }
 
                         HeaderIconButton {
-                            implicitWidth: 32; implicitHeight: 32; radius: 16
+                            implicitWidth: 32; implicitHeight: 32; radius: 6
                             anchors.verticalCenter: parent.verticalCenter
                             iconName: "window-close-symbolic"
                             label: "Cancel capture"
@@ -1096,7 +1097,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: 34
                     width: hintRow.implicitWidth + 24
-                    radius: 17
+                    radius: 6
                     color: LivePalette.color.surfaceContainer
                     Text {
                         id: hintRow
@@ -1152,7 +1153,7 @@ Scope {
                                 readonly property bool selected: root.tool === modelData.id
                                 height: 30
                                 width: tTxt.implicitWidth + 16
-                                radius: 15
+                                radius: 6
                                 color: selected ? LivePalette.color.primaryContainer : "transparent"
                                 Text {
                                     id: tTxt
@@ -1198,7 +1199,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "screenshot" && root.strokes.length > 0
-                            height: 30; width: undoTxt.implicitWidth + 16; radius: 15
+                            height: 30; width: undoTxt.implicitWidth + 16; radius: 6
                             color: LivePalette.color.surfaceContainerHigh
                             Text { id: undoTxt; anchors.centerIn: parent; text: "Undo"; font.family: overlayWin.fontName; font.pixelSize: 11; color: LivePalette.color.onSurface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.undoAnnotation() }
@@ -1216,7 +1217,7 @@ Scope {
                                 id: audChip
                                 required property var modelData
                                 readonly property bool selected: root.recordAudio === modelData.id
-                                height: 30; width: audTxt.implicitWidth + 16; radius: 15
+                                height: 30; width: audTxt.implicitWidth + 16; radius: 6
                                 color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                                 Text {
                                     id: audTxt
@@ -1232,7 +1233,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "record"
-                            height: 30; width: fpsTxt.implicitWidth + 16; radius: 15
+                            height: 30; width: fpsTxt.implicitWidth + 16; radius: 6
                             color: LivePalette.color.surfaceContainerHigh
                             Text {
                                 id: fpsTxt
@@ -1249,7 +1250,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "record"
-                            height: 30; width: curTxt.implicitWidth + 16; radius: 15
+                            height: 30; width: curTxt.implicitWidth + 16; radius: 6
                             color: root.recordCursor ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                             Text {
                                 id: curTxt
@@ -1269,7 +1270,7 @@ Scope {
                         // Export Actions
                         Rectangle {
                             visible: root.mode === "screenshot"
-                            height: 32; width: copyTxt.implicitWidth + 18; radius: 16
+                            height: 32; width: copyTxt.implicitWidth + 18; radius: 6
                             color: LivePalette.color.primary
                             Text { id: copyTxt; anchors.centerIn: parent; text: "Copy"; font.family: overlayWin.fontName; font.pixelSize: 12; font.weight: Font.DemiBold; color: LivePalette.color.onPrimary }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, []) }
@@ -1277,7 +1278,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "screenshot"
-                            height: 32; width: saveTxt.implicitWidth + 18; radius: 16
+                            height: 32; width: saveTxt.implicitWidth + 18; radius: 6
                             color: LivePalette.color.surfaceContainerHigh
                             Text { id: saveTxt; anchors.centerIn: parent; text: "Save"; font.family: overlayWin.fontName; font.pixelSize: 12; font.weight: Font.Medium; color: LivePalette.color.onSurface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(true, false, []) }
@@ -1285,7 +1286,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "screenshot" && root.hasOcr
-                            height: 32; width: ocrTxt.implicitWidth + 16; radius: 16
+                            height: 32; width: ocrTxt.implicitWidth + 16; radius: 6
                             color: LivePalette.color.surfaceContainerHigh
                             Text { id: ocrTxt; anchors.centerIn: parent; text: "OCR"; font.family: overlayWin.fontName; font.pixelSize: 11; color: LivePalette.color.onSurface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: overlayWin.exportSelection(false, true, ["--ocr"]) }
@@ -1293,7 +1294,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "screenshot" && root.hasYomitoku && root.hasTesseract
-                            height: 32; width: ocrEngTxt.implicitWidth + 16; radius: 16
+                            height: 32; width: ocrEngTxt.implicitWidth + 16; radius: 6
                             color: root.ocrEngine === "yomitoku" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                             Text {
                                 id: ocrEngTxt
@@ -1310,7 +1311,7 @@ Scope {
 
                         Rectangle {
                             visible: root.mode === "record"
-                            height: 32; width: startRecTxt.implicitWidth + 22; radius: 16
+                            height: 32; width: startRecTxt.implicitWidth + 22; radius: 6
                             color: LivePalette.color.error
                             Text { id: startRecTxt; anchors.centerIn: parent; text: "● Start Recording"; font.family: overlayWin.fontName; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#1c0b0b" }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.startRecording(overlayWin.monInfo, true) }

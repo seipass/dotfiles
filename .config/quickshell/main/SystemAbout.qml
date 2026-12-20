@@ -1,33 +1,27 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "Theme.js" as Theme
 
+// Authentic Windows 11 Settings > System > About ("バージョン情報")
 ColumnLayout {
     id: root
-    required property string fontFamily
+    property string fontFamily: Theme.font.ui
     property var info: ({ summary: {}, monitors: [], sections: [] })
     property bool failed: false
     property string copiedBadge: ""
-
-    readonly property bool isNarrow: width < 540
 
     spacing: 16
 
     function copyToClipboard(text, label) {
         if (!text) return;
         Quickshell.clipboardText = text;
-        root.copiedBadge = label || "Copied";
+        root.copiedBadge = label || "コピーしました";
         copiedTimer.restart();
     }
 
-    Timer {
-        id: copiedTimer
-        interval: 1600
-        onTriggered: root.copiedBadge = ""
-    }
+    Timer { id: copiedTimer; interval: 1600; onTriggered: root.copiedBadge = "" }
 
     onVisibleChanged: if (visible) collector.running = true
     Component.onCompleted: if (visible) collector.running = true
@@ -37,354 +31,186 @@ ColumnLayout {
         command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/main/system-info.py"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try {
-                    root.info = JSON.parse(text);
-                    root.failed = false;
-                } catch (_) {
-                    root.failed = true;
-                }
+                try { root.info = JSON.parse(text); root.failed = false; }
+                catch (_) { root.failed = true; }
             }
         }
         onExited: code => { if (code !== 0) root.failed = true; }
     }
 
-    // Device Header Card
-    Rectangle {
+    // Authentic Windows 11 PC Header Banner (Desktop wallpaper thumbnail monitor + Hostname)
+    RowLayout {
         Layout.fillWidth: true
-        implicitHeight: headerRow.implicitHeight + 32
-        radius: Theme.shape.cardRadius
-        color: LivePalette.color.surfaceContainer
+        spacing: 18
 
-        RowLayout {
-            id: headerRow
-            anchors.fill: parent
-            anchors.margins: 16
-            spacing: 14
+        // Stylized Windows 11 Bloom Monitor Preview
+        Rectangle {
+            Layout.preferredWidth: 112
+            Layout.preferredHeight: 68
+            radius: 4
+            color: "#0b1a36"
+            border.width: 2
+            border.color: "#3c3c3c"
+            clip: true
 
             Rectangle {
-                Layout.preferredWidth: 52
-                Layout.preferredHeight: 52
-                radius: 16
-                color: LivePalette.color.primaryContainer
-
-                SymbolIcon {
-                    anchors.centerIn: parent
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    iconName: "computer-symbolic"
-                    tint: LivePalette.color.primary
+                anchors.centerIn: parent
+                width: 72; height: 48; radius: 24
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#55c7ff" }
+                    GradientStop { position: 0.55; color: "#1976d2" }
+                    GradientStop { position: 1.0; color: "#0b2e66" }
                 }
             }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-
-                Text {
-                    Layout.fillWidth: true
-                    text: (root.info.summary && root.info.summary.hostname) || "Desktop"
-                    color: LivePalette.color.onSurface
-                    font.family: root.fontFamily
-                    font.pixelSize: 20
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: {
-                        const s = root.info.summary || {};
-                        const parts = [s.osPretty, s.arch, s.hyprland].filter(Boolean);
-                        return parts.length ? parts.join(" · ") : "Linux";
-                    }
-                    color: LivePalette.color.onSurfaceVariant
-                    font.family: root.fontFamily
-                    font.pixelSize: 13
-                    elide: Text.ElideRight
-                }
-            }
-
             Rectangle {
-                visible: opacity > 0.01
-                opacity: root.copiedBadge !== "" ? 1.0 : 0.0
-                scale: root.copiedBadge !== "" ? 1.0 : 0.85
-                radius: 999
-                color: LivePalette.color.primaryContainer
-                implicitWidth: copiedLbl.implicitWidth + 18
-                implicitHeight: 30
-                Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-
-                Text {
-                    id: copiedLbl
-                    anchors.centerIn: parent
-                    text: root.copiedBadge
-                    color: LivePalette.color.primary
-                    font.family: root.fontFamily
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                }
-            }
-
-            Button {
-                id: copyBtn
-                implicitHeight: 34
-                implicitWidth: copyRow.implicitWidth + 22
-                hoverEnabled: true
-                background: Rectangle {
-                    radius: copyBtn.down ? 10 : 17
-                    color: copyBtn.down
-                        ? LivePalette.color.primaryContainer
-                        : (copyBtn.hovered ? Qt.alpha(LivePalette.color.onSurface, 0.08) : LivePalette.color.surfaceContainerHigh)
-                    scale: copyBtn.down ? 0.94 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                }
-                contentItem: Row {
-                    id: copyRow
-                    anchors.centerIn: parent
-                    spacing: 6
-                    SymbolIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitWidth: 14
-                        implicitHeight: 14
-                        iconName: "edit-copy-symbolic"
-                        tint: LivePalette.color.primary
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Copy"
-                        color: LivePalette.color.onSurface
-                        font.family: root.fontFamily
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-                }
-                onClicked: {
-                    const txt = root.info.summary && root.info.summary.fetchText;
-                    if (txt) root.copyToClipboard(txt, "Copied");
-                }
-            }
-
-            Button {
-                id: refreshBtn
-                implicitWidth: 34
-                implicitHeight: 34
-                hoverEnabled: true
-                background: Rectangle {
-                    radius: refreshBtn.down ? 10 : 17
-                    color: refreshBtn.down
-                        ? LivePalette.color.primaryContainer
-                        : (refreshBtn.hovered ? LivePalette.color.surfaceContainerHigh : "transparent")
-                    scale: refreshBtn.down ? 0.90 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                }
-                contentItem: SymbolIcon {
-                    anchors.centerIn: parent
-                    implicitWidth: 16
-                    implicitHeight: 16
-                    iconName: "view-refresh-symbolic"
-                    tint: refreshBtn.hovered ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                }
-                onClicked: collector.running = true
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: 6
+                color: "#aa181818"
             }
         }
-    }
 
-    // Quick Hardware Summary Tiles
-    GridLayout {
-        Layout.fillWidth: true
-        columns: root.isNarrow ? 1 : 3
-        columnSpacing: 10
-        rowSpacing: 10
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
 
-        Repeater {
-            model: {
-                const s = root.info.summary || {};
-                return [
-                    {
-                        icon: "utilities-system-monitor-symbolic",
-                        label: "Processor",
-                        value: s.cpuShort || "—",
-                        detail: s.cpuTemp ? (s.cpuCores || "") + " · " + s.cpuTemp : (s.cpuCores || "")
-                    },
-                    {
-                        icon: "drive-harddisk-symbolic",
-                        label: "Memory",
-                        value: s.memory || "—",
-                        detail: s.memPct !== undefined ? s.memPct + "% used" : ""
-                    },
-                    {
-                        icon: "folder-symbolic",
-                        label: "Storage",
-                        value: s.storage || "—",
-                        detail: s.nvmeTemp ? (s.diskPct || 0) + "% used · " + s.nvmeTemp : ((s.diskPct || 0) + "% used")
-                    }
-                ];
+            Text {
+                text: (root.info.summary && root.info.summary.hostname) || "DESKTOP-PC"
+                font.family: Theme.font.ui
+                font.pixelSize: 20
+                font.weight: Font.DemiBold
+                color: Theme.color.onSurface
             }
-
-            delegate: Rectangle {
-                id: tile
-                required property var modelData
+            Text {
+                text: (root.info.summary && root.info.summary.cpuShort) ? root.info.summary.cpuShort : "PC 仕様を取得中..."
+                font.family: Theme.font.ui
+                font.pixelSize: 13
+                color: Theme.color.onSurfaceMuted
+                elide: Text.ElideRight
                 Layout.fillWidth: true
-                implicitHeight: tileCol.implicitHeight + 24
-                radius: 18
-                color: LivePalette.color.surfaceContainer
-
-                ColumnLayout {
-                    id: tileCol
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 4
-
-                    RowLayout {
-                        spacing: 6
-                        SymbolIcon {
-                            implicitWidth: 14
-                            implicitHeight: 14
-                            iconName: tile.modelData.icon
-                            tint: LivePalette.color.primary
-                        }
-                        Text {
-                            text: tile.modelData.label
-                            color: LivePalette.color.onSurfaceVariant
-                            font.family: root.fontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: tile.modelData.value
-                        color: LivePalette.color.onSurface
-                        font.family: root.fontFamily
-                        font.pixelSize: 14
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: tile.modelData.detail
-                        color: LivePalette.color.onSurfaceVariant
-                        font.family: root.fontFamily
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
-                    }
-                }
             }
         }
-    }
-
-    // Displays
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 8
-        visible: (root.info.monitors || []).length > 0
 
         Text {
-            Layout.leftMargin: 6
-            text: "Displays"
-            color: LivePalette.color.primary
-            font.family: root.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
+            visible: root.copiedBadge !== ""
+            text: root.copiedBadge
+            font.family: Theme.font.ui
+            font.pixelSize: 12
+            color: Theme.color.primary
         }
+    }
 
-        GridLayout {
-            Layout.fillWidth: true
-            columns: root.isNarrow ? 1 : Math.min(3, Math.max(1, (root.info.monitors || []).length))
-            columnSpacing: 10
-            rowSpacing: 10
+    // "デバイスの仕様" Card (Authentic Windows 11 Settings Expander Card)
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: specCol.implicitHeight + 32
+        radius: Theme.shape.controlRadius
+        color: Theme.color.surfaceCard
+        border.width: 1
+        border.color: Theme.color.outlineVariant
+
+        ColumnLayout {
+            id: specCol
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                FluentIcon { implicitWidth: 18; implicitHeight: 18; name: "display"; tint: Theme.color.onSurface }
+                Text {
+                    text: "デバイスの仕様"
+                    font.family: Theme.font.ui; font.pixelSize: 14; font.weight: Font.DemiBold; color: Theme.color.onSurface
+                    Layout.fillWidth: true
+                }
+                SettingsActionButton {
+                    text: "コピー"
+                    onClicked: {
+                        const txt = root.info.summary && root.info.summary.fetchText;
+                        if (txt) root.copyToClipboard(txt, "コピーしました");
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.color.divider }
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 24
+                rowSpacing: 8
+
+                Repeater {
+                    model: {
+                        const s = root.info.summary || {};
+                        return [
+                            { k: "デバイス名", v: s.hostname || "—" },
+                            { k: "プロセッサ", v: s.cpuShort || "—" },
+                            { k: "実装 RAM", v: s.memory || "—" },
+                            { k: "ストレージ", v: s.storage || "—" },
+                            { k: "システムの種類", v: (s.arch || "x86_64") + " ベース プロセッサ" },
+                            { k: "OS / 環境", v: [s.osPretty, s.hyprland].filter(Boolean).join(" · ") || "Linux" }
+                        ];
+                    }
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.columnSpan: 2
+                        Layout.fillWidth: true
+                        spacing: 16
+
+                        Text {
+                            Layout.preferredWidth: 140
+                            text: modelData.k
+                            font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurfaceVariant
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.v
+                            font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Connected Displays Section
+    Rectangle {
+        visible: (root.info.monitors || []).length > 0
+        Layout.fillWidth: true
+        implicitHeight: monCol.implicitHeight + 32
+        radius: Theme.shape.controlRadius
+        color: Theme.color.surfaceCard
+        border.width: 1
+        border.color: Theme.color.outlineVariant
+
+        ColumnLayout {
+            id: monCol
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 10
+
+            Text {
+                text: "接続中のディスプレイ"
+                font.family: Theme.font.ui; font.pixelSize: 14; font.weight: Font.DemiBold; color: Theme.color.onSurface
+            }
 
             Repeater {
                 model: root.info.monitors || []
-                delegate: Rectangle {
-                    id: monCard
+                delegate: RowLayout {
                     required property var modelData
                     Layout.fillWidth: true
-                    implicitHeight: monCol.implicitHeight + 24
-                    radius: 18
-                    color: modelData.focused ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-
-                    ColumnLayout {
-                        id: monCol
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 3
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text {
-                                Layout.fillWidth: true
-                                text: monCard.modelData.name
-                                color: monCard.modelData.focused ? LivePalette.color.primary : LivePalette.color.onSurface
-                                font.family: root.fontFamily
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
-                            }
-                            Text {
-                                text: monCard.modelData.refresh
-                                color: monCard.modelData.focused ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                font.family: root.fontFamily
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        Text {
-                            text: monCard.modelData.res + " · " + monCard.modelData.scale
-                            color: LivePalette.color.onSurfaceVariant
-                            font.family: root.fontFamily
-                            font.pixelSize: 12
-                        }
+                    spacing: 12
+                    Text {
+                        Layout.preferredWidth: 140
+                        text: modelData.name || "Display"
+                        font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurfaceVariant
                     }
-                }
-            }
-        }
-    }
-
-    // System Specifications (Android M3 Expressive Segmented Cards)
-    Repeater {
-        model: root.info.sections || []
-        delegate: ColumnLayout {
-            id: sectionItem
-            required property var modelData
-            Layout.fillWidth: true
-            spacing: 8
-
-            Text {
-                Layout.leftMargin: 6
-                text: sectionItem.modelData.title || ""
-                color: LivePalette.color.primary
-                font.family: root.fontFamily
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-
-                Repeater {
-                    model: sectionItem.modelData.rows || []
-                    delegate: SettingsCard {
-                        required property var modelData
-                        required property int index
-                        readonly property int totalCount: (sectionItem.modelData.rows || []).length
+                    Text {
                         Layout.fillWidth: true
-                        fontFamily: root.fontFamily
-                        position: totalCount === 1 ? "single"
-                            : index === 0 ? "top"
-                            : index === totalCount - 1 ? "bottom" : "middle"
-                        title: modelData[0]
-                        subtitle: modelData[1] || "Unavailable"
-                        onClicked: root.copyToClipboard(modelData[1], modelData[0] + " copied")
+                        text: (modelData.mode || "") + (modelData.description ? (" · " + modelData.description) : "")
+                        font.family: Theme.font.ui; font.pixelSize: 13; color: Theme.color.onSurface
+                        elide: Text.ElideRight
                     }
                 }
             }

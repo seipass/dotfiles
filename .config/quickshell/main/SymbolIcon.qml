@@ -65,7 +65,14 @@ Item {
         "object-select-symbolic": "check",
         "preferences-desktop-screensaver-symbolic": "caffeine",
         "security-high-symbolic": "shield",
-        "dialog-information-symbolic": "info"
+        "dialog-information-symbolic": "info",
+        "dialog-warning-symbolic": "info",
+        "utilities-system-monitor-symbolic": "display",
+        "computer-symbolic": "display",
+        "bluetooth-symbolic": "bluetooth",
+        "preferences-system-network-symbolic": "ethernet",
+        "multimedia-volume-control-symbolic": "sound-output",
+        "software-update-available-symbolic": "refresh"
     })
 
     readonly property string mappedFluent: fluentMap[symbol.iconName] || ""

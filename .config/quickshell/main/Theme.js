@@ -104,8 +104,8 @@ function resolveUiFont() {
     var candidates = [
         "Segoe UI Variable",
         "Segoe UI",
+        "Yu Gothic UI",
         "Noto Sans CJK JP",
-        "Google Sans Flex",
         "Adwaita Sans"
     ];
     for (var i = 0; i < candidates.length; ++i) {

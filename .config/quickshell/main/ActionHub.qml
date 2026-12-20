@@ -341,11 +341,10 @@ PanelWindow {
         Behavior on scale {
             NumberAnimation {
                 duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.opened ? Theme.motion.overshootStandard : 0
+                easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
             }
         }
-        Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+        Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
         MouseArea {
             anchors.fill: parent
@@ -594,15 +593,15 @@ PanelWindow {
                                     required property var modelData
                                     width: parent.cellW
                                     height: 68
-                                    radius: tileMouse.pressed ? 12 : 18
+                                    radius: 4
                                     color: modelData.danger
                                         ? LivePalette.color.errorContainer
                                         : (tileMouse.containsMouse
                                             ? LivePalette.color.primaryContainer
                                             : LivePalette.color.surfaceContainer)
                                     scale: tileMouse.pressed ? 0.94 : (tileMouse.containsMouse ? 1.02 : 1.0)
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                     RowLayout {

@@ -89,7 +89,7 @@ PanelWindow {
         width: 344
         implicitHeight: sheetCol.implicitHeight + 36
         height: implicitHeight
-        radius: 28
+        radius: 8
         color: LivePalette.color.surfaceContainer
         opacity: root.opened ? 1 : 0
         scale: root.opened ? 1 : 0.92
@@ -100,8 +100,7 @@ PanelWindow {
         Behavior on scale {
             NumberAnimation {
                 duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.opened ? Theme.motion.overshootStandard : 0
+                easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
             }
         }
 
@@ -160,7 +159,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignRight | Qt.AlignTop
                     implicitWidth: 34
                     implicitHeight: 34
-                    radius: 17
+                    radius: 6
                     iconName: "window-close-symbolic"
                     label: "電源メニューを閉じる"
                     onClicked: root.closeMenu()
@@ -184,9 +183,9 @@ PanelWindow {
                 Accessible.name: confirming ? "シャットダウンを実行する" : "シャットダウン"
                 Accessible.description: "システムの電源を切ります。誤操作防止のため2回押して実行します。"
 
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 // M3 State Layer
                 Rectangle {
@@ -206,7 +205,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 44
                         Layout.preferredHeight: 44
-                        radius: 22
+                        radius: 8
                         color: shutdownBtn.confirming
                             ? Qt.alpha("#1a0607", 0.16)
                             : Qt.alpha("#ffffff", 0.14)
@@ -252,7 +251,7 @@ PanelWindow {
                         opacity: shutdownBtn.confirming ? 1.0 : 0.0
                         scale: shutdownBtn.confirming ? 1.0 : 0.6
                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Text {
                             id: confirmChip
                             anchors.centerIn: parent
@@ -300,9 +299,9 @@ PanelWindow {
                         Accessible.name: confirming ? (modelData.label + "を実行する") : modelData.label
                         Accessible.description: modelData.desc
 
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         Rectangle {
                             anchors.fill: parent
@@ -321,7 +320,7 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignHCenter
                                 Layout.preferredWidth: 36
                                 Layout.preferredHeight: 36
-                                radius: 18
+                                radius: 6
                                 color: tile.confirming
                                     ? Qt.alpha(LivePalette.color.surface, 0.2)
                                     : LivePalette.color.primaryContainer

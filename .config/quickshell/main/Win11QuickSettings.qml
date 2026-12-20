@@ -942,7 +942,7 @@ PanelWindow {
                     }
                 }
 
-                // Bottom Slab Footer (Height 48, Darker Acrylic)
+                // Bottom Slab Footer (Authentic Windows 11: Edit pencil + Settings gear only, no Linux CPU/RAM readout)
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 48
@@ -956,23 +956,32 @@ PanelWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 18
-                        anchors.rightMargin: 14
-                        spacing: 12
-
-                        Row {
-                            spacing: 10
-                            Text {
-                                text: "CPU " + root.cpuPercent + "%"
-                                font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceVariant
-                            }
-                            Text {
-                                text: "RAM " + root.ramPercent + "%"
-                                font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurfaceVariant
-                            }
-                        }
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 12
+                        spacing: 4
 
                         Item { Layout.fillWidth: true }
+
+                        // Edit Quick Settings (Pencil) Button
+                        Rectangle {
+                            width: 34; height: 34
+                            radius: Theme.shape.controlRadius
+                            color: qsEditMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                            FluentIcon {
+                                anchors.centerIn: parent
+                                implicitWidth: 15; implicitHeight: 15
+                                name: "edit"
+                                tint: Theme.color.onSurface
+                            }
+                            MouseArea {
+                                id: qsEditMouse
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.closeFlyout();
+                                    if (root.shellState) root.shellState.openSettingsPage(root.screen, 3);
+                                }
+                            }
+                        }
 
                         // Settings Gear Button
                         Rectangle {

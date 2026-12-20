@@ -48,7 +48,7 @@ PanelWindow {
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
     readonly property string helperScript: Quickshell.env("HOME") + "/.config/quickshell/main/desktop-files.py"
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
 
     ListModel { id: itemsModel }
 
@@ -481,7 +481,7 @@ PanelWindow {
             y: root.padY + root.dropRow * root.cellH + 4
             width: root.cellW - 8
             height: root.cellH - 8
-            radius: 16
+            radius: 6
             color: Qt.alpha(LivePalette.color.primary, 0.14)
             border.width: 2
             border.color: Qt.alpha(LivePalette.color.primary, 0.55)
@@ -496,7 +496,7 @@ PanelWindow {
             y: Math.min(canvas.mStartY, canvas.mCurrY)
             width: Math.abs(canvas.mCurrX - canvas.mStartX)
             height: Math.abs(canvas.mCurrY - canvas.mStartY)
-            radius: 10
+            radius: 4
             color: Qt.alpha(LivePalette.color.primary, 0.16)
             border.width: 1
             border.color: Qt.alpha(LivePalette.color.primary, 0.65)
@@ -540,7 +540,7 @@ PanelWindow {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 3
-                    radius: 16
+                    radius: 6
                     scale: tile.beingDragged ? 1.05 : (tile.isDropFolder ? 1.06 : (iconMouse.pressed ? 0.95 : 1.0))
                     opacity: tile.beingDragged ? 0.88 : 1.0
                     color: tile.isDropFolder
@@ -736,8 +736,10 @@ PanelWindow {
             y: root.menuY
             width: 246
             height: ctxCol.implicitHeight + 16
-            radius: 20
-            color: LivePalette.color.surfaceContainer
+            radius: 8
+            color: Theme.color.surfaceContainer
+            border.width: 1
+            border.color: Theme.color.outline
             focus: root.menuOpen
             visible: opacity > 0.01
             opacity: root.menuOpen ? 1.0 : 0.0
@@ -750,8 +752,7 @@ PanelWindow {
             Behavior on scale {
                 NumberAnimation {
                     duration: root.menuOpen ? 150 : 95
-                    easing.type: root.menuOpen ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: root.menuOpen ? 0.55 : 0
+                    easing.type: root.menuOpen ? Easing.OutCubic : Easing.OutCubic
                 }
             }
 
@@ -784,7 +785,7 @@ PanelWindow {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredHeight: 36
-                        radius: ctxMouse.pressed ? 10 : 14
+                        radius: 4
                         color: modelData.danger
                             ? Qt.alpha(LivePalette.color.errorContainer, ctxMouse.containsMouse ? 0.85 : 0.42)
                             : (ctxMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent")
@@ -883,14 +884,16 @@ PanelWindow {
             anchors.centerIn: parent
             width: 340
             height: renameCol.implicitHeight + 32
-            radius: 24
-            color: LivePalette.color.surfaceContainer
+            radius: 8
+            color: Theme.color.surfaceContainer
+            border.width: 1
+            border.color: Theme.color.outline
             visible: opacity > 0.01
             opacity: root.renameOpen ? 1.0 : 0.0
             scale: root.renameOpen ? 1.0 : 0.94
 
             Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack; easing.overshoot: 0.65 } }
+            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic} }
 
             ColumnLayout {
                 id: renameCol

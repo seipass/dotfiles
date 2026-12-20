@@ -539,7 +539,7 @@ Item {
             NumberAnimation {
                 target: slideTx; property: "x"
                 from: viewSlideAnim.goingBack ? -18 : 22; to: 0
-                duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle
+                duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic
             }
         }
 
@@ -557,11 +557,11 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    radius: dailyBtnMouse.pressed ? 9 : 17
+                    radius: 4
                     color: LivePalette.color.primaryContainer
                     scale: dailyBtnMouse.pressed ? 0.94 : (dailyBtnMouse.containsMouse ? 1.02 : 1.0)
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         anchors.centerIn: parent
                         spacing: 5
@@ -590,11 +590,11 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    radius: newBtnMouse.pressed ? 9 : 17
+                    radius: 4
                     color: LivePalette.color.primary
                     scale: newBtnMouse.pressed ? 0.94 : (newBtnMouse.containsMouse ? 1.02 : 1.0)
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         anchors.centerIn: parent
                         spacing: 5
@@ -622,12 +622,12 @@ Item {
 
                 Rectangle {
                     Layout.preferredWidth: 34; implicitHeight: 34
-                    radius: dirMouse.pressed ? 9 : 17
+                    radius: 4
                     color: dirMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
                     scale: dirMouse.pressed ? 0.90 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon {
                         anchors.centerIn: parent
                         implicitWidth: 14; implicitHeight: 14
@@ -650,7 +650,7 @@ Item {
                 implicitHeight: 38
                 radius: noteSearch.activeFocus ? 13 : 19
                 color: noteSearch.activeFocus ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                 RowLayout {
@@ -707,7 +707,7 @@ Item {
                         height: 26; radius: vault.activeTag === "" ? 9 : 13
                         width: allTagTxt.implicitWidth + 16
                         color: vault.activeTag === "" ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                         Text {
                             id: allTagTxt; anchors.centerIn: parent
@@ -726,7 +726,7 @@ Item {
                             height: 26; radius: sel ? 9 : 13
                             width: tChipTxt.implicitWidth + 16
                             color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
                             Text {
                                 id: tChipTxt; anchors.centerIn: parent
@@ -753,10 +753,10 @@ Item {
                 ScrollBar.vertical: ScrollBar {}
                 add: Transition {
                     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-                    NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                    NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                 }
                 displaced: Transition {
-                    NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                    NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                 }
 
                 delegate: Rectangle {
@@ -765,12 +765,12 @@ Item {
                     readonly property bool hovered: nCardMouse.containsMouse || nPinMouse.containsMouse || nDelMouse.containsMouse
                     width: ListView.view.width - 2
                     implicitHeight: nCardCol.implicitHeight + 18
-                    radius: nCardMouse.pressed ? 12 : (hovered ? 20 : 17)
+                    radius: 4
                     color: modelData.pinned ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
                     scale: nCardMouse.pressed ? 0.965 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     Rectangle {
                         anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
@@ -826,7 +826,7 @@ Item {
                                     iconName: "view-pin-symbolic"
                                     rotation: nCard.modelData.pinned ? 0 : 40
                                     tint: nCard.modelData.pinned ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 }
                                 MouseArea {
                                     id: nPinMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -930,10 +930,10 @@ Item {
                 spacing: 5
 
                 Rectangle {
-                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: backNMouse.pressed ? 8 : 14
+                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 4
                     color: backNMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
                     scale: backNMouse.pressed ? 0.88 : 1.0
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon { anchors.centerIn: parent; implicitWidth: 14; implicitHeight: 14; iconName: "go-previous-symbolic"; tint: LivePalette.color.onSurface }
                     MouseArea {
                         id: backNMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -986,7 +986,7 @@ Item {
 
                 // Edit / Preview segmented pill (with smooth animated thumb)
                 Rectangle {
-                    Layout.preferredWidth: 64; Layout.preferredHeight: 28; radius: 14
+                    Layout.preferredWidth: 64; Layout.preferredHeight: 28; radius: 6
                     color: LivePalette.color.surfaceContainer
 
                     Rectangle {
@@ -1020,11 +1020,11 @@ Item {
 
                 // Copy Markdown
                 Rectangle {
-                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 6
                     color: vault.noteCopied ? LivePalette.color.primaryContainer : (cpNMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer)
                     scale: cpNMouse.pressed ? 0.88 : 1.0
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon {
                         anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
                         iconName: vault.noteCopied ? "object-select-symbolic" : "edit-copy-symbolic"
@@ -1076,11 +1076,11 @@ Item {
                                 id: fBtn
                                 required property var modelData
                                 height: 26; width: Math.max(28, fBtnTxt.implicitWidth + 12)
-                                radius: fBtnMouse.pressed ? 7 : 10
+                                radius: 4
                                 color: fBtnMouse.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                                 scale: fBtnMouse.pressed ? 0.90 : 1.0
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 Text {
                                     id: fBtnTxt; anchors.centerIn: parent
                                     text: fBtn.modelData.lbl
@@ -1127,7 +1127,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 20
+                radius: 8
                 color: (!vault.previewMode && editorArea.activeFocus)
                     ? LivePalette.color.surfaceContainerHigh
                     : LivePalette.color.surfaceContainer
@@ -1145,7 +1145,7 @@ Item {
                     TextArea {
                         id: editorArea
                         wrapMode: TextEdit.Wrap
-                        font.family: "Google Sans Flex"
+                        font.family: "Noto Sans CJK JP"
                         font.pixelSize: 13
                         color: LivePalette.color.onSurface
                         placeholderText: "# タイトル\n\nMarkdown で自由に書けます…\n- [ ] チェックリスト\n- [[別ノート]] でリンク\n- #タグ で整理"
@@ -1208,7 +1208,7 @@ Item {
                 readonly property var bls: vault.activeMeta?.backlinks ?? []
                 visible: bls.length > 0
                 Layout.fillWidth: true
-                radius: 16
+                radius: 6
                 color: LivePalette.color.surfaceContainer
                 implicitHeight: blCol.implicitHeight + 14
 
@@ -1236,7 +1236,7 @@ Item {
                                 iconName: "go-down-symbolic"
                                 rotation: vault.backlinksOpen ? 180 : 0
                                 tint: LivePalette.color.onSurfaceVariant
-                                Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vault.backlinksOpen = !vault.backlinksOpen }
@@ -1305,7 +1305,7 @@ Item {
             text: vault.renderInline(blk ? blk.text : "")
             textFormat: Text.RichText
             wrapMode: Text.Wrap
-            font.family: (blk && blk.level === 1) ? Theme.font.display : "Google Sans Flex"
+            font.family: (blk && blk.level === 1) ? Theme.font.display : "Noto Sans CJK JP"
             font.pixelSize: blk ? (blk.level === 1 ? 19 : blk.level === 2 ? 15 : 13) : 14
             font.weight: Font.Bold
             color: (blk && blk.level <= 2) ? LivePalette.color.primary : LivePalette.color.onSurface
@@ -1339,16 +1339,16 @@ Item {
                 radius: (blk && blk.done) ? 9 : 5
                 color: (blk && blk.done) ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
                 scale: cbMouse.pressed ? 0.84 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
                     anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11
                     visible: scale > 0.05
                     scale: (blk && blk.done) ? 1.0 : 0.0
                     iconName: "object-select-symbolic"
                     tint: LivePalette.color.onPrimary
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 }
                 MouseArea {
                     id: cbMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor

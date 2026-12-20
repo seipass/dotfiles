@@ -148,7 +148,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: heroCol.implicitHeight + 32
-            radius: 24
+            radius: 8
             color: root.current && Number(root.current.maxScale) >= 45
                 ? LivePalette.color.errorContainer
                 : root.current && Number(root.current.maxScale) >= 30
@@ -176,7 +176,7 @@ Item {
                             : root.current && Number(root.current.maxScale) >= 30
                                 ? LivePalette.color.primary
                                 : LivePalette.color.surfaceContainerHigh
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                         Column {
@@ -230,7 +230,7 @@ Item {
 
                     Rectangle {
                         height: 28
-                        radius: 14
+                        radius: 6
                         color: LivePalette.color.surfaceContainerHigh
                         width: magChip.implicitWidth + 22
                         Text {
@@ -246,7 +246,7 @@ Item {
 
                     Rectangle {
                         height: 28
-                        radius: 14
+                        radius: 6
                         color: LivePalette.color.surfaceContainerHigh
                         width: depthChip.implicitWidth + 22
                         Text {
@@ -261,7 +261,7 @@ Item {
 
                     Rectangle {
                         height: 28
-                        radius: 14
+                        radius: 6
                         color: root.current && (root.current.tsunami === "Warning" || root.current.tsunami === "Watch")
                             ? LivePalette.color.errorContainer : LivePalette.color.surfaceContainerHigh
                         width: tsunamiChip.implicitWidth + 22
@@ -317,7 +317,7 @@ Item {
                 width: eqList.width - 4
                 y: Math.min(headTop, tailTop)
                 height: Math.max(0, Math.max(headBot, tailBot) - y)
-                radius: 18
+                radius: 6
                 visible: !!cur && eqList.count > 0
                 color: LivePalette.color.primaryContainer
                 z: -1
@@ -333,9 +333,9 @@ Item {
                 radius: isSelected ? 18 : 16
                 color: isSelected ? "transparent" : LivePalette.color.surfaceContainer
                 scale: rowMouse.pressed ? 0.96 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Rectangle {
                     anchors.fill: parent
@@ -354,7 +354,7 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
-                        radius: 17
+                        radius: 6
                         color: root.scaleBg(eqRow.modelData.maxScale)
 
                         Text {

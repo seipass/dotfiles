@@ -8,8 +8,7 @@ import "Theme.js" as Theme
 
 Window {
     id: root
-    FontLoader { id: settingsFont; source: "fonts/GoogleSansFlex.ttf" }
-    readonly property string uiFont: settingsFont.status === FontLoader.Ready ? settingsFont.name : Qt.application.font.family
+    readonly property string uiFont: Theme.font.ui
 
     // Live audio state passed from shell.qml
     property int volumePercent: 0
@@ -403,7 +402,7 @@ Window {
     ParallelAnimation {
         id: pageAnim
         NumberAnimation { target: pageContent; property: "opacity"; from: 0.35; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-        NumberAnimation { target: pageContent; property: "y"; from: root.pageDirection * 18; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+        NumberAnimation { target: pageContent; property: "y"; from: root.pageDirection * 18; to: 0; duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
     }
 
     PersistentProperties {
@@ -482,9 +481,70 @@ Window {
     minimumHeight: 460
     color: Theme.color.surfaceSolid
 
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
         spacing: 0
+
+        // Authentic Windows 11 App Titlebar (Back arrow + Settings icon + "設定" + Win11 Caption Buttons ─ □ ×)
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+            color: Theme.color.surfaceMicaAlt
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                spacing: 6
+
+                Rectangle {
+                    width: 30; height: 28; radius: Theme.shape.controlRadius
+                    color: titleBackM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "chevron-left"; tint: Theme.color.onSurfaceVariant }
+                    MouseArea { id: titleBackM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.page = Math.max(0, root.safePage - 1) }
+                }
+
+                FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "settings"; tint: Theme.color.primary }
+                Text {
+                    text: "設定"
+                    font.family: Theme.font.ui; font.pixelSize: 12; color: Theme.color.onSurface
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Windows 11 Caption Buttons (Minimize, Maximize, Close)
+                Row {
+                    Layout.fillHeight: true
+                    spacing: 0
+
+                    Rectangle {
+                        width: 46; height: parent.height
+                        color: minCapM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "minimize"; tint: Theme.color.onSurface }
+                        MouseArea { id: minCapM; anchors.fill: parent; hoverEnabled: true; onClicked: root.showMinimized() }
+                    }
+                    Rectangle {
+                        width: 46; height: parent.height
+                        color: maxCapM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; name: "maximize"; tint: Theme.color.onSurface }
+                        MouseArea {
+                            id: maxCapM; anchors.fill: parent; hoverEnabled: true
+                            onClicked: root.visibility === Window.Maximized ? root.showNormal() : root.showMaximized()
+                        }
+                    }
+                    Rectangle {
+                        width: 46; height: parent.height
+                        color: closeCapM.containsMouse ? Theme.color.errorFill : "transparent"
+                        FluentIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; name: "close"; tint: "#ffffff" }
+                        MouseArea { id: closeCapM; anchors.fill: parent; hoverEnabled: true; onClicked: root.close() }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
 
         // ================= Sidebar (Authentic Windows 11 Settings NavigationView) =================
         Rectangle {
@@ -953,27 +1013,25 @@ Window {
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 3
+                            spacing: 4
 
                             SettingsCard {
                                 Layout.fillWidth: true
-                                position: "top"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "list-add-symbolic"
-                                title: "Pair new device"
-                                subtitle: "Open interactive Bluetooth pairing assistant"
+                                title: "デバイスの追加"
+                                subtitle: "新しい Bluetooth デバイスをペアリング"
                                 showChevron: true
-                                onClicked: Quickshell.execDetached(["kitty", "--title", "Bluetooth pairing",
+                                onClicked: Quickshell.execDetached(["kitty", "--title", "Bluetooth ペアリング",
                                     "bluetoothctl", "--agent", "KeyboardDisplay"])
                             }
 
                             SettingsCard {
                                 Layout.fillWidth: true
-                                position: "bottom"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "view-refresh-symbolic"
-                                title: "Refresh devices"
-                                subtitle: "Re-read controller state and paired peripherals"
+                                title: "デバイスの一覧を更新"
+                                subtitle: "アダプター状態とペアリング済み周辺機器を再取得"
                                 busy: bluetooth.running
                                 showChevron: true
                                 onClicked: { bluetooth.running = true; pairedDevices.running = true; connectedDevices.running = true; }
@@ -984,9 +1042,9 @@ Window {
                             visible: !!root.bluetoothError
                             Layout.fillWidth: true
                             text: root.bluetoothError
-                            color: LivePalette.color.error
-                            font.family: root.uiFont
-                            font.pixelSize: 13
+                            color: Theme.color.error
+                            font.family: Theme.font.ui
+                            font.pixelSize: 12
                             wrapMode: Text.Wrap
                         }
 
@@ -995,36 +1053,32 @@ Window {
                             spacing: 8
 
                             Text {
-                                Layout.leftMargin: 6
-                                text: "Saved devices"
-                                font.family: root.uiFont
+                                Layout.leftMargin: 2
+                                text: "ペアリング済みのデバイス"
+                                font.family: Theme.font.ui
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                color: LivePalette.color.primary
+                                color: Theme.color.onSurface
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 3
+                                spacing: 4
 
                                 Repeater {
                                     model: root.bluetoothDevices
                                     delegate: SettingsCard {
                                         required property var modelData
                                         required property int index
-                                        readonly property int totalCount: root.bluetoothDevices.length
                                         readonly property bool isConnected: root.isBluetoothConnected(modelData[1])
                                         readonly property bool isWorking: connectBluetooth.running && connectBluetooth.address === modelData[1]
                                         Layout.fillWidth: true
-                                        fontFamily: root.uiFont
-                                        position: totalCount === 1 ? "single"
-                                            : index === 0 ? "top"
-                                            : index === totalCount - 1 ? "bottom" : "middle"
-                                        iconName: "bluetooth-symbolic"
+                                        fontFamily: Theme.font.ui
+                                        iconName: "bluetooth-active-symbolic"
                                         title: modelData[2]
-                                        subtitle: isConnected ? "Connected · Tap to disconnect" : modelData[1]
-                                        badge: isWorking ? (connectBluetooth.action === "disconnect" ? "Disconnecting…" : "Connecting…")
-                                             : isConnected ? "Connected" : ""
+                                        subtitle: isConnected ? "接続済み · クリックで切断" : modelData[1]
+                                        badge: isWorking ? (connectBluetooth.action === "disconnect" ? "切断中..." : "接続中...")
+                                             : isConnected ? "接続済み" : ""
                                         showChevron: !isConnected && !isWorking
                                         active: isConnected
                                         busy: connectBluetooth.running
@@ -1040,11 +1094,11 @@ Window {
 
                             Text {
                                 visible: root.bluetoothDevices.length === 0
-                                Layout.leftMargin: 6
-                                text: "No paired devices yet."
-                                font.family: root.uiFont
+                                Layout.leftMargin: 2
+                                text: "ペアリング済みのデバイスはありません。"
+                                font.family: Theme.font.ui
                                 font.pixelSize: 13
-                                color: LivePalette.color.onSurfaceVariant
+                                color: Theme.color.onSurfaceMuted
                             }
                         }
                     }
@@ -1053,31 +1107,31 @@ Window {
                     ColumnLayout {
                         visible: root.safePage === 2
                         Layout.fillWidth: true
-                        spacing: 18
+                        spacing: 16
 
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 8
 
                             Text {
-                                Layout.leftMargin: 6
-                                text: "Sound"
-                                font.family: root.uiFont
+                                Layout.leftMargin: 2
+                                text: "サウンド"
+                                font.family: Theme.font.ui
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                color: LivePalette.color.primary
+                                color: Theme.color.onSurface
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 3
+                                spacing: 4
 
                                 Rectangle {
                                     Layout.fillWidth: true
                                     radius: Theme.shape.controlRadius
                                     border.width: 1
                                     border.color: Theme.color.outlineVariant
-                                    color: LivePalette.color.surfaceContainer
+                                    color: Theme.color.surfaceCard
                                     implicitHeight: audioCardCol.implicitHeight + 32
 
                                     ColumnLayout {
@@ -1089,38 +1143,32 @@ Window {
                                             Layout.fillWidth: true
                                             spacing: 14
 
-                                            Rectangle {
-                                                width: 40; height: 40; radius: 20
-                                                color: LivePalette.color.primaryContainer
-                                                SymbolIcon {
-                                                    anchors.centerIn: parent
-                                                    implicitWidth: 20; implicitHeight: 20
-                                                    iconName: root.volumeMuted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                                                    tint: LivePalette.color.primary
-                                                }
+                                            FluentIcon {
+                                                implicitWidth: 19; implicitHeight: 19
+                                                name: root.volumeMuted ? "volume-mute" : "volume-3"
+                                                tint: Theme.color.onSurface
                                             }
                                             ColumnLayout {
                                                 Layout.fillWidth: true
                                                 spacing: 2
                                                 Text {
                                                     Layout.fillWidth: true
-                                                    font.family: root.uiFont
-                                                    text: "Media volume"
-                                                    color: LivePalette.color.onSurface
-                                                    font.pixelSize: 15
-                                                    font.weight: Font.Medium
+                                                    font.family: Theme.font.ui
+                                                    text: "音量"
+                                                    color: Theme.color.onSurface
+                                                    font.pixelSize: 14
                                                 }
                                                 Text {
                                                     Layout.fillWidth: true
-                                                    font.family: root.uiFont
-                                                    text: root.volumeMuted ? "Muted" : root.volumePercent + "%"
-                                                    color: LivePalette.color.onSurfaceVariant
-                                                    font.pixelSize: 13
+                                                    font.family: Theme.font.ui
+                                                    text: root.volumeMuted ? "ミュート" : root.volumePercent + "%"
+                                                    color: Theme.color.onSurfaceMuted
+                                                    font.pixelSize: 12
                                                 }
                                             }
                                             Item { Layout.fillWidth: true }
                                             SettingsActionButton {
-                                                text: root.volumeMuted ? "Unmute" : "Mute"
+                                                text: root.volumeMuted ? "ミュート解除" : "ミュート"
                                                 onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
                                             }
                                         }
@@ -1137,11 +1185,10 @@ Window {
 
                                 SettingsCard {
                                     Layout.fillWidth: true
-                                    position: "bottom"
-                                    fontFamily: root.uiFont
-                                    iconName: "multimedia-volume-control-symbolic"
-                                    title: "PipeWire audio mixer"
-                                    subtitle: "Configure output devices, input microphones, and per-app levels"
+                                    fontFamily: Theme.font.ui
+                                    iconName: "audio-volume-high-symbolic"
+                                    title: "音量ミキサー"
+                                    subtitle: "出力デバイス、入力マイク、アプリごとの音量を設定"
                                     showChevron: true
                                     onClicked: Quickshell.execDetached(["pavucontrol"])
                                 }
@@ -1153,18 +1200,20 @@ Window {
                             spacing: 8
 
                             Text {
-                                Layout.leftMargin: 6
-                                text: "Display"
-                                font.family: root.uiFont
+                                Layout.leftMargin: 2
+                                text: "ディスプレイ"
+                                font.family: Theme.font.ui
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                                color: LivePalette.color.primary
+                                color: Theme.color.onSurface
                             }
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                radius: Theme.shape.cardRadius
-                                color: LivePalette.color.surfaceContainer
+                                radius: Theme.shape.controlRadius
+                                border.width: 1
+                                border.color: Theme.color.outlineVariant
+                                color: Theme.color.surfaceCard
                                 implicitHeight: dispCardCol.implicitHeight + 32
 
                                 ColumnLayout {
@@ -1176,32 +1225,26 @@ Window {
                                         Layout.fillWidth: true
                                         spacing: 14
 
-                                        Rectangle {
-                                            width: 40; height: 40; radius: 20
-                                            color: LivePalette.color.primaryContainer
-                                            SymbolIcon {
-                                                anchors.centerIn: parent
-                                                implicitWidth: 20; implicitHeight: 20
-                                                iconName: "display-brightness-symbolic"
-                                                tint: LivePalette.color.primary
-                                            }
+                                        FluentIcon {
+                                            implicitWidth: 19; implicitHeight: 19
+                                            name: "brightness"
+                                            tint: Theme.color.onSurface
                                         }
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 2
                                             Text {
-                                                font.family: root.uiFont
-                                                text: "Brightness level (" + (root.screen?.name ?? "Monitor") + ")"
-                                                color: LivePalette.color.onSurface
-                                                font.pixelSize: 15
-                                                font.weight: Font.Medium
+                                                font.family: Theme.font.ui
+                                                text: "明るさ (" + (root.screen?.name ?? "ディスプレイ") + ")"
+                                                color: Theme.color.onSurface
+                                                font.pixelSize: 14
                                             }
                                             Text {
-                                                font.family: root.uiFont
-                                                text: readBrightness.running && root.brightness < 0 ? "Checking DDC/CI & backlight…"
-                                                    : root.brightness >= 0 ? root.brightness + "%" : "Unavailable on this display"
-                                                color: LivePalette.color.onSurfaceVariant
-                                                font.pixelSize: 13
+                                                font.family: Theme.font.ui
+                                                text: readBrightness.running && root.brightness < 0 ? "ディスプレイの輝度制御を確認中..."
+                                                    : root.brightness >= 0 ? root.brightness + "%" : "このディスプレイでは利用できません"
+                                                color: Theme.color.onSurfaceMuted
+                                                font.pixelSize: 12
                                             }
                                         }
                                     }
@@ -1234,148 +1277,94 @@ Window {
                         }
                     }
 
-                    // ================= PAGE 3: MAINTENANCE / SYSTEM =================
+                    // ================= PAGE 3: PERSONALIZATION & SYSTEM =================
                     ColumnLayout {
                         visible: root.safePage === 3
                         Layout.fillWidth: true
-                        spacing: 8
+                        spacing: 12
 
                         Text {
-                            Layout.leftMargin: 6
-                            text: "Super key (Windows key)"
-                            font.family: root.uiFont
+                            Layout.leftMargin: 2
+                            text: "デスクトップとタスクバー"
+                            font.family: Theme.font.ui
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
-                            color: LivePalette.color.primary
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            radius: Theme.shape.cardRadius
-                            color: LivePalette.color.surfaceContainer
-                            implicitHeight: superCardCol.implicitHeight + 32
-
-                            ColumnLayout {
-                                id: superCardCol
-                                anchors { fill: parent; margins: 16 }
-                                spacing: 12
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 14
-
-                                    Rectangle {
-                                        width: 40; height: 40; radius: 20
-                                        color: LivePalette.color.primaryContainer
-                                        SymbolIcon {
-                                            anchors.centerIn: parent
-                                            implicitWidth: 20; implicitHeight: 20
-                                            iconName: root.superKeyAction === "actionhub"
-                                                ? "view-app-grid-symbolic" : "focus-windows-symbolic"
-                                            tint: LivePalette.color.primary
-                                        }
-                                    }
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 2
-                                        Text {
-                                            font.family: root.uiFont
-                                            text: "Super キー単押しアクション"
-                                            color: LivePalette.color.onSurface
-                                            font.pixelSize: 15
-                                            font.weight: Font.Medium
-                                        }
-                                        Text {
-                                            font.family: root.uiFont
-                                            text: root.superKeyAction === "overview"
-                                                ? "全モニターのワークスペースとウィンドウ一覧を表示"
-                                                : root.superKeyAction === "actionhub"
-                                                    ? "OCR・翻訳・Drop Shelf などを1キーで即起動"
-                                                    : "Super キー単押しを無効化"
-                                            color: LivePalette.color.onSurfaceVariant
-                                            font.pixelSize: 12
-                                        }
-                                    }
-                                }
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-                                    Repeater {
-                                        model: [
-                                            { mode: "overview",  label: "Overview",   icon: "focus-windows-symbolic" },
-                                            { mode: "actionhub", label: "Action Hub", icon: "view-app-grid-symbolic" },
-                                            { mode: "none",      label: "OFF",        icon: "window-close-symbolic" }
-                                        ]
-                                        delegate: SettingsActionButton {
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            primary: root.superKeyAction === modelData.mode
-                                            iconName: modelData.icon
-                                            text: modelData.label
-                                            onClicked: root.setSuperKeyAction(modelData.mode)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Item { implicitHeight: 8 }
-
-                        Text {
-                            Layout.leftMargin: 6
-                            text: "System tools"
-                            font.family: root.uiFont
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            color: LivePalette.color.primary
+                            color: Theme.color.onSurface
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 3
+                            spacing: 4
+
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "folder-symbolic"
+                                title: "デスクトップ アイコンを表示"
+                                subtitle: "デスクトップ上にファイルやショートカットを表示"
+                                checked: root.desktopIcons
+                                onToggled: root.desktopIcons = !root.desktopIcons
+                            }
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "preferences-system-notifications-symbolic"
+                                title: "システム トレイ アイコンを表示"
+                                subtitle: "タスクバー右端の隠れたインジケーターを有効にする"
+                                checked: root.showTray
+                                onToggled: root.showTray = !root.showTray
+                            }
+                            ToggleRow {
+                                Layout.fillWidth: true
+                                iconName: "display-brightness-symbolic"
+                                title: "このモニターのウィンドウのみ表示"
+                                subtitle: "マルチモニター環境で各ディスプレイごとにタスクバー項目を分離"
+                                checked: root.taskbarCurrentMonitorOnly
+                                onToggled: root.taskbarCurrentMonitorOnly = !root.taskbarCurrentMonitorOnly
+                            }
+                        }
+
+                        Item { implicitHeight: 6 }
+
+                        Text {
+                            Layout.leftMargin: 2
+                            text: "システム ツール"
+                            font.family: Theme.font.ui
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            color: Theme.color.onSurface
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
 
                             SettingsCard {
                                 Layout.fillWidth: true
-                                position: "top"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "utilities-system-monitor-symbolic"
-                                title: "Task Manager (htop)"
-                                subtitle: "Monitor live CPU, memory, and running processes"
+                                title: "タスク マネージャー"
+                                subtitle: "CPU、メモリ、実行中のプロセスを表示 (htop)"
                                 showChevron: true
                                 onClicked: Quickshell.execDetached(["kitty", "-e", "htop"])
                             }
                             SettingsCard {
                                 Layout.fillWidth: true
-                                position: "middle"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "dialog-warning-symbolic"
-                                title: "Session errors (journalctl)"
-                                subtitle: "Inspect recent user session warnings and errors"
+                                title: "イベント ログ"
+                                subtitle: "最近のシステム警告とセッションエラーを確認"
                                 showChevron: true
-                                onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "Session errors",
+                                onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "イベント ログ",
                                     "journalctl", "--user", "-b", "-p", "warning", "-n", "80", "--no-pager"])
                             }
                             SettingsCard {
                                 Layout.fillWidth: true
-                                position: "middle"
-                                fontFamily: root.uiFont
-                                iconName: "software-update-available-symbolic"
-                                title: "Check system updates"
-                                subtitle: "List pending Arch Linux package updates"
-                                showChevron: true
-                                onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "Check system updates", "sh", "-c",
-                                    "if command -v checkupdates >/dev/null; then checkupdates; else echo 'Install pacman-contrib to check for updates.'; fi"])
-                            }
-                            SettingsCard {
-                                Layout.fillWidth: true
-                                position: "bottom"
-                                fontFamily: root.uiFont
+                                fontFamily: Theme.font.ui
                                 iconName: "view-refresh-symbolic"
-                                title: "Reload Quickshell"
-                                subtitle: "Restart the shell instance if needed"
+                                title: "Windows Update / パッケージ更新の確認"
+                                subtitle: "利用可能なシステム更新を確認"
                                 showChevron: true
-                                onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "exec", "qs -c main"])
+                                onClicked: Quickshell.execDetached(["kitty", "--hold", "--title", "更新の確認", "sh", "-c",
+                                    "if command -v checkupdates >/dev/null; then checkupdates; else echo 'checkupdates が見つかりません。'; fi"])
                             }
                         }
                     }
@@ -1384,12 +1373,13 @@ Window {
                     SystemAbout {
                         Layout.fillWidth: true
                         visible: root.safePage === 4
-                        fontFamily: root.uiFont
+                        fontFamily: Theme.font.ui
                     }
 
                     Item { height: 24 }
                 }
             }
+        }
         }
     }
 }

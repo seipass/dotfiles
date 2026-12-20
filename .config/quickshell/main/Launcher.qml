@@ -19,6 +19,7 @@ PanelWindow {
     property bool allAppsMode: false
     property bool powerPopupOpen: false
     property int pinnedPage: 0
+    property var recentFiles: []
     property var toolResult: ({})
     readonly property var toolMatch: searchInput.text.match(/^\/(calc|time|color|qr|weather)[ \t]+(.*)$/i)
     readonly property string mode: emojiMode ? "emoji" : toolMatch ? toolMatch[1].toLowerCase() : ""
@@ -139,15 +140,62 @@ PanelWindow {
         return pinnedAllEntries.slice(p * 18, p * 18 + 18);
     }
 
+    // Load real recent files from Desktop/Downloads/Documents for authentic Windows 11 "Recommended" list
+    Process {
+        id: recentFilesProc
+        command: ["python3", "-c",
+            "import os, json, time\n"
+            + "now = time.time()\n"
+            + "dirs = [os.path.expanduser(d) for d in ('~/Desktop', '~/Downloads', '~/Documents', '~/Pictures')]\n"
+            + "items = []\n"
+            + "for d in dirs:\n"
+            + "  if not os.path.isdir(d): continue\n"
+            + "  try:\n"
+            + "    for name in os.listdir(d):\n"
+            + "      if name.startswith('.'): continue\n"
+            + "      p = os.path.join(d, name)\n"
+            + "      if os.path.isfile(p):\n"
+            + "        st = os.stat(p)\n"
+            + "        items.append((st.st_mtime, name, p))\n"
+            + "  except OSError: pass\n"
+            + "items.sort(reverse=True)\n"
+            + "out = []\n"
+            + "for mt, name, p in items[:6]:\n"
+            + "  diff = max(0, int(now - mt))\n"
+            + "  if diff < 60: ago = 'たった今'\n"
+            + "  elif diff < 3600: ago = f'{diff // 60} 分前'\n"
+            + "  elif diff < 86400: ago = f'{diff // 3600} 時間前'\n"
+            + "  elif diff < 172800: ago = '昨日'\n"
+            + "  else: ago = time.strftime('%Y/%m/%d', time.localtime(mt))\n"
+            + "  ext = os.path.splitext(name)[1].lower()\n"
+            + "  icon = 'image-x-generic' if ext in ('.png','.jpg','.jpeg','.webp','.gif') else ('video-x-generic' if ext in ('.mp4','.mkv','.webm') else ('application-pdf' if ext=='.pdf' else 'text-x-generic'))\n"
+            + "  out.append({'kind':'file', 'name':name, 'sub':ago, 'path':p, 'icon':icon})\n"
+            + "print(json.dumps(out))\n"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(this.text.trim());
+                    if (Array.isArray(parsed)) launcherWindow.recentFiles = parsed;
+                } catch (_) {}
+            }
+        }
+    }
+
     property var recommendedEntries: {
+        const res = [];
+        for (const f of recentFiles) {
+            if (res.length >= 6) break;
+            res.push(f);
+        }
         const pinnedSet = {};
         for (const p of pinnedAllEntries.slice(0, 18)) pinnedSet[p.id] = true;
-        const rec = [];
         for (const app of allApplications) {
-            if (rec.length >= 6) break;
-            if (app && !pinnedSet[app.id]) rec.push(app);
+            if (res.length >= 6) break;
+            if (app && !pinnedSet[app.id]) {
+                res.push({ kind: "app", name: app.name || "", sub: "最近追加", icon: app.icon || "application-x-executable", entry: app });
+            }
         }
-        return rec;
+        return res;
     }
 
     property var filteredEntries: {
@@ -227,6 +275,7 @@ PanelWindow {
         appList.currentIndex = 0;
         launcherOpen = true;
         closing = false;
+        if (!recentFilesProc.running) recentFilesProc.running = true;
         if (emoji) toolDelay.restart();
         Qt.callLater(() => searchInput.forceActiveFocus());
     }
@@ -331,14 +380,14 @@ PanelWindow {
                 Layout.bottomMargin: 18
                 spacing: 20
 
-                // Windows 11 Start Search Pill (Height 36, full pill)
+                // Windows 11 Start Search Pill (Authentic 32px dark pill, subtle border, flipped magnifying glass)
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 36
-                    radius: 18
-                    color: "#1b1b1b"
+                    Layout.preferredHeight: 32
+                    radius: 16
+                    color: "#202020"
                     border.width: 1
-                    border.color: searchInput.activeFocus ? "#5560cdff" : "#22ffffff"
+                    border.color: searchInput.activeFocus ? "#42ffffff" : "#22ffffff"
                     clip: true
 
                     FluentIcon {
@@ -633,13 +682,13 @@ PanelWindow {
                                             text: recTile.modelData.name || ""
                                             font.family: Theme.font.ui
                                             font.pixelSize: 12
-                                            font.weight: Font.Medium
+                                            font.weight: Font.Normal
                                             color: Theme.color.onSurface
                                             elide: Text.ElideRight
                                         }
                                         Text {
                                             Layout.fillWidth: true
-                                            text: recTile.modelData.genericName || recTile.modelData.comment || "よく使うアプリ"
+                                            text: recTile.modelData.sub || "最近使用"
                                             font.family: Theme.font.ui
                                             font.pixelSize: 11
                                             color: Theme.color.onSurfaceMuted
@@ -651,7 +700,14 @@ PanelWindow {
                                 MouseArea {
                                     id: recMouse
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: launcherWindow.launchEntry(recTile.modelData)
+                                    onClicked: {
+                                        if (recTile.modelData.kind === "file" && recTile.modelData.path) {
+                                            launcherWindow.closeLauncher();
+                                            Quickshell.execDetached(["xdg-open", recTile.modelData.path]);
+                                        } else if (recTile.modelData.entry) {
+                                            launcherWindow.launchEntry(recTile.modelData.entry);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -875,8 +931,8 @@ PanelWindow {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 36
-                    anchors.rightMargin: 36
+                    anchors.leftMargin: 48
+                    anchors.rightMargin: 48
                     spacing: 8
 
                     // User Account Button
@@ -933,36 +989,7 @@ PanelWindow {
 
                     Item { Layout.fillWidth: true }
 
-                    // Folders / Settings shortcuts (Windows 11 Start Footer optional icons)
-                    Rectangle {
-                        width: 40; height: 40; radius: Theme.shape.controlRadius
-                        color: filesBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
-                        FluentIcon { anchors.centerIn: parent; implicitWidth: 17; implicitHeight: 17; name: "folder"; tint: Theme.color.onSurface }
-                        MouseArea {
-                            id: filesBtnMouse
-                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                launcherWindow.closeLauncher();
-                                Quickshell.execDetached(["dolphin", Quickshell.env("HOME")]);
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 40; height: 40; radius: Theme.shape.controlRadius
-                        color: settingsBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
-                        FluentIcon { anchors.centerIn: parent; implicitWidth: 17; implicitHeight: 17; name: "settings"; tint: Theme.color.onSurface }
-                        MouseArea {
-                            id: settingsBtnMouse
-                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                launcherWindow.closeLauncher();
-                                if (launcherWindow.shellState) launcherWindow.shellState.openSettings(launcherWindow.screen);
-                            }
-                        }
-                    }
-
-                    // Power Menu Button
+                    // Authentic Windows 11 Start Footer: Clean Power Button Only
                     Rectangle {
                         width: 40; height: 40; radius: Theme.shape.controlRadius
                         color: launcherWindow.powerPopupOpen ? Theme.color.surfaceActive : (powerBtnMouse.containsMouse ? Theme.color.surfaceHover : "transparent")

@@ -94,14 +94,14 @@ PanelWindow {
         Rectangle {
             id: railDropHintCard
             anchors.fill: parent
-            radius: 20
+            radius: 8
             color: railDropArea.containsDrag ? LivePalette.color.primary : LivePalette.color.primaryContainer
             opacity: railDropHintWin.shown ? 1.0 : 0.0
             scale: railDropHintWin.shown ? 1.0 : 0.88
             transformOrigin: Item.Left
             clip: true
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
             Row {
@@ -193,13 +193,13 @@ PanelWindow {
         Rectangle {
             id: recPill
             anchors.fill: parent
-            radius: recMouse.pressed ? 10 : 16
+            radius: 4
             color: LivePalette.color.errorContainer
             opacity: recHudWindow.activeRec ? 1.0 : 0.0
             scale: recMouse.pressed ? 0.92 : (recHudWindow.activeRec ? (recMouse.containsMouse ? 1.04 : 1.0) : 0.85)
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
             Row {
                 id: recRow
@@ -260,12 +260,12 @@ PanelWindow {
         focusable: false
         Rectangle {
             anchors.fill: parent
-            radius: alertMouse.pressed ? 10 : (alerts.opened ? 11 : height / 2)
+            radius: 4
             color: alerts.opened ? LivePalette.color.primaryContainer : LivePalette.color.surface
             scale: alertMouse.pressed ? 0.90 : (alertMouse.containsMouse ? 1.04 : 1.0)
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
             Rectangle {
                 anchors.fill: parent
@@ -286,7 +286,7 @@ PanelWindow {
                 scale: hasUnread ? 1.0 : 0.0
                 visible: scale > 0.01
                 color: LivePalette.color.primary
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             }
             MouseArea {
                 id: alertMouse
@@ -337,7 +337,7 @@ PanelWindow {
                 Layout.preferredHeight: 40
 
                 scale: launcherBtnMouse.pressed ? 0.88 : (launcherBtnMouse.containsMouse ? 1.05 : 1.0)
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 MaterialCookie {
                     anchors.fill: parent
@@ -349,10 +349,10 @@ PanelWindow {
                             ? LivePalette.color.primaryContainer
                             : LivePalette.color.surfaceContainerHigh)
                     Behavior on morph {
-                        NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
+                        NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
                     }
                     Behavior on rotation {
-                        NumberAnimation { duration: Theme.motion.spatialSlow; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                        NumberAnimation { duration: Theme.motion.spatialSlow; easing.type: Easing.OutCubic}
                     }
                     Behavior on fillColor { ColorAnimation { duration: Theme.motion.fast } }
                 }
@@ -383,7 +383,7 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 184
-                radius: 20
+                radius: 8
                 color: LivePalette.color.surfaceContainer
 
                 WheelHandler {
@@ -423,16 +423,16 @@ PanelWindow {
                             anchors.centerIn: parent
                             width: 32
                             height: 32
-                            radius: workspaceMouse.pressed ? 11 : 16
+                            radius: 4
                             color: workspaceMouse.containsMouse
                                 ? LivePalette.color.surfaceContainerHigh : "transparent"
                             scale: workspaceMouse.pressed ? 0.88 : (workspaceMouse.containsMouse ? 1.08 : 1.0)
 
                             Behavior on radius {
-                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                             }
                             Behavior on scale {
-                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast }
+                                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                             }
                             Behavior on color {
                                 ColorAnimation {
@@ -545,13 +545,13 @@ PanelWindow {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: trayMouse.pressed ? 8 : 14
+                            radius: 4
                             color: LivePalette.color.surfaceContainerHigh
                             opacity: trayMouse.pressed ? 1.0 : (trayMouse.containsMouse ? 0.9 : 0)
                             scale: trayMouse.pressed ? 0.90 : 1.0
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         }
 
                         IconImage {
@@ -559,7 +559,7 @@ PanelWindow {
                             source: trayEntry.modelData.icon
                             implicitSize: 22
                             scale: trayMouse.pressed ? 0.86 : (trayMouse.containsMouse ? 1.10 : 1.0)
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         }
 
                         MouseArea {
@@ -606,14 +606,14 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
-                radius: toolsMouse.pressed ? 11 : (tools.opened ? 13 : 20)
+                radius: 4
                 color: tools.dockOccupied
                     ? LivePalette.color.primary
                     : (tools.opened ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer)
                 scale: toolsMouse.pressed ? 0.90 : (toolsMouse.containsMouse ? 1.05 : 1.0)
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Rectangle {
                     anchors.fill: parent
@@ -646,14 +646,14 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
-                radius: powerMouse.pressed ? 11 : (powerMenu.opened ? 13 : 20)
+                radius: 4
                 color: powerMenu.opened ? LivePalette.color.errorContainer : LivePalette.color.surfaceContainer
                 scale: powerMouse.pressed ? 0.90 : (powerMouse.containsMouse ? 1.05 : 1.0)
                 border.width: 0
 
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Rectangle {
                     anchors.fill: parent

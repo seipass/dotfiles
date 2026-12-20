@@ -8,7 +8,7 @@ Item {
     id: root
     property var player
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
     readonly property bool playing: !!(root.player && root.player.isPlaying)
 
@@ -95,7 +95,7 @@ Item {
             visible: !!root.player
             Layout.preferredWidth: 20
             Layout.preferredHeight: 20
-            radius: playBtnMouse.pressed ? 5 : (root.playing ? 6 : 10)
+            radius: 4
             color: root.playing ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
             opacity: root.player && root.player.canTogglePlaying ? 1 : 0.45
             scale: playBtnMouse.pressed ? 0.88 : (playBtnMouse.containsMouse ? 1.06 : 1.0)

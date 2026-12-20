@@ -115,8 +115,7 @@ PanelWindow {
         property: "desiredPanelWidth"
         to: root.defaultPanelWidth
         duration: Theme.motion.spatial
-        easing.type: Easing.OutBack
-        easing.overshoot: Theme.motion.overshootGentle
+        easing.type: Easing.OutCubic
         onStopped: {
             root.savePanelWidth();
             root.flushDockWidth();
@@ -634,6 +633,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: opened && !captureHidden && (detailPage === "Daily Tools" || detailPage === "Clipboard" || detailPage === "Drop Shelf" || detailPage === "Bar & Weather") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "win11-acrylic"
     mask: (root.opened && !root.captureHidden) ? (root.alertsOnly ? null : panelInput) : emptyInput
     Region { id: panelInput; item: panel }
     Region { id: emptyInput; width: 0; height: 0 }
@@ -687,10 +687,10 @@ PanelWindow {
                 easing.type: Easing.OutCubic
             }
         }
-        x: root.alertsOnly ? (parent.width - panelWidth - 8) : Theme.shape.railWidth
+        x: root.alertsOnly ? (parent.width - panelWidth - 12) : 12
         anchors.top: parent.top
-        anchors.topMargin: root.alertsOnly ? Theme.shape.islandReservation : 0
-        height: root.alertsOnly ? Math.min(560, parent.height - y - 12) : parent.height
+        anchors.topMargin: 12
+        height: root.alertsOnly ? Math.min(560, parent.height - Theme.shape.taskbarHeight - 24) : (parent.height - Theme.shape.taskbarHeight - 24)
         width: root.alertsOnly ? panelWidth : (slideWidth + activeConcave)
         clip: !root.alertsOnly
     }
@@ -712,16 +712,14 @@ PanelWindow {
                 enabled: root.alertsOnly
                 NumberAnimation {
                     duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: root.opened ? Theme.motion.overshootGentle : 0
+                    easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
                 }
             }
             Behavior on y {
                 enabled: root.alertsOnly
                 NumberAnimation {
                     duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                    easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: root.opened ? Theme.motion.overshootGentle : 0
+                    easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
                 }
             }
         }
@@ -733,8 +731,7 @@ PanelWindow {
             enabled: root.alertsOnly
             NumberAnimation {
                 duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.opened ? Theme.motion.overshootStandard : 0
+                easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
             }
         }
 
@@ -868,7 +865,7 @@ PanelWindow {
             }
             SequentialAnimation {
                 NumberAnimation { target: toolsControl; property: "scale"; to: 0.992; duration: 110; easing.type: Easing.OutCubic }
-                NumberAnimation { target: toolsControl; property: "scale"; to: 1.0; duration: 280; easing.type: Easing.OutBack; easing.overshoot: 0.45 }
+                NumberAnimation { target: toolsControl; property: "scale"; to: 1.0; duration: 280; easing.type: Easing.OutCubic}
             }
         }
 
@@ -917,7 +914,7 @@ PanelWindow {
             palette.highlightedText: LivePalette.color.onSurface
             palette.placeholderText: LivePalette.color.onSurfaceVariant
 
-            FontLoader { id: toolsFont; source: "fonts/GoogleSansFlex.ttf" }
+            Item { id: toolsFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
 
             Keys.onEscapePressed: {
                 if (root.detailPage) root.navigateBack();
@@ -938,7 +935,7 @@ PanelWindow {
                         clip: false
                         visible: Layout.preferredWidth > 1 || backBtn.opacity > 0.01
                         Behavior on Layout.preferredWidth {
-                            NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                            NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                         }
                         HeaderIconButton {
                             id: backBtn
@@ -949,7 +946,7 @@ PanelWindow {
                             scale: root.detailPage ? 1.0 : 0.55
                             enabled: !!root.detailPage
                             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             onClicked: root.navigateBack()
                         }
                     }
@@ -963,7 +960,7 @@ PanelWindow {
                             id: headerMotion
                             property real fromX: 14
                             NumberAnimation { target: headerTitleCol; property: "opacity"; from: 0.35; to: 1.0; duration: Theme.motion.fast + 20; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: headerTx; property: "x"; from: headerMotion.fromX; to: 0; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                            NumberAnimation { target: headerTx; property: "x"; from: headerMotion.fromX; to: 0; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                         }
 
                         RowLayout {
@@ -997,7 +994,7 @@ PanelWindow {
                                     Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                                 }
                                 Behavior on opacity { NumberAnimation { duration: root.dockOccupied ? 220 : 140; easing.type: Easing.OutCubic } }
-                                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
+                                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic} }
 
                                 Row {
                                     id: pinnedBadgeRow
@@ -1042,12 +1039,12 @@ PanelWindow {
                             visible: !root.alertsOnly
                             width: 38
                             height: 38
-                            radius: pinMouse.pressed ? 10 : (root.pinned ? 12 : 19)
+                            radius: 4
                             color: root.pinned ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
                             scale: pinMouse.pressed ? 0.88 : (pinMouse.containsMouse ? 1.05 : 1.0)
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                             Rectangle {
                                 anchors.fill: parent
@@ -1070,8 +1067,7 @@ PanelWindow {
                                 Behavior on rotation {
                                     NumberAnimation {
                                         duration: Theme.motion.spatial
-                                        easing.type: Easing.OutBack
-                                        easing.overshoot: root.pinned ? 1.35 : 0.7
+                                        easing.type: Easing.OutCubic
                                     }
                                 }
                                 property real plungeY: 0
@@ -1081,7 +1077,7 @@ PanelWindow {
                             SequentialAnimation {
                                 id: pinPlungeAnim
                                 NumberAnimation { target: pinGlyph; property: "plungeY"; to: 2.6; duration: 110; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 0; duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                                NumberAnimation { target: pinGlyph; property: "plungeY"; to: 0; duration: 240; easing.type: Easing.OutCubic}
                             }
 
                             MouseArea {
@@ -1130,12 +1126,12 @@ PanelWindow {
                             NumberAnimation {
                                 target: pageContent; property: "scale"
                                 from: 0.962; to: 1.0
-                                duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle
+                                duration: Theme.motion.spatial; easing.type: Easing.OutCubic
                             }
                             NumberAnimation {
                                 target: pageOffset; property: "x"
                                 from: detailMotion.fromX; to: 0
-                                duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle
+                                duration: Theme.motion.spatial; easing.type: Easing.OutCubic
                             }
                         }
 
@@ -1205,7 +1201,7 @@ PanelWindow {
                                     implicitHeight: root.bluetoothDrawerOpen ? (btDrawerCol.implicitHeight + 22) : 0
                                     transform: Translate {
                                         y: root.bluetoothDrawerOpen ? 0 : -8
-                                        Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                                        Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     }
                                     Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic } }
                                     Behavior on opacity { NumberAnimation { duration: root.bluetoothDrawerOpen ? Theme.motion.fast + 40 : 110; easing.type: Easing.OutCubic } }
@@ -1276,10 +1272,10 @@ PanelWindow {
                                                 readonly property bool busy: root.btBusyAddress === modelData.address
                                                 Layout.fillWidth: true
                                                 implicitHeight: 38
-                                                radius: btDevMouse.pressed ? 10 : (connected ? 19 : 13)
+                                                radius: 4
                                                 color: connected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                                                 opacity: busy ? 0.6 : 1.0
-                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                                 RowLayout {
@@ -1363,12 +1359,12 @@ PanelWindow {
                                             required property var modelData
                                             Layout.fillWidth: true
                                             implicitHeight: 42
-                                            radius: modeMouse.pressed ? 10 : (modelData.active ? 21 : 15)
+                                            radius: 4
                                             color: modelData.active ? LivePalette.color.primary : LivePalette.color.surfaceContainer
                                             scale: modeMouse.pressed ? 0.94 : 1.0
-                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                             Rectangle {
                                                 anchors.fill: parent
@@ -1390,8 +1386,8 @@ PanelWindow {
                                                         ? (modeChip.modelData.key === "night" ? -16 : (modeChip.modelData.key === "dnd" ? -10 : 0))
                                                         : 0
                                                     tint: modeChip.modelData.active ? LivePalette.color.onPrimary : LivePalette.color.onSurfaceVariant
-                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                                    Behavior on rotation { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
@@ -1479,13 +1475,13 @@ PanelWindow {
                                                 required property var modelData
                                                 Layout.fillWidth: true
                                                 implicitHeight: 54
-                                                radius: capBtnMouse.pressed ? 11 : (modelData.isRec ? 24 : 18)
+                                                radius: 4
                                                 color: modelData.isRec ? LivePalette.color.errorContainer : LivePalette.color.surfaceContainer
                                                 scale: capBtnMouse.pressed ? 0.93 : 1.0
                                                 opacity: root.capturePending ? 0.55 : 1.0
-                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                                 Rectangle {
                                                     anchors.fill: parent; radius: parent.radius
@@ -1504,9 +1500,9 @@ PanelWindow {
                                                         scale: capBtnMouse.pressed ? 0.84 : (capBtnMouse.containsMouse ? 1.16 : 1.0)
                                                         transform: Translate {
                                                             y: capBtnMouse.containsMouse && !capBtnMouse.pressed ? -1.5 : 0
-                                                            Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                            Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                         }
-                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                         SequentialAnimation on opacity {
                                                             running: capBtn.modelData.isRec && root.opened
                                                             loops: Animation.Infinite
@@ -1520,7 +1516,7 @@ PanelWindow {
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         text: capBtn.modelData.label
-                                                        font.family: capBtn.modelData.isRec ? Theme.font.mono : "Google Sans Flex"
+                                                        font.family: capBtn.modelData.isRec ? Theme.font.mono : "Noto Sans CJK JP"
                                                         font.pixelSize: 10
                                                         font.weight: capBtn.modelData.isRec ? Font.Bold : Font.Medium
                                                         color: capBtn.modelData.isRec ? LivePalette.color.error : LivePalette.color.onSurfaceVariant
@@ -1550,7 +1546,7 @@ PanelWindow {
                                 Rectangle {
                                     visible: !!root.activePlayer
                                     Layout.fillWidth: true
-                                    radius: 22
+                                    radius: 8
                                     color: root.activePlayer?.isPlaying
                                         ? LivePalette.color.primaryContainer
                                         : LivePalette.color.surfaceContainer
@@ -1566,7 +1562,7 @@ PanelWindow {
                                         ClippingRectangle {
                                             Layout.preferredWidth: 46
                                             Layout.preferredHeight: 46
-                                            radius: 14
+                                            radius: 6
                                             color: LivePalette.color.surfaceContainerHigh
 
                                             Image {
@@ -1610,20 +1606,20 @@ PanelWindow {
                                         Row {
                                             spacing: 4
                                             HeaderIconButton {
-                                                implicitWidth: 30; implicitHeight: 30; radius: 15
+                                                implicitWidth: 30; implicitHeight: 30; radius: 6
                                                 iconName: "media-skip-backward-symbolic"
                                                 label: "Previous track"
                                                 onClicked: if (root.activePlayer) root.activePlayer.previous()
                                             }
                                             Rectangle {
                                                 width: 34; height: 34
-                                                radius: playMouse.pressed ? 9 : (root.activePlayer?.isPlaying ? 10 : 17)
+                                                radius: 4
                                                 color: playMouse.pressed ? Qt.darker(LivePalette.color.primary, 1.12)
                                                      : playMouse.containsMouse ? Qt.lighter(LivePalette.color.primary, 1.08)
                                                      : LivePalette.color.primary
                                                 scale: playMouse.pressed ? 0.90 : (playMouse.containsMouse ? 1.05 : 1.0)
-                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+                                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                                 SymbolIcon {
                                                     anchors.centerIn: parent
@@ -1640,7 +1636,7 @@ PanelWindow {
                                                 }
                                             }
                                             HeaderIconButton {
-                                                implicitWidth: 30; implicitHeight: 30; radius: 15
+                                                implicitWidth: 30; implicitHeight: 30; radius: 6
                                                 iconName: "media-skip-forward-symbolic"
                                                 label: "Next track"
                                                 onClicked: if (root.activePlayer) root.activePlayer.next()
@@ -1652,7 +1648,7 @@ PanelWindow {
                                 // Mini Audio & Display Sliders (+ Mic Mute, Output Picker & App Mixer)
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    radius: 22
+                                    radius: 8
                                     color: LivePalette.color.surfaceContainer
                                     implicitHeight: controlsCol.implicitHeight + 28
 
@@ -1671,7 +1667,7 @@ PanelWindow {
                                                 spacing: 6
 
                                                 Rectangle {
-                                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+                                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 6
                                                     color: muteMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
                                                     SymbolIcon {
                                                         anchors.centerIn: parent
@@ -1711,13 +1707,13 @@ PanelWindow {
                                                 Rectangle {
                                                     visible: root.shellState?.micAvailable ?? false
                                                     implicitWidth: 28; implicitHeight: 24
-                                                    radius: micBtnMouse.pressed ? 7 : 12
+                                                    radius: 4
                                                     color: (root.shellState?.micMuted)
                                                         ? LivePalette.color.errorContainer
                                                         : (micBtnMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
                                                     scale: micBtnMouse.pressed ? 0.90 : 1.0
                                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                                     SymbolIcon {
                                                         anchors.centerIn: parent
@@ -1766,7 +1762,7 @@ PanelWindow {
                                                         iconName: "go-down-symbolic"
                                                         rotation: root.audioDrawerOpen ? 180 : 0
                                                         tint: root.audioDrawerOpen ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                                        Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                        Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                     }
                                                     MouseArea {
                                                         id: audioExpMouse
@@ -1818,7 +1814,7 @@ PanelWindow {
                                                     spacing: 6
                                                     transform: Translate {
                                                         y: root.audioDrawerOpen ? 0 : -8
-                                                        Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                                                        Behavior on y { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                     }
 
                                                 Text {
@@ -1836,11 +1832,11 @@ PanelWindow {
                                                         readonly property bool isCurrent: modelData.name === root.defaultSinkName
                                                         Layout.fillWidth: true
                                                         implicitHeight: 34
-                                                        radius: sinkRowMouse.pressed ? 9 : (isCurrent ? 17 : 12)
+                                                        radius: 4
                                                         color: isCurrent
                                                             ? LivePalette.color.primaryContainer
                                                             : (sinkRowMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
-                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                                         RowLayout {
@@ -1974,7 +1970,7 @@ PanelWindow {
                                                 spacing: 8
 
                                                 Rectangle {
-                                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+                                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 6
                                                     color: brightMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : "transparent"
                                                     SymbolIcon {
                                                         anchors.centerIn: parent
@@ -2054,7 +2050,7 @@ PanelWindow {
                                         color: globalDropArea.containsDrag
                                             ? LivePalette.color.primaryContainer
                                             : LivePalette.color.surfaceContainer
-                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                         ColumnLayout {
@@ -2086,7 +2082,7 @@ PanelWindow {
                                                     Rectangle {
                                                         Layout.preferredWidth: 28
                                                         Layout.preferredHeight: 28
-                                                        radius: 14
+                                                        radius: 6
                                                         color: globalDropArea.containsDrag
                                                             ? LivePalette.color.primary
                                                             : LivePalette.color.primaryContainer
@@ -2139,12 +2135,12 @@ PanelWindow {
                                                     Rectangle {
                                                         Layout.preferredWidth: 26
                                                         Layout.preferredHeight: 26
-                                                        radius: stripPasteM.pressed ? 8 : 13
+                                                        radius: 4
                                                         color: stripPasteM.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surface
                                                         scale: stripPasteM.pressed ? 0.90 : 1.0
-                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                         SymbolIcon {
                                                             anchors.centerIn: parent
                                                             implicitWidth: 12; implicitHeight: 12
@@ -2185,14 +2181,14 @@ PanelWindow {
                                                         readonly property bool isMissing: !!modelData.missing
                                                         Layout.fillWidth: true
                                                         Layout.fillHeight: true
-                                                        radius: miniChipMouse.pressed ? 9 : 13
+                                                        radius: 4
                                                         color: isCopied
                                                             ? LivePalette.color.primaryContainer
                                                             : (miniChipMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surface)
                                                         scale: miniChipMouse.pressed ? 0.94 : 1.0
-                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                                         Drag.dragType: Drag.Automatic
                                                         Drag.supportedActions: Qt.CopyAction
@@ -2522,12 +2518,12 @@ PanelWindow {
                                         readonly property bool selected: root.cfg && root.cfg.paletteMode === modelData.mode
                                         Layout.fillWidth: true
                                         implicitHeight: 112
-                                        radius: pMouse.pressed ? 14 : (selected ? 26 : 18)
+                                        radius: 4
                                         color: selected ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                                         scale: pMouse.pressed ? 0.95 : 1.0
-                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                         Rectangle {
                                             anchors.fill: parent; radius: parent.radius; color: LivePalette.color.onSurface
@@ -2541,7 +2537,7 @@ PanelWindow {
                                             spacing: 6
 
                                             Rectangle {
-                                                width: 34; height: 34; radius: 17
+                                                width: 34; height: 34; radius: 6
                                                 color: palTile.modelData.color
                                                 Text {
                                                     anchors.centerIn: parent
@@ -2551,7 +2547,7 @@ PanelWindow {
                                                     font.pixelSize: 15
                                                     font.weight: Font.Bold
                                                     color: "#1b2636"
-                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                                 }
                                             }
                                             Text {
@@ -2711,13 +2707,13 @@ PanelWindow {
                                             id: aiChip
                                             required property var modelData
                                             readonly property bool selected: root.cfg && root.cfg.quotaProvider === modelData.value
-                                            height: 32; radius: aiChipMouse.pressed ? 8 : (selected ? 10 : 16); width: aiChipRow.implicitWidth + 20
+                                            height: 32; radius: 4; width: aiChipRow.implicitWidth + 20
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant
                                             scale: aiChipMouse.pressed ? 0.92 : 1.0
-                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Row {
                                                 id: aiChipRow; anchors.centerIn: parent; spacing: 6
                                                 ProviderIcon { width: 13; height: 13; anchors.verticalCenter: parent.verticalCenter; providerId: aiChip.modelData.value; tint: aiChip.selected ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant }
@@ -2740,13 +2736,13 @@ PanelWindow {
                                             id: qiChip
                                             required property var modelData
                                             readonly property bool selected: !!(root.cfg && Number(root.cfg.quotaInterval) === modelData.value)
-                                            height: 30; radius: qiChipMouse.pressed ? 8 : (selected ? 9 : 15); width: qiTxt.implicitWidth + 22
+                                            height: 30; radius: 4; width: qiTxt.implicitWidth + 22
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant
                                             scale: qiChipMouse.pressed ? 0.92 : 1.0
-                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Text { id: qiTxt; anchors.centerIn: parent; text: qiChip.modelData.label; font.pixelSize: 11; font.weight: qiChip.selected ? Font.DemiBold : Font.Medium; color: qiChip.selected ? LivePalette.color.primary : LivePalette.color.onSurface }
                                             MouseArea { id: qiChipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.cfg) root.cfg.setQuotaInterval(qiChip.modelData.value) }
                                         }
@@ -2773,13 +2769,13 @@ PanelWindow {
                                             id: eqChip
                                             required property var modelData
                                             readonly property bool selected: root.cfg && root.cfg.earthquakeInterval === modelData.value
-                                            height: 32; radius: eqChipMouse.pressed ? 8 : (selected ? 10 : 16); width: eqTxt.implicitWidth + 22
+                                            height: 32; radius: 4; width: eqTxt.implicitWidth + 22
                                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                                             border.width: selected ? 0 : 1; border.color: LivePalette.color.outlineVariant
                                             scale: eqChipMouse.pressed ? 0.92 : 1.0
-                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Text { id: eqTxt; anchors.centerIn: parent; text: (eqChip.selected ? "✓ " : "") + eqChip.modelData.label; font.pixelSize: 12; font.weight: eqChip.selected ? Font.DemiBold : Font.Medium; color: eqChip.selected ? LivePalette.color.primary : LivePalette.color.onSurface }
                                             MouseArea { id: eqChipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.cfg) root.cfg.setEarthquakeInterval(eqChip.modelData.value) }
                                         }
@@ -2889,7 +2885,7 @@ PanelWindow {
                                         color: LivePalette.color.onSurface
                                         placeholderTextColor: LivePalette.color.onSurfaceVariant
                                         background: Rectangle {
-                                            radius: 14
+                                            radius: 6
                                             color: LivePalette.color.surfaceContainer
                                             border.width: weatherCityInput.activeFocus ? 2 : 1
                                             border.color: weatherCityInput.activeFocus ? LivePalette.color.primary : LivePalette.color.outlineVariant
@@ -2957,16 +2953,16 @@ PanelWindow {
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
                                     visible: Quickshell.screens.length > 1
-                                    radius: monFiltMouse.pressed ? 8 : (root.windowsCurrentMonitorOnly ? 10 : 14)
+                                    radius: 4
                                     implicitWidth: monFiltRow.implicitWidth + 14
                                     implicitHeight: 26
                                     color: root.windowsCurrentMonitorOnly
                                         ? LivePalette.color.primaryContainer
                                         : LivePalette.color.surfaceContainer
                                     scale: monFiltMouse.pressed ? 0.93 : 1.0
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                     Row {
                                         id: monFiltRow
@@ -3037,12 +3033,12 @@ PanelWindow {
                                         readonly property bool hovered: winMouse.containsMouse || winCloseMouse.containsMouse
                                         anchors.fill: parent
                                         anchors.margins: 4
-                                        radius: winMouse.pressed ? 11 : 16
+                                        radius: 4
                                         color: LivePalette.color.surfaceContainer
                                         clip: true
                                         scale: winMouse.pressed ? 0.94 : (hovered ? 1.02 : 1.0)
-                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -3098,7 +3094,7 @@ PanelWindow {
                                                 ? LivePalette.color.errorContainer
                                                 : Qt.alpha(LivePalette.color.surface, 0.84)
                                             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                             SymbolIcon {
@@ -3243,8 +3239,7 @@ PanelWindow {
                             Behavior on y {
                                 NumberAnimation {
                                     duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                                    easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                                    easing.overshoot: root.opened ? Theme.motion.overshootGentle : 0
+                                    easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
                                 }
                             }
 
@@ -3271,7 +3266,7 @@ PanelWindow {
                                     implicitHeight: 30; horizontalPadding: 12
                                     text: "Clear All"
                                     Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                     onClicked: {
                                         if (root.shellState) {
                                             root.shellState.notificationHistory = [];
@@ -3291,7 +3286,7 @@ PanelWindow {
                                     opacity: history.count === 0 ? 1 : 0
                                     scale: history.count === 0 ? 1 : 0.90
                                     Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                                     ColumnLayout {
                                         anchors.centerIn: parent; spacing: 8
                                         SymbolIcon { Layout.alignment: Qt.AlignHCenter; implicitWidth: 28; implicitHeight: 28; iconName: "notifications-disabled-symbolic"; tint: Qt.alpha(LivePalette.color.onSurfaceVariant, 0.4) }
@@ -3308,15 +3303,15 @@ PanelWindow {
                                     ScrollBar.vertical: ScrollBar { active: true }
                                 add: Transition {
                                     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-                                    NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
-                                    NumberAnimation { property: "x"; from: 20; to: 0; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                                    NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
+                                    NumberAnimation { property: "x"; from: 20; to: 0; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                                 }
                                 remove: Transition {
                                     NumberAnimation { property: "opacity"; to: 0; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
                                     NumberAnimation { property: "x"; to: 32; duration: Theme.motion.exit; easing.type: Easing.OutCubic }
                                 }
                                 displaced: Transition {
-                                    NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                                    NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                                 }
 
                                 delegate: Rectangle {
@@ -3325,11 +3320,11 @@ PanelWindow {
                                     required property int index
                                     width: history.width - 8
                                     implicitHeight: notifCol.implicitHeight + 22
-                                    radius: notifMouse.pressed ? 14 : 20
+                                    radius: 4
                                     color: LivePalette.color.surfaceContainer
                                     scale: notifMouse.pressed ? 0.97 : 1.0
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                     Rectangle {
                                         anchors.fill: parent
@@ -3419,16 +3414,16 @@ PanelWindow {
             anchors.bottomMargin: shown ? 16 : 6
             implicitHeight: 36
             implicitWidth: Math.min(parent.width - 28, dropPillRow.implicitWidth + 24)
-            radius: 18
+            radius: 6
             color: globalDropArea.containsDrag
                 ? LivePalette.color.primary
                 : (showUndo ? LivePalette.color.surfaceContainerHigh : LivePalette.color.primaryContainer)
             opacity: shown ? 1.0 : 0.0
             scale: shown ? 1.0 : 0.88
             visible: opacity > 0.01
-            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
             Row {
@@ -3463,7 +3458,7 @@ PanelWindow {
                     radius: 12
                     color: LivePalette.color.primary
                     scale: undoHomeM.pressed ? 0.92 : 1.0
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Text {
                         id: undoHomeTxt
                         anchors.centerIn: parent
@@ -3539,7 +3534,7 @@ PanelWindow {
             color: root.resizing ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
             opacity: root.resizing ? 0.95 : (resizeMouse.containsMouse ? 0.58 : 0.0)
             Behavior on width { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+            Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
         }
@@ -3558,7 +3553,7 @@ PanelWindow {
             opacity: root.resizing ? 1.0 : 0.0
             scale: root.resizing ? 1.0 : 0.86
             Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
             Text {
                 id: widthBadgeTxt
                 anchors.centerIn: parent

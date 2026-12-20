@@ -13,7 +13,7 @@ PanelWindow {
     property bool closing: false
     property bool calendarCollapsed: false
     property date displayedMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    property int focusMinutes: 25
+    property int focusMinutes: 30
 
     readonly property var notifications: shellState ? (shellState.notificationHistory || []) : []
     readonly property bool dnd: !!(shellState && shellState.doNotDisturb)
@@ -355,13 +355,13 @@ PanelWindow {
                         Rectangle {
                             width: 28; height: 28; radius: Theme.shape.controlRadius
                             color: prevM.containsMouse ? Theme.color.surfaceHover : "transparent"
-                            FluentIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; name: "chevron-up"; tint: Theme.color.onSurfaceVariant }
+                            FluentIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; name: "triangle-up"; tint: Theme.color.onSurfaceVariant }
                             MouseArea { id: prevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(-1) }
                         }
                         Rectangle {
                             width: 28; height: 28; radius: Theme.shape.controlRadius
                             color: nextM.containsMouse ? Theme.color.surfaceHover : "transparent"
-                            FluentIcon { anchors.centerIn: parent; implicitWidth: 12; implicitHeight: 12; name: "chevron-down"; tint: Theme.color.onSurfaceVariant }
+                            FluentIcon { anchors.centerIn: parent; implicitWidth: 11; implicitHeight: 11; name: "triangle-down"; tint: Theme.color.onSurfaceVariant }
                             MouseArea { id: nextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(1) }
                         }
                     }

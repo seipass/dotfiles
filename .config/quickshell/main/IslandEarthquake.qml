@@ -8,7 +8,7 @@ Item {
     property bool loading: false
     signal clicked()
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
     implicitWidth: Math.min(188, eqRow.implicitWidth + 6)
     implicitHeight: 26
@@ -36,7 +36,7 @@ Item {
         : LivePalette.color.onSurface
 
     scale: eqMouse.pressed ? 0.95 : 1.0
-    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
     Rectangle {
         anchors.fill: parent
@@ -57,7 +57,7 @@ Item {
         Rectangle {
             Layout.preferredWidth: 22
             Layout.preferredHeight: 22
-            radius: eqMouse.pressed ? 7 : 11
+            radius: 4
             color: root.badgeBg
             Behavior on radius { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }

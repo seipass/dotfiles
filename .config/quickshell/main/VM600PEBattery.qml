@@ -8,7 +8,7 @@ Item {
     id: root
     property var paletteColors: LivePalette.color
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
     implicitWidth: rowLay.implicitWidth

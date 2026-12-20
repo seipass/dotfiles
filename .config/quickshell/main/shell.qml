@@ -11,8 +11,6 @@ import QtQuick
 
 ShellRoot {
     id: root
-    FontLoader { id: headingFont; source: "fonts/Doto.ttf" }
-    FontLoader { id: mainFont; source: "fonts/GoogleSansFlex.ttf" }
     property var codexQuota: ({})
     property alias quotaProvider: settings.quotaProvider
     property alias quotaInterval: settings.quotaInterval

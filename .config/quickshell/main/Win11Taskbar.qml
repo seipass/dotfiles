@@ -653,58 +653,28 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 4
 
-            // 1. Windows 11 Start Button (Authentic 4-pane Fluent Blue Logo)
+            // 1. Windows 11 Start Button (Single Diagonal Gradient 4-Pane Official SVG)
             Rectangle {
                 id: startBtn
                 width: 40
                 height: 40
                 radius: Theme.shape.controlRadius
-                color: root.startOpen ? Theme.color.surfaceActive : (startMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
+                color: root.startOpen ? "#10ffffff" : (startMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
                 border.width: root.startOpen ? 1 : 0
-                border.color: Theme.color.outlineVariant
+                border.color: "#14ffffff"
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
-                Item {
+                Image {
                     anchors.centerIn: parent
-                    width: 21
-                    height: 21
-                    scale: startMouse.pressed ? 0.84 : 1.0
+                    width: 24
+                    height: 24
+                    source: Qt.resolvedUrl("icons/win11-start.svg")
+                    sourceSize.width: 48
+                    sourceSize.height: 48
+                    smooth: true
+                    mipmap: true
+                    scale: startMouse.pressed ? 0.85 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-
-                    Grid {
-                        anchors.fill: parent
-                        columns: 2
-                        spacing: 1.5
-
-                        Rectangle {
-                            width: 9.75; height: 9.75; radius: 1.2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#6ad9ff" }
-                                GradientStop { position: 1.0; color: "#32b3ff" }
-                            }
-                        }
-                        Rectangle {
-                            width: 9.75; height: 9.75; radius: 1.2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#45c2ff" }
-                                GradientStop { position: 1.0; color: "#1997f5" }
-                            }
-                        }
-                        Rectangle {
-                            width: 9.75; height: 9.75; radius: 1.2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#30b0ff" }
-                                GradientStop { position: 1.0; color: "#0078d4" }
-                            }
-                        }
-                        Rectangle {
-                            width: 9.75; height: 9.75; radius: 1.2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#1692f2" }
-                                GradientStop { position: 1.0; color: "#005fb8" }
-                            }
-                        }
-                    }
                 }
 
                 MouseArea {
@@ -719,27 +689,27 @@ PanelWindow {
                 }
             }
 
-            // 2. Windows 11 24H2 Clean Search Pill (216x32)
+            // 2. Windows 11 24H2 Authentic Search Pill (220x32, Elevated Charcoal + Flipped Magnifying Glass)
             Rectangle {
                 id: searchPill
-                width: 216
+                width: 220
                 height: 32
                 anchors.verticalCenter: parent.verticalCenter
                 radius: 16
-                color: searchPillMouse.containsMouse ? "#20ffffff" : "#14ffffff"
+                color: searchPillMouse.containsMouse ? "#e63b3b3b" : "#d92f2f2f"
                 border.width: 1
-                border.color: searchPillMouse.containsMouse ? "#2cffffff" : "#1affffff"
+                border.color: searchPillMouse.containsMouse ? "#32ffffff" : "#22ffffff"
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 13
+                    anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     spacing: 9
 
                     FluentIcon {
-                        implicitWidth: 15
-                        implicitHeight: 15
+                        implicitWidth: 16
+                        implicitHeight: 16
                         name: "search"
                         tint: Theme.color.onSurface
                     }
@@ -748,7 +718,7 @@ PanelWindow {
                         text: "検索"
                         font.family: Theme.font.ui
                         font.pixelSize: 13
-                        color: Theme.color.onSurfaceVariant
+                        color: "#d4d4d4"
                     }
                 }
 
@@ -764,41 +734,28 @@ PanelWindow {
                 }
             }
 
-            // 3. Windows 11 Layered Task View Button
+            // 3. Windows 11 Layered Task View Button (Official SVG)
             Rectangle {
                 id: taskViewBtn
                 width: 40
                 height: 40
                 radius: Theme.shape.controlRadius
                 color: (root.overviewController && root.overviewController.opened)
-                    ? Theme.color.surfaceActive
+                    ? "#10ffffff"
                     : (taskViewMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
-                // Authentic Win11 overlapping solid-gradient dual panes
-                Item {
+                Image {
                     anchors.centerIn: parent
-                    width: 21
-                    height: 17
+                    width: 22
+                    height: 22
+                    source: Qt.resolvedUrl("icons/win11-taskview.svg")
+                    sourceSize.width: 44
+                    sourceSize.height: 44
+                    smooth: true
+                    mipmap: true
                     scale: taskViewMouse.pressed ? 0.86 : 1.0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.fast } }
-
-                    // Rear dark-slate pane
-                    Rectangle {
-                        x: 0; y: 0; width: 14; height: 11; radius: 2.5
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#767676" }
-                            GradientStop { position: 1.0; color: "#525252" }
-                        }
-                    }
-                    // Front bright silver-white pane
-                    Rectangle {
-                        x: 6; y: 5; width: 15; height: 12; radius: 2.5
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#ffffff" }
-                            GradientStop { position: 1.0; color: "#c8d0d8" }
-                        }
-                    }
                 }
 
                 // Workspace indicator dot on hover
@@ -859,10 +816,10 @@ PanelWindow {
                     height: 40
                     radius: Theme.shape.controlRadius
                     color: isActive
-                        ? Theme.color.surfaceActive
+                        ? "#0effffff"
                         : (appMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
                     border.width: isActive ? 1 : 0
-                    border.color: Theme.color.outlineVariant
+                    border.color: "#12ffffff"
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                     // Subtle top specular highlight on active tile
@@ -870,7 +827,7 @@ PanelWindow {
                         visible: appTile.isActive
                         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 3; rightMargin: 3 }
                         height: 1
-                        color: "#1effffff"
+                        color: "#16ffffff"
                     }
 
                     // Multi-window subtle stacked backing edge (authentic Win11)
@@ -1053,7 +1010,7 @@ PanelWindow {
             // Japanese Windows 11 IME Indicator ("あ" / "A")
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 32
+                implicitWidth: 28
                 implicitHeight: 40
                 radius: Theme.shape.controlRadius
                 color: imeMouse.containsMouse ? Theme.color.surfaceHover : "transparent"

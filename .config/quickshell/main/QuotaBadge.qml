@@ -45,7 +45,7 @@ PanelWindow {
     focusable: false
     mask: root.opened ? null : badgeInput
     Region { id: badgeInput; item: badge }
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
 
     MouseArea {
         anchors.fill: parent
@@ -62,12 +62,12 @@ PanelWindow {
         y: 4
         width: badgeRow.implicitWidth + 20
         height: 32
-        radius: badgeMouse.pressed ? 10 : (root.opened ? 11 : 16)
+        radius: 4
         color: root.opened ? LivePalette.color.primaryContainer : LivePalette.color.surface
         scale: badgeMouse.pressed ? 0.92 : (badgeMouse.containsMouse ? 1.03 : 1.0)
-        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+        Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
         Rectangle {
             anchors.fill: parent
@@ -112,7 +112,7 @@ PanelWindow {
                             height: track.height
                             radius: 2
                             color: track.window && track.window.alert ? LivePalette.color.error : LivePalette.color.primary
-                            Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                            Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                         }
                     }
                 }
@@ -135,7 +135,7 @@ PanelWindow {
         width: 312
         y: root.opened ? 44 : 38
         height: details.implicitHeight + 36
-        radius: 24
+        radius: 8
         color: LivePalette.color.surfaceContainer
         opacity: root.opened ? 1 : 0
         scale: root.opened ? 1.0 : 0.90
@@ -144,15 +144,13 @@ PanelWindow {
         Behavior on y {
             NumberAnimation {
                 duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.opened ? Theme.motion.overshootGentle : 0
+                easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
             }
         }
         Behavior on scale {
             NumberAnimation {
                 duration: root.opened ? Theme.motion.spatial : Theme.motion.exit
-                easing.type: root.opened ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.opened ? Theme.motion.overshootStandard : 0
+                easing.type: root.opened ? Easing.OutCubic : Easing.OutCubic
             }
         }
         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
@@ -217,7 +215,7 @@ PanelWindow {
                 HeaderIconButton {
                     implicitWidth: 30
                     implicitHeight: 30
-                    radius: 15
+                    radius: 6
                     iconName: "view-refresh-symbolic"
                     label: "Refresh AI usage"
                     onClicked: root.refreshRequested()
@@ -239,16 +237,16 @@ PanelWindow {
                             ? (!root.preferredProvider || root.preferredProvider === "auto")
                             : (root.preferredProvider === modelData.id)
                         height: 28
-                        radius: provMouse.pressed ? 8 : (selected ? 10 : 14)
+                        radius: 4
                         width: provChipRow.implicitWidth + 18
                         color: selected ? LivePalette.color.primaryContainer : "transparent"
                         border.width: selected ? 0 : 1
                         border.color: LivePalette.color.outlineVariant
                         opacity: modelData.installed || selected ? 1.0 : 0.48
                         scale: provMouse.pressed ? 0.92 : 1.0
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         Rectangle {
                             anchors.fill: parent
@@ -340,7 +338,7 @@ PanelWindow {
                             height: parent.height
                             radius: 4
                             color: modelData.alert ? LivePalette.color.error : LivePalette.color.primary
-                            Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                            Behavior on width { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                         }
                     }
 
@@ -362,7 +360,7 @@ PanelWindow {
                 readonly property int availCount: bank ? Number(bank.available ?? 0) : 0
                 readonly property var creditList: bank && Array.isArray(bank.credits) ? bank.credits : []
                 Layout.fillWidth: true
-                radius: 16
+                radius: 6
                 color: LivePalette.color.surfaceContainerHigh
                 implicitHeight: bankCol.implicitHeight + 24
 
@@ -507,14 +505,14 @@ PanelWindow {
                             readonly property bool selected: Number(root.quotaInterval) === modelData.value
                             height: 24
                             width: intTxt.implicitWidth + 14
-                            radius: intMouse.pressed ? 7 : (selected ? 8 : 12)
+                            radius: 4
                             color: selected ? LivePalette.color.primaryContainer : "transparent"
                             border.width: selected ? 0 : 1
                             border.color: LivePalette.color.outlineVariant
                             scale: intMouse.pressed ? 0.92 : 1.0
-                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                             Rectangle {
                                 anchors.fill: parent

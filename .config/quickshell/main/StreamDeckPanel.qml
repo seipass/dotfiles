@@ -411,7 +411,7 @@ ScrollView {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: topBarCol.implicitHeight + 18
-            radius: 18
+            radius: 6
             color: LivePalette.color.surfaceContainer
 
             ColumnLayout {
@@ -443,9 +443,9 @@ ScrollView {
                     Rectangle {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
-                        radius: pwrMouse.pressed ? 9 : 14
+                        radius: 4
                         color: panel.serviceActive ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                         SymbolIcon {
                             anchors.centerIn: parent
                             implicitWidth: 14; implicitHeight: 14
@@ -467,9 +467,9 @@ ScrollView {
                     Rectangle {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
-                        radius: rstMouse.pressed ? 9 : 14
+                        radius: 4
                         color: LivePalette.color.surfaceContainerHigh
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                         SymbolIcon {
                             anchors.centerIn: parent
                             implicitWidth: 14; implicitHeight: 14
@@ -522,7 +522,7 @@ ScrollView {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: deckCol.implicitHeight + 18
-            radius: 20
+            radius: 8
             color: LivePalette.color.surfaceContainer
 
             ColumnLayout {
@@ -652,7 +652,7 @@ ScrollView {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: keyGrid.implicitHeight + 14
-                    radius: 16
+                    radius: 6
                     color: LivePalette.color.surface
 
                     GridLayout {
@@ -677,7 +677,7 @@ ScrollView {
 
                                 Layout.fillWidth: true
                                 implicitHeight: 50
-                                radius: keyMouse.pressed ? 8 : (selected ? 14 : 11)
+                                radius: 4
                                 scale: keyMouse.pressed ? 0.92 : (keyMouse.containsMouse ? 1.03 : 1.0)
                                 color: selected
                                     ? LivePalette.color.primaryContainer
@@ -687,8 +687,8 @@ ScrollView {
                                     ? LivePalette.color.primary
                                     : (spec.accent ? spec.accent : (spec.danger ? "#f2b8b5" : LivePalette.color.outlineVariant))
 
-                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                 ColumnLayout {
@@ -759,7 +759,7 @@ ScrollView {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: edCol.implicitHeight + 18
-            radius: 20
+            radius: 8
             color: LivePalette.color.surfaceContainer
 
             ColumnLayout {
@@ -853,7 +853,7 @@ ScrollView {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 32
-                    radius: 16
+                    radius: 6
                     color: LivePalette.color.surface
 
                     RowLayout {
@@ -944,7 +944,7 @@ ScrollView {
                                 readonly property bool isCurrent: panel.presetMatchesSelected(modelData.spec)
                                 Layout.fillWidth: true
                                 implicitHeight: 38
-                                radius: pMouse.pressed ? 10 : (isCurrent ? 18 : 13)
+                                radius: 4
                                 scale: pMouse.pressed ? 0.95 : 1.0
                                 color: isCurrent
                                     ? LivePalette.color.primaryContainer
@@ -952,8 +952,8 @@ ScrollView {
                                 border.width: isCurrent ? 1.5 : 1
                                 border.color: isCurrent ? LivePalette.color.primary : LivePalette.color.outlineVariant
 
-                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
 
                                 RowLayout {
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -1006,7 +1006,7 @@ ScrollView {
                                 readonly property bool active: panel.editKind === modelData.id
                                 Layout.fillWidth: true
                                 implicitHeight: 28
-                                radius: 14
+                                radius: 6
                                 color: active ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainerHigh
                                 Text {
                                     anchors.centerIn: parent
@@ -1158,9 +1158,9 @@ ScrollView {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 36
-                        radius: saveBtnMouse.pressed ? 12 : 18
+                        radius: 4
                         color: LivePalette.color.primary
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                         Text {
                             anchors.centerIn: parent
                             text: "保存"

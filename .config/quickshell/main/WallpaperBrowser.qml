@@ -63,7 +63,7 @@ ColumnLayout {
                 readonly property bool isActive: root.tabIndex === modelData.idx
                 Layout.fillWidth: true
                 height: 30
-                radius: 15
+                radius: 6
                 color: isActive ? LivePalette.color.primaryContainer
                                 : tabMouse.containsMouse ? LivePalette.color.surfaceContainerHigh
                                 : LivePalette.color.surfaceContainer
@@ -90,7 +90,7 @@ ColumnLayout {
 
         Rectangle {
             width: 30; height: 30
-            radius: 15
+            radius: 6
             color: refreshMouse.containsMouse ? LivePalette.color.surfaceContainerHigh : LivePalette.color.surfaceContainer
             border.width: 1
             border.color: Qt.alpha(LivePalette.color.onSurface, 0.08)
@@ -226,7 +226,7 @@ ColumnLayout {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 4
-                radius: wpMouse.pressed ? 10 : (tile.isSelected ? 20 : 14)
+                radius: 4
                 color: LivePalette.color.surfaceContainer
                 border.width: tile.isSelected ? 2 : 1
                 border.color: tile.isSelected ? LivePalette.color.primary
@@ -234,9 +234,9 @@ ColumnLayout {
                             : Qt.alpha(LivePalette.color.onSurface, 0.08)
                 clip: true
                 scale: wpMouse.pressed ? 0.95 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
                 Behavior on border.color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                 Image {
                     anchors.fill: parent

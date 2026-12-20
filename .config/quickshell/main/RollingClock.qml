@@ -33,7 +33,7 @@ Row {
             height: Math.ceil(Math.max(digitMetrics.height, currTxt.implicitHeight) + 4)
             clip: true
             Behavior on width {
-                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
             }
 
             onTargetCharChanged: {
@@ -84,8 +84,7 @@ Row {
                     from: slot.height * 0.72
                     to: 0
                     duration: Theme.motion.spatial
-                    easing.type: Easing.OutBack
-                    easing.overshoot: Theme.motion.overshootStandard
+                    easing.type: Easing.OutCubic
                 }
                 NumberAnimation {
                     target: currTxt
@@ -93,8 +92,7 @@ Row {
                     from: 0.88
                     to: 1.0
                     duration: Theme.motion.spatial
-                    easing.type: Easing.OutBack
-                    easing.overshoot: Theme.motion.overshootStandard
+                    easing.type: Easing.OutCubic
                 }
                 NumberAnimation {
                     target: currTxt

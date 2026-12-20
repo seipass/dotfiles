@@ -35,7 +35,7 @@ PanelWindow {
     readonly property bool canLaunchNew: !!(entry && entry.desktop)
     readonly property string uiFontFamily: uiFont.status === FontLoader.Ready ? uiFont.name : Theme.font.ui
 
-    FontLoader { id: uiFont; source: "fonts/GoogleSansFlex.ttf" }
+    Item { id: uiFont; visible: false; readonly property int status: 0; readonly property string name: "Noto Sans CJK JP" }
 
     function showTooltip(id, centerY) {
         if (menuOpen || !id) return;
@@ -148,8 +148,7 @@ PanelWindow {
         Behavior on scale {
             NumberAnimation {
                 duration: root.shown ? 170 : 100
-                easing.type: root.shown ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: root.shown ? 0.65 : 0
+                easing.type: root.shown ? Easing.OutCubic : Easing.OutCubic
             }
         }
 
@@ -288,7 +287,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 visible: root.menuOpen && root.entryWindows.length > 0
                 implicitHeight: winListCol.implicitHeight + 8
-                radius: 16
+                radius: 6
                 color: LivePalette.color.surfaceContainerHigh
 
                 ColumnLayout {
@@ -303,7 +302,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
-                            radius: winMouse.pressed ? 9 : 12
+                            radius: 4
                             color: modelData.activated
                                 ? Qt.alpha(LivePalette.color.primaryContainer, winMouse.containsMouse ? 0.95 : 0.72)
                                 : "transparent"
@@ -333,7 +332,7 @@ PanelWindow {
                                     height: winRow.modelData.activated ? 16 : 6
                                     radius: 1.5
                                     color: winRow.modelData.activated ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                    Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                    Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                                 }
 
                                 Text {
@@ -370,11 +369,11 @@ PanelWindow {
                                 Rectangle {
                                     Layout.preferredWidth: 26
                                     Layout.preferredHeight: 26
-                                    radius: closeWinMouse.pressed ? 8 : 13
+                                    radius: 4
                                     color: closeWinMouse.containsMouse ? LivePalette.color.errorContainer : "transparent"
                                     scale: closeWinMouse.pressed ? 0.88 : 1.0
-                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack } }
+                                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic } }
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                     SymbolIcon {
@@ -477,7 +476,7 @@ PanelWindow {
                                 Layout.preferredHeight: 28
                                 radius: 9
                                 scale: actionBtn.enabledState && actionMouse.containsMouse ? 1.08 : 1.0
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                 color: actionBtn.destructive
                                     ? Qt.alpha(LivePalette.color.error, 0.16)
                                     : (actionBtn.enabledState ? Qt.alpha(LivePalette.color.primaryContainer, 0.78) : "transparent")

@@ -341,7 +341,7 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: dx
                 anchors.verticalCenterOffset: index === 1 ? -2 : 2
-                width: 96; height: 64; radius: 14
+                width: 96; height: 64; radius: 6
                 rotation: angle
                 z: index === 1 ? 3 : index
                 color: LivePalette.color.surfaceContainerHigh
@@ -480,12 +480,12 @@ Item {
             Rectangle {
                 readonly property bool active: root.searchOpen || root.searchQuery.length > 0
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                radius: sToggleM.pressed ? 8 : (active ? 9 : 14)
+                radius: 4
                 color: active ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                 scale: sToggleM.pressed ? 0.90 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
                     anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
                     iconName: "system-search-symbolic"
@@ -504,12 +504,12 @@ Item {
             // List <-> Grid view toggle
             Rectangle {
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                radius: vToggleM.pressed ? 8 : (root.isGridView ? 9 : 14)
+                radius: 4
                 color: root.isGridView ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                 scale: vToggleM.pressed ? 0.90 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
                     anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
                     iconName: root.isGridView ? "view-list-symbolic" : "view-grid-symbolic"
@@ -524,12 +524,12 @@ Item {
             // Quick add inline input toggle
             Rectangle {
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                radius: qaM.pressed ? 8 : (root.quickAddOpen ? 9 : 14)
+                radius: 4
                 color: root.quickAddOpen ? LivePalette.color.primary : LivePalette.color.surfaceContainer
                 scale: qaM.pressed ? 0.90 : 1.0
-                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 SymbolIcon {
                     anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13
                     iconName: "list-add-symbolic"
@@ -566,7 +566,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 14
+                radius: 6
                 color: LivePalette.color.surfaceContainerHigh
 
                 RowLayout {
@@ -623,10 +623,10 @@ Item {
                 ? LivePalette.color.primaryContainer
                 : LivePalette.color.surfaceContainer
             scale: dragActive ? 1.015 : 1.0
-            Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
-            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+            Behavior on implicitHeight { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
+            Behavior on radius { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
             Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
             Row {
                 visible: !dropZone.dragActive && !root.dropFlash && root.rawItems.length > 0
@@ -657,8 +657,8 @@ Item {
                     height: dropZone.dragActive ? 34 : 28
                     radius: width / 2
                     color: dropZone.dragActive || root.dropFlash ? LivePalette.color.primary : LivePalette.color.surfaceContainerHigh
-                    Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
-                    Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+                    Behavior on width { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on height { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     SymbolIcon {
                         anchors.centerIn: parent
                         implicitWidth: 15; implicitHeight: 15
@@ -700,11 +700,11 @@ Item {
                 // Paste from Clipboard
                 Rectangle {
                     height: 28; width: pasteChipR.implicitWidth + 18
-                    radius: pasteM.pressed ? 8 : 14
+                    radius: 4
                     color: LivePalette.color.primaryContainer
                     scale: pasteM.pressed ? 0.94 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         id: pasteChipR; anchors.centerIn: parent; spacing: 5
                         SymbolIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 12; implicitHeight: 12; iconName: "edit-paste-symbolic"; tint: LivePalette.color.primary }
@@ -723,12 +723,12 @@ Item {
                 // Auto-pop toggle (auto-remove unpinned after drag-out)
                 Rectangle {
                     height: 28; width: autoPopR.implicitWidth + 18
-                    radius: apM.pressed ? 8 : (root.autoPopEnabled ? 10 : 14)
+                    radius: 4
                     color: root.autoPopEnabled ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                     scale: apM.pressed ? 0.94 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         id: autoPopR; anchors.centerIn: parent; spacing: 5
                         Rectangle {
@@ -763,12 +763,12 @@ Item {
                 // Auto-add screenshots / recordings toggle
                 Rectangle {
                     height: 28; width: autoCapR.implicitWidth + 18
-                    radius: acM.pressed ? 8 : (root.autoCaptureEnabled ? 10 : 14)
+                    radius: 4
                     color: root.autoCaptureEnabled ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                     scale: acM.pressed ? 0.94 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Row {
                         id: autoCapR; anchors.centerIn: parent; spacing: 5
                         Rectangle {
@@ -822,7 +822,7 @@ Item {
                     font.pixelSize: 12; leftPadding: 12; rightPadding: 10
                     color: LivePalette.color.onSurface
                     placeholderTextColor: LivePalette.color.onSurfaceVariant
-                    background: Rectangle { radius: 14; color: LivePalette.color.surfaceContainerHigh }
+                    background: Rectangle { radius: 6; color: LivePalette.color.surfaceContainerHigh }
                     Keys.onEscapePressed: root.quickAddOpen = false
                     onAccepted: {
                         if (text.trim() && root.shellState) {
@@ -862,7 +862,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 18
+                radius: 6
                 color: LivePalette.color.primaryContainer
 
                 RowLayout {
@@ -877,7 +877,7 @@ Item {
                         Layout.preferredWidth: 50
                         Layout.preferredHeight: 38
                         scale: fanDragMouse.pressed ? 0.92 : (fanDragMouse.containsMouse ? 1.06 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         Repeater {
                             model: root.selectedItems.slice(0, 3)
@@ -974,11 +974,11 @@ Item {
                         visible: root.selectedFileIds.length > 0
                         implicitHeight: 28
                         implicitWidth: zipBtnRow.implicitWidth + 14
-                        radius: zipM.pressed ? 8 : 14
+                        radius: 4
                         color: LivePalette.color.primary
                         opacity: (root.shellState && root.shellState.shelfZipping) ? 0.6 : 1.0
                         scale: zipM.pressed ? 0.92 : 1.0
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Row {
                             id: zipBtnRow; anchors.centerIn: parent; spacing: 4
                             SymbolIcon { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 12; implicitHeight: 12; iconName: "package-x-generic-symbolic"; tint: LivePalette.color.onPrimary }
@@ -998,7 +998,7 @@ Item {
 
                     // Copy all selected
                     Rectangle {
-                        width: 28; height: 28; radius: 14
+                        width: 28; height: 28; radius: 6
                         color: cAllM.containsMouse ? LivePalette.color.surface : Qt.alpha(LivePalette.color.surface, 0.55)
                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; iconName: "edit-copy-symbolic"; tint: LivePalette.color.primary }
                         MouseArea { id: cAllM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.copySelectedItems() }
@@ -1006,7 +1006,7 @@ Item {
 
                     // Delete selected (with 4s Undo)
                     Rectangle {
-                        width: 28; height: 28; radius: 14
+                        width: 28; height: 28; radius: 6
                         color: dAllM.containsMouse ? LivePalette.color.errorContainer : Qt.alpha(LivePalette.color.surface, 0.55)
                         SymbolIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; iconName: "edit-delete-symbolic"; tint: dAllM.containsMouse ? LivePalette.color.error : LivePalette.color.onSurfaceVariant }
                         MouseArea {
@@ -1053,13 +1053,13 @@ Item {
                         id: sfChip
                         required property var modelData
                         readonly property bool sel: root.filterMode === modelData.k
-                        height: 26; radius: sfM.pressed ? 7 : (sel ? 9 : 13)
+                        height: 26; radius: 4
                         width: sfTxt.implicitWidth + 14
                         color: sel ? LivePalette.color.primaryContainer : LivePalette.color.surfaceContainer
                         scale: sfM.pressed ? 0.93 : 1.0
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Text {
                             id: sfTxt; anchors.centerIn: parent
                             text: sfChip.modelData.c > 0 ? (sfChip.modelData.l + " " + sfChip.modelData.c) : sfChip.modelData.l
@@ -1089,10 +1089,10 @@ Item {
                 ScrollBar.vertical: ScrollBar {}
                 add: Transition {
                     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.fast; easing.type: Easing.OutCubic }
-                    NumberAnimation { property: "scale"; from: 0.92; to: 1.0; duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard }
+                    NumberAnimation { property: "scale"; from: 0.92; to: 1.0; duration: Theme.motion.spatial; easing.type: Easing.OutCubic}
                 }
                 displaced: Transition {
-                    NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle }
+                    NumberAnimation { properties: "y"; duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic}
                 }
 
                 delegate: Rectangle {
@@ -1121,9 +1121,9 @@ Item {
                     border.width: selected ? 1.5 : 0
                     border.color: selected ? LivePalette.color.primary : "transparent"
                     scale: bodyDragMouse.pressed ? 0.98 : 1.0
-                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                     HoverHandler { id: sHover }
 
@@ -1249,7 +1249,7 @@ Item {
                                         scale: showCheck ? 1.0 : 0.7
                                         visible: opacity > 0.01
                                         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                         SymbolIcon {
                                             visible: sCard.selected
@@ -1312,13 +1312,13 @@ Item {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 implicitHeight: 28
                                 implicitWidth: hoverToolsRow.implicitWidth + 8
-                                radius: 14
+                                radius: 6
                                 color: LivePalette.color.surfaceContainerHigh
                                 opacity: shown ? 1.0 : 0.0
                                 scale: shown ? 1.0 : 0.90
                                 visible: opacity > 0.01
                                 Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 0.5 } }
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic} }
 
                                 Row {
                                     id: hoverToolsRow
@@ -1354,7 +1354,7 @@ Item {
                                             iconName: "view-pin-symbolic"
                                             rotation: sCard.isPinned ? 0 : 40
                                             tint: sCard.isPinned ? LivePalette.color.primary : LivePalette.color.onSurfaceVariant
-                                            Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                            Behavior on rotation { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                                         }
                                         MouseArea { id: spM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.shellState) root.shellState.togglePinShelfItem(sCard.modelData.id) }
                                     }
@@ -1407,11 +1407,11 @@ Item {
                                     required property var modelData
                                     implicitHeight: 24
                                     implicitWidth: actPRow.implicitWidth + 12
-                                    radius: actPM.pressed ? 6 : 12
+                                    radius: 4
                                     color: actPM.containsMouse ? LivePalette.color.primaryContainer : LivePalette.color.surface
                                     scale: actPM.pressed ? 0.92 : 1.0
                                     Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                                     Row {
                                         id: actPRow; anchors.centerIn: parent; spacing: 3
@@ -1559,9 +1559,9 @@ Item {
                         border.width: selected ? 1.5 : 0
                         border.color: selected ? LivePalette.color.primary : "transparent"
                         scale: gDragM.pressed ? 0.96 : 1.0
-                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on radius { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                         Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
                         HoverHandler { id: gHover }
 
@@ -1778,15 +1778,15 @@ Item {
             bottomMargin: shown ? 4 : -14
         }
         implicitHeight: 40
-        radius: 16
+        radius: 6
         clip: true
         color: isUndo ? LivePalette.color.surfaceContainerHigh : LivePalette.color.primaryContainer
         opacity: shown ? 1.0 : 0.0
         scale: shown ? 1.0 : 0.94
         visible: opacity > 0.01
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
 
         property real undoProgress: 1.0
         Connections {
@@ -1833,7 +1833,7 @@ Item {
                 radius: 13
                 color: LivePalette.color.primary
                 scale: undoBtnM.pressed ? 0.92 : 1.0
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootFast } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Text {
                     id: undoBtnTxt
                     anchors.centerIn: parent
@@ -1898,11 +1898,11 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 96, 1080)
                 height: Math.min(parent.height - 96, 780)
-                radius: 26
+                radius: 8
                 color: LivePalette.color.surface
                 scale: root.quickLookOpen ? 1.0 : 0.92
                 opacity: root.quickLookOpen ? 1.0 : 0.0
-                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootGentle } }
+                Behavior on scale { NumberAnimation { duration: Theme.motion.spatialFast; easing.type: Easing.OutCubic} }
                 Behavior on opacity { NumberAnimation { duration: Theme.motion.fast } }
 
                 MouseArea { anchors.fill: parent } // absorb clicks inside lightbox
@@ -1983,7 +1983,7 @@ Item {
 
                         ClippingRectangle {
                             anchors.fill: parent
-                            radius: 18
+                            radius: 6
                             color: LivePalette.color.surfaceContainer
 
                             Image {
@@ -2001,7 +2001,7 @@ Item {
                         Rectangle {
                             visible: root.imageItems.length > 1
                             anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 12 }
-                            width: 38; height: 38; radius: 19
+                            width: 38; height: 38; radius: 6
                             color: Qt.alpha(LivePalette.color.surfaceContainerHigh, qlPrevM.containsMouse ? 0.98 : 0.78)
                             scale: qlPrevM.pressed ? 0.90 : 1.0
                             Behavior on scale { NumberAnimation { duration: 120 } }
@@ -2011,7 +2011,7 @@ Item {
                         Rectangle {
                             visible: root.imageItems.length > 1
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 12 }
-                            width: 38; height: 38; radius: 19
+                            width: 38; height: 38; radius: 6
                             color: Qt.alpha(LivePalette.color.surfaceContainerHigh, qlNextM.containsMouse ? 0.98 : 0.78)
                             scale: qlNextM.pressed ? 0.90 : 1.0
                             Behavior on scale { NumberAnimation { duration: 120 } }

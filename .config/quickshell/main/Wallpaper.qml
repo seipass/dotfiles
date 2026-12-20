@@ -191,10 +191,10 @@ PanelWindow {
         y: Math.round(parent.height * 0.13)
         width: 296
         height: 122
-        radius: 28
+        radius: 8
         color: Qt.alpha(LivePalette.color.surfaceContainer, 0.88)
         Behavior on opacity { NumberAnimation { duration: Theme.motion.fast; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutBack; easing.overshoot: Theme.motion.overshootStandard } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.spatial; easing.type: Easing.OutCubic} }
 
         Column {
             anchors.centerIn: parent

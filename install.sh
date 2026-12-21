@@ -12,6 +12,8 @@ usage() {
     cat <<'EOF'
 Usage: ./install.sh [OPTIONS]
 
+Install HaDE (Windows 11 Fluent Edition) dotfiles for Hyprland + Quickshell.
+
 Options:
   --copy         Copy files into $HOME (default; creates backups if files exist)
   --link         Symlink files from repo instead of copying
@@ -74,7 +76,7 @@ deploy_item() {
     fi
 }
 
-echo "==> Installing dotfiles from $REPO_DIR"
+echo "==> Installing HaDE (win11) dotfiles from $REPO_DIR"
 [[ $DRY_RUN -eq 1 ]] && echo "==> Dry-run mode enabled (no files will be modified)"
 
 CONFIG_TARGETS=(
@@ -106,6 +108,15 @@ for item in "$QS_SRC"/*; do
     esac
     deploy_item ".config/quickshell/main/$name"
 done
+
+# Deploy optional systemd user units individually (without overwriting ~/.config/systemd/user)
+SYSTEMD_SRC="$REPO_DIR/.config/systemd/user"
+if [[ -d "$SYSTEMD_SRC" ]]; then
+    for unit in "$SYSTEMD_SRC"/*.service; do
+        [[ -f "$unit" ]] || continue
+        deploy_item ".config/systemd/user/$(basename -- "$unit")"
+    done
+fi
 
 # Deploy Fcitx5 & KDE color-scheme themes
 FCITX_THEMES_SRC="$REPO_DIR/.local/share/fcitx5/themes"
@@ -141,7 +152,7 @@ elif [[ -f "$QT6CT_DST" ]]; then
     echo "Note: --link used; apply-palette.py --sync-desktop will resolve @HOME@ in qt6ct.conf when palette sync runs."
 fi
 
-# Ensure helper scripts are executable & build native Wayland screen recorder
+# Ensure helper scripts are executable & build native Wayland screen recorder / Wallpaper Engine tools
 if [[ $DRY_RUN -eq 0 ]]; then
     find "$QS_DST" "$HOME/.config/hypr" -maxdepth 1 -type f \( -name '*.py' -o -name '*.sh' \) -exec chmod +x {} + 2>/dev/null || true
     if [[ -x "$QS_DST/build-screenrec.sh" ]] && command -v gcc >/dev/null 2>&1 && command -v wayland-scanner >/dev/null 2>&1; then
@@ -152,15 +163,15 @@ if [[ $DRY_RUN -eq 0 ]]; then
         "$QS_DST/build-we-tools.sh" >/dev/null 2>&1 || true
     fi
 else
-    echo "[dry-run] chmod +x helper scripts and build hade-screenrec"
+    echo "[dry-run] chmod +x helper scripts and build hade-screenrec & Wallpaper Engine tools (hade-we-engine / hade-we-web)"
 fi
 
-# Initialize live palette tokens (Qt6, GTK3/4, Kitty, Hyprland, Fcitx5)
+# Initialize Windows 11 default blue accent tokens (Qt6, GTK3/4, Kitty, Hyprland, Fcitx5)
 if [[ -f "$QS_DST/apply-palette.py" ]] && command -v python3 >/dev/null 2>&1; then
     if [[ $DRY_RUN -eq 1 ]]; then
-        echo "[dry-run] python3 $QS_DST/apply-palette.py pink --sync-desktop"
+        echo "[dry-run] python3 $QS_DST/apply-palette.py blue \"\" --sync-desktop"
     else
-        python3 "$QS_DST/apply-palette.py" pink "" --sync-desktop >/dev/null 2>&1 || true
+        python3 "$QS_DST/apply-palette.py" blue "" --sync-desktop >/dev/null 2>&1 || true
     fi
 fi
 
@@ -176,6 +187,25 @@ if [[ $WITH_SDDM -eq 1 && -d "$SDDM_SRC" ]]; then
     echo "      Current=afterglow"
 fi
 
+# Check recommended Windows 11 fonts
+if command -v fc-list >/dev/null 2>&1; then
+    MISSING_FONTS=()
+    if ! fc-list : family | grep -qi "Segoe Fluent Icons"; then
+        MISSING_FONTS+=("Segoe Fluent Icons")
+    fi
+    if ! fc-list : family | grep -qiE "Yu Gothic UI|Segoe UI Variable|Segoe UI"; then
+        MISSING_FONTS+=("Yu Gothic UI / Segoe UI Variable")
+    fi
+    if [[ ${#MISSING_FONTS[@]} -gt 0 ]]; then
+        echo ""
+        echo "Note: Recommended Windows 11 font(s) not detected via fc-list:"
+        for f in "${MISSING_FONTS[@]}"; do
+            echo "  - $f"
+        done
+        echo "  Copy them to ~/.local/share/fonts/ and run 'fc-cache -fv' for authentic Win11 icons & typography."
+    fi
+fi
+
 echo ""
 echo "==> Done!"
 if [[ $BACKUP_CREATED -eq 1 ]]; then
@@ -187,8 +217,15 @@ Next steps:
   1. Edit ~/.config/hypr/hyprland.lua to match your monitor names/rates and kb_layout.
   2. Start Quickshell (or reload Hyprland):
        qs --no-duplicate --config main --daemonize
-  3. Open Quick Tools (rail settings icon) -> Wallpapers / Colors to pick a wallpaper and generate your Material You palette.
-  4. Optional SDDM theme test:
+  3. Key shortcuts:
+       Super / Super+Space  Start Menu       Super+A        Quick Settings
+       Super+N              Notifications    Super+W        Widgets Board
+       Super+I              Settings (設定)  Super+Tab      Task View
+       Super+V / Super+.    Clipboard/Emoji  Super+Shift+S  Snipping Tool
+  4. Optional user services (OCR / Stream Deck):
+       systemctl --user daemon-reload
+       systemctl --user enable --now hade-ocr.service hade-streamdeck.service
+  5. Optional SDDM theme test:
        ./install.sh --with-sddm
        sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/afterglow
 EOF

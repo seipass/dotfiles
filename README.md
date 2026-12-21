@@ -3,28 +3,30 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hade-logo-dark.svg"/>
   <source media="(prefers-color-scheme: light)" srcset="assets/hade-logo-light.svg"/>
-  <img src="assets/hade-logo.svg" alt="HaDE Logo" width="128"/>
+  <img src="assets/hade-logo.svg" alt="HaDE Logo" width="108"/>
 </picture>
 
-# HaDE
+# HaDE — Windows 11 Edition (`win11`)
 
-### **Hasilan's Desktop Environment**
+### **Hyprland that looks and feels like Windows 11 (24H2)**
 
-*A wallpaper-reactive **Material Design 3 Expressive** desktop built from scratch in **QML**, **Python**, and **Hyprland Lua** — zero `waybar`, zero `wl-clipboard`, zero external color generators.*
+*A translucent **Fluent Design System 2 / WinUI 3** desktop built from scratch in **Quickshell (Qt6 QML)**, **Python**, **C/C++**, and **Hyprland Lua** — zero `waybar`, zero `wl-clipboard`, zero external color generators.*
 
 [![OS](https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=arch-linux&logoColor=white)](https://archlinux.org/)
 [![WM](https://img.shields.io/badge/Hyprland_Lua-58E1FF?style=for-the-badge&logo=hyprland&logoColor=11151a)](https://github.com/hyprwm/Hyprland)
 [![Shell](https://img.shields.io/badge/Quickshell-Qt6_QML-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://git.outfoxxed.me/quickshell/quickshell)
-[![Design](https://img.shields.io/badge/Material_3-Expressive-b6c8e2?style=for-the-badge)](#dynamic-material-you-palette-sync)
+[![Design](https://img.shields.io/badge/Fluent_2-WinUI_3-60cdff?style=for-the-badge&logoColor=11151a)](#highlights)
 [![License](https://img.shields.io/badge/License-MIT-e1e5ea?style=for-the-badge)](LICENSE)
 
-[Gallery](#gallery) · [Highlights](#highlights) · [Installation](#installation) · [Keybindings](#keybindings) · [IPC & Extending](#ipc--extending) · [Dependencies](#dependencies)
+[Gallery](#gallery) · [Highlights](#highlights) · [Installation](#installation) · [Keybindings](#keybindings) · [IPC](#ipc) · [Directory Structure](#directory-structure)
 
 <br/>
 
-<img src="screenshots/01-desktop.png" alt="HaDE Hero Desktop Showcase" width="100%"/>
+<img src="screenshots/01-desktop.png" alt="Windows 11 Fluent Desktop on Hyprland" width="100%"/>
 
-*HaDE running on Arch Linux & Hyprland (`0.57.2`) — Dynamic Island with P2PQuake monitor, left rail & taskbar, AI Quota HUD, and blurred floating `kitty` terminals synced to the live wallpaper palette.*
+*Arch Linux + Hyprland + Quickshell — Translucent Acrylic taskbar with Fluent 2 Weather widget, centered Start / Search / Task View / pinned apps, desktop icons, IME indicator, and system tray.*
+
+> **Heads-up:** It's still Hyprland underneath, so windows tile by default unless you add floating rules in `~/.config/hypr/hyprland.lua`. UI strings in the `win11` branch are currently **Japanese-only** (`設定`, `検索`, `通知`, etc.).
 
 </div>
 
@@ -32,62 +34,33 @@
 
 ## Gallery
 
-### Full-Screen Views
-
 <table>
   <tr>
-    <td width="50%" align="center">
-      <img src="screenshots/02-quick-tools.png" alt="Quick Tools and Notifications Drawer" width="100%"/>
+    <td width="58%" align="center" valign="top">
+      <img src="screenshots/02-start-menu.png" alt="Windows 11 Start Menu" width="100%"/>
       <br/>
-      <b>Quick Tools & Notifications</b><br/>
-      <sub>Slide-over shell/rice hub (Colors, Wallpapers, Top Bar, Capture, Audio/Brightness, MPRIS player) & live notification center.</sub>
+      <b>Start Menu & Search (<code>Super</code> / <code>Super + Space</code>)</b><br/>
+      <sub>Acrylic Start menu with pinned apps, recommended recent files, app/command search, user profile, and power menu.</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="screenshots/03-launcher.png" alt="M3 App Launcher and Command Palette" width="100%"/>
+    <td width="42%" align="center" valign="top">
+      <img src="screenshots/03-notification-center.png" alt="Notification Center and Calendar" width="100%"/>
       <br/>
-      <b>M3 Launcher & Inline Tools</b><br/>
-      <sub>Keyboard-driven app launcher, emoji search, and live <code>/calc</code>, <code>/time</code>, <code>/color</code>, <code>/qr</code>, <code>/weather</code>, and <code>/web</code> commands.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="screenshots/04-settings-about.png" alt="System Settings Fastfetch M3 About Page" width="82%"/>
-      <br/>
-      <b>System Settings — Fastfetch × Material 3 About</b><br/>
-      <sub>Unix-porn-inspired hardware & rice overview featuring live hwmon temps, load/RAM/root telemetry, monitor topology cards, clickable live palette swatches, and one-click fetch copy.</sub>
-    </td>
-  </tr>
-</table>
-
-### Component Spotlight
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="screenshots/07-dynamic-island.png" alt="Expanded Dynamic Island Dashboard" height="360"/>
-      <br/>
-      <b>Dynamic Island Dashboard</b><br/>
-      <sub>Expanded pill with P2PQuake alert strip, weather, volume slider, MPRIS artwork player, interactive calendar, and live CPU/RAM/Disk meters.</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="screenshots/05-ai-indicator.png" alt="Multi-Provider AI Quota Indicator" height="360"/>
-      <br/>
-      <b>Multi-Provider AI Usage HUD</b><br/>
-      <sub>Live 5h/7d quota tracking and Reset Bank credits across Codex, Antigravity, OpenCode, Claude Code, Mistral, Command Code, and Gemini CLI.</sub>
+      <b>Notification Center & Calendar (<code>Super + N</code>)</b><br/>
+      <sub>Grouped notifications, Do Not Disturb toggle, monthly calendar, and Focus session timer.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="screenshots/08-clipboard.png" alt="Image and Text Clipboard Popup" height="360"/>
+      <img src="screenshots/04-quick-settings.png" alt="Quick Settings and Media Controls" height="420"/>
       <br/>
-      <b>Wayland Image + Text Clipboard</b><br/>
-      <sub>Cursor-side popup powered by pure-Python <code>ext_data_control_v1</code> with live image thumbnails, format/dimension badges, search, and text history.</sub>
+      <b>Quick Settings & Media Controls (<code>Super + A</code>)</b><br/>
+      <sub>MPRIS media card, Ethernet/Wi-Fi, Bluetooth, Night Light, Do Not Disturb, Caffeine, Snipping Tool, and PipeWire volume slider.</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="screenshots/06-notification-center.png" alt="Notification Center Drawer" height="360"/>
+      <img src="screenshots/05-emoji-clipboard.png" alt="Emoji, Kaomoji, Symbols and Clipboard Panel" height="420"/>
       <br/>
-      <b>Notification Center</b><br/>
-      <sub>Grouped notification history with Do Not Disturb toggle and quick dismiss/clear actions.</sub>
+      <b>Emoji & Clipboard Panel (<code>Super + .</code> / <code>Super + V</code>)</b><br/>
+      <sub>Windows 11-style Emoji, Kaomoji, Symbols, and Wayland image/text clipboard history powered by pure-Python <code>ext_data_control_v1</code>.</sub>
     </td>
   </tr>
 </table>
@@ -96,57 +69,21 @@
 
 ## Highlights
 
-### Dynamic Material You Palette Sync
-Pick a wallpaper in **Quick Tools → Wallpapers** (or select `Sakura Pink`, `Sky Blue`, `Forest Green`, or `Wallpaper Auto`) and `apply-palette.py` computes a cohesive Material Design 3 dark surface & accent palette in pure Python stdlib (`colorsys`) — then pushes it live across your entire desktop:
+### Authentic Fluent 2 / WinUI 3 Visuals & Motion
+- **True Acrylic Backdrop Blur**: Paired with Hyprland's Gaussian blur + noise (`win11-acrylic` layer rule) and translucent surface tokens in [`Theme.js`](.config/quickshell/main/Theme.js) (zero opaque slabs over Acrylic).
+- **144Hz VSync Motion Engine**: Smooth exponential deceleration / crisp acceleration curves in [`Win11Motion.qml`](.config/quickshell/main/Win11Motion.qml) and [`hyprland.lua`](.config/hypr/hyprland.lua) (`win11Decel`, `win11Accel`, `win11Standard`) with zero bounce and edge-clipped flyouts.
+- **Segoe Fluent Icons & Windows Typography**: Native glyph rendering via [`FluentIcon.qml`](.config/quickshell/main/FluentIcon.qml) and `Yu Gothic UI` / `Segoe UI Variable` type ramp.
 
-```mermaid
-flowchart LR
-    W["Wallpaper / Preset"] --> P["apply-palette.py --sync-desktop"]
-    P --> QS["Quickshell (LivePalette.qml)"]
-    P --> HY["Hyprland active border (hyprctl eval)"]
-    P --> KT["Kitty (shell-palette.conf)"]
-    P --> GT["GTK 3 & GTK 4 (shell-palette.css + gsettings)"]
-    P --> QT["Qt 6 (qt6ct shell-live.conf)"]
-    P --> FC["Fcitx 5 (shell-live theme reload)"]
-```
-
-No external `matugen`, `pywal`, or `wallust` setup required.
-
----
-
-### Custom Quickshell Architecture (`main`)
-
-- **Dynamic Island (`DynamicIsland.qml`)**:
-  - Top-center pill that smoothly morphs into expanded drawers using M3 Shared Axis / Emphasized easing curves.
-  - **Built-in Left Slot Modes**:
-    - **Music & Active Window (`IslandMusic.qml`)**: MPRIS track & playback state.
-    - **Real-time Earthquake Monitor (`IslandEarthquake.qml`, `EarthquakePanel.qml`, `earthquake-ws.py`)**: Powered by the P2PQuake API (`codes=551`), featuring a zero-dependency RFC 6455 WebSocket client (`LIVE` badge) or configurable interval polling (`30s`, `1m`, `5m`), plus JMA seismic intensity badges.
-    - **Custom QML Slot ([`ISLAND-EXTENSIONS.md`](.config/quickshell/main/ISLAND-EXTENSIONS.md))**: Drop in your own `165×32` QML widget from **Quick Tools → Top Bar** (includes [`VM600PEBattery.qml`](.config/quickshell/main/VM600PEBattery.qml) as a real hardware plugin example).
-- **Cursor-Side Wayland Clipboard (`Super + V`)**:
-  - [`clipboard-daemon.py`](.config/quickshell/main/clipboard-daemon.py) speaks Wayland **`ext_data_control_v1`** (with `zwlr_data_control_manager_v1` fallback) directly over Unix domain sockets in pure Python — **no `wl-clipboard` or `cliphist` needed**.
-  - Captures both **text** and **images** (`PNG`, `WebP`, `JPEG`, `GIF`, `BMP`) with inline thumbnails, image dimensions, file size badges, SHA-256 deduplication, search filtering, keyboard navigation (`↑` `↓` `Enter` `Esc`), and one-click re-offering to the Wayland selection.
-- **Multi-Provider AI Usage HUD (`QuotaBadge.qml`, `ai-usage.py`)**:
-  - Top-right status pill tracking session/weekly usage across **Codex CLI** (`app-server` + reset credit bank), **Antigravity**, **OpenCode**, **Claude Code**, **Mistral**, **Gemini CLI**, and **Command Code**, with auto-detection or manual provider pinning.
-- **Raycast-Style Launcher (`Super + Space`) & Utilities (`launcher-tools.py`)**:
-  - Fuzzy app search, right-click pin/unpin to left taskbar, Emoji picker (`Super + .`), and live `/` utilities:
-
-  | Command | Example | Result |
-  | :--- | :--- | :--- |
-  | `/calc` | `/calc 2pi + sqrt(9)` | Safe AST math evaluator (`sin`, `cos`, `tan`, `log`, `ln`, `pi`, `tau`) |
-  | `/time` | `/time tokyo to london` · `/time 23:30 + 2h - 15m` | Timezone conversion & clock duration arithmetic |
-  | `/color` | `/color #b6c8e2` · `/color rgb(182, 200, 226)` | Converts between `HEX`, `rgb()`, and `hsl()` with live swatch preview |
-  | `/qr` | `/qr https://github.com/seipass/dotfiles` | Offline SVG QR code generation directly in the launcher |
-  | `/weather` | `/weather Tokyo` | 3-day forecast via `wttr.in` |
-  | `/web` | `/web hyprland lua rules` | Opens DuckDuckGo search in your browser |
-
-- **Clean Separation: Quick Tools vs System Settings**:
-  - **Quick Tools (`SidebarTools.qml`)**: Your dotfiles & daily hub — Colors, Wallpapers, Dynamic Island mode, Bar toggles, Weather city search (Open-Meteo Geocoding), Screen Capture/OCR/Translate, Window overview (`ScreencopyView` live thumbnails), Focus Timer & Notes, Clipboard, plus mini Network/Bluetooth/Silent/Media/Volume/Brightness controls.
-  - **System Settings (`SettingsWindow.qml`)**: OS & hardware panel — Wi-Fi (`nmcli`), Bluetooth (`bluetoothctl`), PipeWire audio (`wpctl`), DDC/CI & backlight (`monitor-brightness.py`), Maintenance (`htop`, `journalctl`, `checkupdates`, shell reload), and the **Fastfetch × M3 About** page (`SystemAbout.qml` + `system-info.py`).
-- **Accessible Power Menu (`PowerMenu.qml`)**:
-  - Full-width, high-contrast Shutdown hero button with two-step safety confirmation, keyboard focus navigation (`Tab` / arrows / `Enter` / `Space` / `Esc`), Reboot, Suspend, and Hyprland Logout.
-
-### Afterglow SDDM Theme (`Qt6`)
-Located at [`.local/share/sddm/themes/afterglow`](.local/share/sddm/themes/afterglow) — a matching Material Design 3 greeter with customizable [`theme.conf`](.local/share/sddm/themes/afterglow/theme.conf) color tokens, user quick-select chips, show/hide password toggle, session switcher, power buttons, and `Esc` to exit cleanly in `--test-mode`.
+### Windows 11 Shell Components (`Quickshell`)
+- **Taskbar ([`Win11Taskbar.qml`](.config/quickshell/main/Win11Taskbar.qml))**: Centered Start button, Search pill, Task View, drag-reorderable pinned & running apps, live hover window previews, authentic Jump List context menus, left-aligned Fluent 2 Weather widget, Fcitx5 IME indicator, tray overflow, and clock/date.
+- **Start Menu & Inline Tools ([`Launcher.qml`](.config/quickshell/main/Launcher.qml), [`launcher-tools.py`](.config/quickshell/main/launcher-tools.py))**: Pinned apps grid, Recommended recent files, fuzzy search, and inline `/` commands (`/calc`, `/time`, `/color`, `/qr`, `/weather`, `/web`).
+- **Quick Settings ([`Win11QuickSettings.qml`](.config/quickshell/main/Win11QuickSettings.qml))**: Ethernet/Wi-Fi, Bluetooth, Night Light shader (`nightlight.frag`), Do Not Disturb, Caffeine, Snipping Tool shortcut, PipeWire volume slider, and MPRIS media card.
+- **Notification Center & Calendar ([`Win11NotificationCenter.qml`](.config/quickshell/main/Win11NotificationCenter.qml))**: Grouped notification history, DND toggle, monthly calendar, and Focus timer.
+- **Widgets Board, Task View & Alt+Tab**: Fluent 2 hourly weather & widgets board ([`Win11WidgetsBoard.qml`](.config/quickshell/main/Win11WidgetsBoard.qml)), workspace overview clipped above the taskbar ([`WorkspaceOverview.qml`](.config/quickshell/main/WorkspaceOverview.qml)), and live window switcher ([`Win11AltTab.qml`](.config/quickshell/main/Win11AltTab.qml)).
+- **Clipboard & Emoji Panel ([`ClipboardPopup.qml`](.config/quickshell/main/ClipboardPopup.qml), [`clipboard-daemon.py`](.config/quickshell/main/clipboard-daemon.py))**: Pure-Python Wayland `ext_data_control_v1` (with `zwlr_data_control_manager_v1` fallback) capturing text & images (`PNG`, `WebP`, `JPEG`, `GIF`, `BMP`) alongside Emoji, Kaomoji, and Symbols — **no `wl-clipboard` or `cliphist` needed**.
+- **Snipping Tool & Native Screen Recorder ([`CaptureOverlay.qml`](.config/quickshell/main/CaptureOverlay.qml), [`hade-screenrec.c`](.config/quickshell/main/hade-screenrec.c))**: Region/window/fullscreen capture with annotations and native Wayland screen recording.
+- **Desktop Icons & Native Wallpaper Engine Runtime ([`DesktopIcons.qml`](.config/quickshell/main/DesktopIcons.qml), [`we-engine/`](.config/quickshell/main/we-engine))**: Desktop icons with Windows-style context menu, plus a native single-process OpenGL/EGL/libmpv Wallpaper Engine host (`hade-we-engine`) supporting scene, video, and web wallpapers.
+- **Unified Settings ([`SettingsWindow.qml`](.config/quickshell/main/SettingsWindow.qml)) & Afterglow SDDM Theme**: Windows 11 Mica-styled Settings window (Wi-Fi, Bluetooth, Sound, Personalization/Wallpapers, Maintenance, About) and matching Qt6 SDDM theme at [`.local/share/sddm/themes/afterglow`](.local/share/sddm/themes/afterglow).
 
 ---
 
@@ -154,7 +91,7 @@ Located at [`.local/share/sddm/themes/afterglow`](.local/share/sddm/themes/after
 
 ### 1. Install Dependencies (Arch Linux)
 
-**Core stack** (verified on a live setup):
+**Core stack**:
 
 ```bash
 sudo pacman -S --needed \
@@ -166,34 +103,40 @@ sudo pacman -S --needed \
   breeze-icons adwaita-icon-theme noto-fonts-cjk noto-fonts-emoji
 ```
 
-**Optional packages** (enable extra Quick Tools / Maintenance features if present):
+**Optional packages** (Wallpaper Engine native runtime, IME, media/brightness, OCR, SDDM):
 
 ```bash
 sudo pacman -S --needed \
+  libepoxy mpv lz4 libpng libjpeg-turbo libwebp yyjson \
   fcitx5 fcitx5-mozc \
   playerctl ddcutil brightnessctl pavucontrol \
   tesseract tesseract-data-eng pacman-contrib sddm
 ```
 
-> Also install `Ioskeley Mono Term` (or set your preferred monospace font in `kitty.conf`, `qt6ct.conf`, and `Theme.js`). `Doto` and `Google Sans Flex` are bundled under SIL OFL 1.1.
+**Recommended Windows 11 Fonts** (for authentic Fluent icons and typography):
+- **`Segoe Fluent Icons`** — required for taskbar, Quick Settings, Notification Center, and Settings icons (`FluentIcon.qml`).
+- **`Yu Gothic UI`** / **`Segoe UI Variable`** — primary UI fonts (`Theme.js` falls back to `Noto Sans CJK JP` if absent).
+- **`Segoe UI Emoji`** — optional (falls back to `Noto Color Emoji`).
 
-### 2. Clone & Install
+> Copy your licensed Windows 11 `.ttf` font files into `~/.local/share/fonts/` and run `fc-cache -fv`.
+
+### 2. Clone the `win11` Branch & Install
 
 ```bash
-git clone https://github.com/seipass/dotfiles.git ~/dotfiles
+git clone -b win11 https://github.com/seipass/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 
 ./install.sh --dry-run   # preview every action safely first
 ./install.sh             # backs up existing configs to ~/.local/state/dotfiles-backup-*
 ```
 
-To also install the **Afterglow** SDDM theme into `/usr/share/sddm/themes/afterglow`:
+Installer options:
+- `./install.sh --copy` — copy configs into `$HOME` (default; creates backups if files exist)
+- `./install.sh --link` — symlink configs from the repo instead of copying
+- `./install.sh --with-sddm` — also install the Afterglow SDDM theme into `/usr/share/sddm/themes/afterglow`
+- `./install.sh --dry-run` — print all planned actions without modifying any files
 
-```bash
-./install.sh --with-sddm
-```
-
-Then enable it in `/etc/sddm.conf.d/afterglow.conf`:
+To enable the SDDM theme after running `--with-sddm`, add `/etc/sddm.conf.d/afterglow.conf`:
 
 ```ini
 [Theme]
@@ -203,7 +146,12 @@ Current=afterglow
 ### 3. Post-Install Adjustments
 1. **Monitor Layout**: Edit `hl.monitor(...)` outputs (`DP-3`, `HDMI-A-1`, `DP-2`) in `~/.config/hypr/hyprland.lua` to match `hyprctl monitors`.
 2. **Keyboard Layout**: Update `kb_layout = "jp"` in `~/.config/hypr/hyprland.lua` if you use another layout (e.g. `"us"`).
-3. **Typography (`Doto` vs `Ndot 55`)**: By default, HaDE renders display headings with the bundled open-source **`Doto`** font. If you happen to have **`Ndot 55`** installed locally on your system, [`Theme.js`](.config/quickshell/main/Theme.js) and Afterglow [`Main.qml`](.local/share/sddm/themes/afterglow/Main.qml) automatically detect and prefer it without modifying a single line of config.
+3. **Optional User Services**: `install.sh` deploys `hade-ocr.service` and `hade-streamdeck.service` to `~/.config/systemd/user/`. Enable them only if you use local OCR or an Elgato Stream Deck MK.2:
+   ```bash
+   systemctl --user daemon-reload
+   systemctl --user enable --now hade-ocr.service
+   systemctl --user enable --now hade-streamdeck.service
+   ```
 
 ---
 
@@ -213,41 +161,50 @@ Defined in [`.config/hypr/hyprland.lua`](.config/hypr/hyprland.lua):
 
 | Keybind | Action |
 | :--- | :--- |
+| `Super` (tap) / `Super + Space` | Toggle Start Menu / Launcher |
+| `Super + A` | Toggle Quick Settings |
+| `Super + N` | Toggle Notification Center & Calendar |
+| `Super + W` | Toggle Widgets Board |
+| `Super + I` | Open Settings (`設定`) |
+| `Super + Tab` | Toggle Task View (Workspace Overview) |
+| `Alt + Tab` / `Alt + Shift + Tab` | Cycle Windows (`Win11AltTab`) |
+| `Super + V` | Toggle Clipboard History (Text & Images) |
+| `Super + .` | Open Emoji, Kaomoji & Symbols Panel |
+| `Super + Shift + S` | Open Snipping Tool (`CaptureOverlay.qml`) |
+| `Super + Shift + R` | Toggle Native Wayland Screen Recording |
 | `Super + Return` | Launch `kitty` |
-| `Super + Space` | Toggle M3 Launcher (`/calc`, `/time`, `/color`, `/qr`, `/weather`, `/web`) |
-| `Super + .` | Open Emoji Picker |
-| `Super + V` | Toggle Cursor-Side Clipboard History (Text & Images) |
-| `Super + Shift + V` | Toggle active window floating |
-| `Super + Shift + S` | Native HaDE Screenshot Studio (`CaptureOverlay.qml`: region, window snap, annotations, blur) |
-| `Super + Shift + R` | Toggle native Wayland screen recording (VA-API / x264 MP4 + system/mic audio) |
-| `Super + F` | Toggle fullscreen |
-| `Super + Q` / `Super + C` | Close active window |
-| `Super + E` | Open file manager (`dolphin`) |
+| `Super + E` | Open File Manager (`dolphin`) |
 | `Super + R` | Open `wofi` |
-| `Super + P` / `Super + J` | Pseudo-tile / Toggle split |
+| `Super + Q` / `Super + C` | Close active window (`Super + Shift + Q` to force kill) |
+| `Super + F` / `Super + Shift + V` | Toggle fullscreen / toggle floating |
+| `Super + P` / `Super + J` | Pseudo-tile / toggle split |
 | `Super + S` / `Super + Alt + S` | Toggle / move window to scratchpad (`special:magic`) |
 | `Super + Arrows` | Move window focus |
 | `Super + [0-9]` / `Shift + [0-9]` | Switch to / move window to workspace `1–10` |
-| `Super + LMB` / `Super + RMB` | Drag / resize floating or tiled windows |
+| `Super + LMB` / `Super + RMB` | Drag / resize windows |
 | `XF86Audio*` / `XF86MonBrightness*` | PipeWire volume (`wpctl`), backlight (`brightnessctl`), media (`playerctl`) |
 
 ---
 
-## IPC & Extending
+## IPC
 
-Inspect or script the running shell via Quickshell IPC:
+Control the running shell via Quickshell IPC:
 
 ```bash
 qs ipc --config main call launcher toggle
-qs ipc --config main call launcher emoji
+qs ipc --config main call win11 quickSettings
+qs ipc --config main call win11 notifications
+qs ipc --config main call win11 widgets
+qs ipc --config main call win11 closeAll
 qs ipc --config main call clipboard toggle
-qs ipc --config main call settings openPage 4          # 0:Net 1:BT 2:Sound 3:Maint 4:About
-qs ipc --config main call quickTools_HDMI-A-1 toggle   # replace HDMI-A-1 with your output
-qs ipc --config main call alerts_HDMI-A-1 toggle
-qs ipc --config main call palette select pink          # auto | pink | blue | green
+qs ipc --config main call clipboard openEmoji
+qs ipc --config main call overview toggle
+qs ipc --config main call alttab next
+qs ipc --config main call capture screenshot
+qs ipc --config main call capture toggleRecord
+qs ipc --config main call settings open
+qs ipc --config main call palette select blue          # auto | blue | pink | green
 ```
-
-To build your own left-slot **Dynamic Island** widget, read [`ISLAND-EXTENSIONS.md`](.config/quickshell/main/ISLAND-EXTENSIONS.md) and reference [`VM600PEBattery.qml`](.config/quickshell/main/VM600PEBattery.qml).
 
 ---
 
@@ -260,18 +217,20 @@ To build your own left-slot **Dynamic Island** widget, read [`ISLAND-EXTENSIONS.
 │   ├── fcitx5/conf/classicui.conf
 │   ├── gtk-3.0/               # gtk.css, settings.ini, shell-palette.css
 │   ├── gtk-4.0/               # gtk.css, settings.ini, shell-palette.css
-│   ├── hypr/                  # hyprland.lua, generated-accent
-│   ├── kdeglobals             # Material You KDE/Dolphin color scheme
+│   ├── hypr/                  # hyprland.lua (Win11 blur, curves, binds), generated-accent
+│   ├── kdeglobals             # KDE/Dolphin color scheme
 │   ├── kitty/                 # kitty.conf, shell-palette.conf
 │   ├── qt6ct/                 # qt6ct.conf, colors/shell-live.conf, qss/shell-live.qss
-│   ├── quickshell/main/       # M3 QML components, Polkit agent, capture & helpers
+│   ├── quickshell/main/       # Win11 Fluent QML shell, Polkit, capture, we-engine & helpers
+│   ├── systemd/user/          # Optional hade-ocr & hade-streamdeck user services
 │   ├── user-dirs.dirs
 │   └── user-dirs.locale
 ├── .local/share/
+│   ├── color-schemes/         # ShellLive.colors
 │   ├── fcitx5/themes/         # caelestia-shell & shell-live Fcitx5 themes
-│   └── sddm/themes/afterglow/ # M3 Qt6 SDDM theme & theme.conf
+│   └── sddm/themes/afterglow/ # Qt6 SDDM theme & theme.conf
 ├── assets/                    # HaDE brand logo mark & app icon (SVG)
-├── screenshots/               # Showcase captures
+├── screenshots/               # Windows 11 edition showcase captures
 ├── install.sh                 # Backup-safe installer (--copy / --link / --with-sddm)
 ├── LICENSE
 └── README.md
@@ -281,7 +240,7 @@ To build your own left-slot **Dynamic Island** widget, read [`ISLAND-EXTENSIONS.
 
 ## Credits & Licensing
 
-- **HaDE** original QML, Lua, Python, and shell scripts are licensed under the **[MIT License](LICENSE)**.
+- **HaDE** original QML, Lua, C/C++, Python, and shell scripts are licensed under the **[MIT License](LICENSE)**.
 - **`Doto.ttf`**: SIL Open Font License 1.1 — The Doto Project Authors ([`Doto-OFL.txt`](.config/quickshell/main/fonts/Doto-OFL.txt)).
 - **`GoogleSansFlex.ttf`**: SIL Open Font License 1.1 — The Google Sans Flex Authors ([`OFL.txt`](.config/quickshell/main/fonts/OFL.txt)).
 - **`codex-badge.svg`**: Mozilla Public License 2.0 ([`codex-badge-LICENSE`](.config/quickshell/main/codex-badge-LICENSE)).

@@ -222,6 +222,7 @@ PanelWindow {
     color: "transparent"
     mask: null
     anchors { top: true; bottom: true; left: true; right: true }
+    margins.bottom: Theme.shape.taskbarHeight
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "win11-acrylic"
@@ -255,6 +256,7 @@ PanelWindow {
     Item {
         id: rootItem
         anchors.fill: parent
+        clip: true
         focus: root.opened
 
         Keys.onEscapePressed: root.closeOverview()
@@ -262,7 +264,6 @@ PanelWindow {
         // Fullscreen Windows 11 Task View Dimmed Acrylic Surface (VSync-synced, zero blur pop!)
         Rectangle {
             anchors.fill: parent
-            anchors.bottomMargin: Theme.shape.taskbarHeight
             color: "#a8141414"
             opacity: 0.24 + 0.76 * motion.progress
 
@@ -440,7 +441,6 @@ PanelWindow {
                 left: parent.left
                 right: parent.right
                 bottom: parent.bottom
-                bottomMargin: Theme.shape.taskbarHeight
             }
             height: 152
             color: "#52141414"

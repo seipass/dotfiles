@@ -180,104 +180,98 @@ PanelWindow {
                     }
                 }
 
-                // 1. Authentic Windows 11 24H2 Fluent 2 MSN Weather Widget Card
+                // 1. Pure Fluent 2 / WinUI 3 Weather Widget Card
                 Rectangle {
                     id: weatherCard
+                    property int activeTab: 0 // 0: 時間別, 1: 3日間, 2: 詳細
+                    property int selectedHourIdx: 0
                     readonly property var wd: (root.shellState && root.shellState.weatherDetails) ? root.shellState.weatherDetails : ({})
-                    readonly property string condLow: String(root.weatherDescription || "").toLowerCase()
-                    readonly property bool isStorm: /thunder|storm/.test(condLow)
-                    readonly property bool isRain: /rain|drizzle|shower/.test(condLow)
-                    readonly property bool isSnow: /snow|sleet|blizzard|ice/.test(condLow)
-                    readonly property bool isCloud: /cloud|overcast|fog|mist|haze/.test(condLow)
+                    readonly property var hourlyList: Array.isArray(wd.hourly) ? wd.hourly : []
+                    readonly property var dailyList: Array.isArray(wd.daily) ? wd.daily : []
+                    readonly property var selectedSlot: (hourlyList.length > 0)
+                        ? hourlyList[Math.min(selectedHourIdx, hourlyList.length - 1)] : null
                     readonly property string heroNumber: {
                         const cleaned = Theme.cleanTemp(root.weatherTemp);
                         if (!cleaned) return "--";
                         return cleaned.replace(/°C$/i, "").replace(/°$/, "");
                     }
+                    readonly property int dailyMinAll: {
+                        if (!dailyList.length) return 0;
+                        let m = dailyList[0].minNum;
+                        for (let i = 1; i < dailyList.length; ++i) if (dailyList[i].minNum < m) m = dailyList[i].minNum;
+                        return m;
+                    }
+                    readonly property int dailyMaxAll: {
+                        if (!dailyList.length) return 1;
+                        let m = dailyList[0].maxNum;
+                        for (let i = 1; i < dailyList.length; ++i) if (dailyList[i].maxNum > m) m = dailyList[i].maxNum;
+                        return m;
+                    }
+                    readonly property real dayProgress: {
+                        const sr = wd.sunriseMin || 360;
+                        const ss = wd.sunsetMin || 1080;
+                        const d = root.panelDate || new Date();
+                        const nowMin = d.getHours() * 60 + d.getMinutes();
+                        if (ss <= sr) return 0.5;
+                        return Math.max(0.0, Math.min(1.0, (nowMin - sr) / (ss - sr)));
+                    }
+                    function uvLevelText(raw) {
+                        const v = parseInt(raw, 10);
+                        if (isNaN(v)) return "";
+                        if (v <= 2) return "弱い";
+                        if (v <= 5) return "中程度";
+                        if (v <= 7) return "強い";
+                        if (v <= 10) return "非常に強い";
+                        return "極端";
+                    }
+
+                    onHourlyListChanged: {
+                        if (selectedHourIdx >= hourlyList.length) selectedHourIdx = 0;
+                    }
 
                     Layout.fillWidth: true
-                    implicitHeight: weatherCardCol.implicitHeight + 30
+                    implicitHeight: weatherCardCol.implicitHeight + 32
                     radius: Theme.shape.flyoutRadius
+                    color: Theme.color.surfaceCard
                     border.width: 1
-                    border.color: "#2cffffff"
+                    border.color: Theme.color.outlineVariant
                     clip: true
-
-                    // Translucent Fluent atmospheric gradient (lets live Acrylic blur breathe through!)
-                    gradient: Gradient {
-                        orientation: Gradient.Vertical
-                        GradientStop {
-                            position: 0.0
-                            color: weatherCard.isStorm ? "#7028265c"
-                                : weatherCard.isRain ? "#6e1b4878"
-                                : weatherCard.isSnow ? "#68294c70"
-                                : weatherCard.isCloud ? "#662d3d52"
-                                : "#721d62ad"
-                        }
-                        GradientStop {
-                            position: 1.0
-                            color: weatherCard.isStorm ? "#4c151636"
-                                : weatherCard.isRain ? "#48112640"
-                                : weatherCard.isSnow ? "#46182c42"
-                                : weatherCard.isCloud ? "#461a2330"
-                                : "#4a123564"
-                        }
-                    }
-
-                    // Ambient Fluent atmospheric glow orb in top-right corner
-                    Rectangle {
-                        width: 170; height: 170; radius: 85
-                        anchors { right: parent.right; top: parent.top; rightMargin: -42; topMargin: -56 }
-                        color: weatherCard.isStorm ? "#248b7cff"
-                            : weatherCard.isRain ? "#2260cdff"
-                            : weatherCard.isSnow ? "#26c4e8ff"
-                            : weatherCard.isCloud ? "#1cc8d8ee"
-                            : "#2cffd166"
-                    }
-
-                    // Crisp 1px Fluent top specular highlight
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 6; rightMargin: 6 }
-                        height: 1; color: "#34ffffff"
-                    }
 
                     ColumnLayout {
                         id: weatherCardCol
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
                         spacing: 12
 
-                        // Row 1: Location selector + Daily High/Low pill + Refresh
+                        // Row 1: Clean Fluent Header (Location + High/Low plain text + Refresh)
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: 8
 
                             Rectangle {
-                                implicitHeight: 26
-                                implicitWidth: locRow.implicitWidth + 14
+                                implicitHeight: 28
+                                implicitWidth: locRow.implicitWidth + 10
                                 radius: Theme.shape.controlRadius
-                                color: locM.containsMouse ? "#20ffffff" : "transparent"
+                                color: locM.pressed ? Theme.color.surfacePressed : (locM.containsMouse ? Theme.color.surfaceHover : "transparent")
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
 
                                 Row {
                                     id: locRow
                                     anchors.centerIn: parent
-                                    spacing: 5
-                                    FluentIcon {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        implicitWidth: 13; implicitHeight: 13
-                                        name: "globe"
-                                        tint: "#d8ecff"
-                                    }
+                                    spacing: 6
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: (root.shellState && root.shellState.settingsController && root.shellState.settingsController.weatherCity)
                                             ? root.shellState.settingsController.weatherCity : "現在地"
-                                        font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: "#ffffff"
+                                        font.family: Theme.font.ui
+                                        font.pixelSize: Theme.type.body
+                                        font.weight: Font.DemiBold
+                                        color: Theme.color.onSurface
                                     }
                                     FluentIcon {
                                         anchors.verticalCenter: parent.verticalCenter
                                         implicitWidth: 10; implicitHeight: 10
                                         name: "chevron-right"
-                                        tint: "#b8d8f8"
+                                        tint: Theme.color.onSurfaceMuted
                                     }
                                 }
                                 MouseArea {
@@ -291,40 +285,47 @@ PanelWindow {
 
                             Item { Layout.fillWidth: true }
 
-                            Rectangle {
+                            Text {
                                 visible: !!(weatherCard.wd.maxTemp || weatherCard.wd.minTemp)
-                                implicitHeight: 22
-                                implicitWidth: hlTxt.implicitWidth + 14
-                                radius: Theme.shape.controlRadius
-                                color: "#1cffffff"
-                                border.width: 1; border.color: "#1effffff"
-                                Text {
-                                    id: hlTxt
-                                    anchors.centerIn: parent
-                                    text: "最高 " + (weatherCard.wd.maxTemp || "--") + "°  最低 " + (weatherCard.wd.minTemp || "--") + "°"
-                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#e6f2ff"
-                                }
+                                text: "最高 " + (weatherCard.wd.maxTemp || "--") + "°  最低 " + (weatherCard.wd.minTemp || "--") + "°"
+                                font.family: Theme.font.ui
+                                font.pixelSize: Theme.type.caption
+                                color: Theme.color.onSurfaceVariant
                             }
 
                             Rectangle {
-                                width: 26; height: 26; radius: Theme.shape.controlRadius
-                                color: wRefMouse.containsMouse ? "#24ffffff" : "transparent"
+                                width: 28; height: 28; radius: Theme.shape.controlRadius
+                                color: wRefMouse.pressed ? Theme.color.surfacePressed : (wRefMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
                                 Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
-                                FluentIcon { anchors.centerIn: parent; implicitWidth: 13; implicitHeight: 13; name: "refresh"; tint: "#e8f4ff" }
+                                FluentIcon {
+                                    anchors.centerIn: parent
+                                    implicitWidth: 14; implicitHeight: 14
+                                    name: "refresh"
+                                    tint: Theme.color.onSurfaceVariant
+                                    RotationAnimation on rotation {
+                                        id: refreshSpin
+                                        from: 0; to: 360; duration: 480
+                                        easing.type: Easing.OutCubic
+                                        running: false
+                                    }
+                                }
                                 MouseArea {
                                     id: wRefMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (root.shellState) root.shellState.refreshWeather()
+                                    onClicked: {
+                                        refreshSpin.restart();
+                                        if (root.shellState) root.shellState.refreshWeather();
+                                    }
                                 }
                             }
                         }
 
-                        // Row 2: Sculpted Fluent Weather Icon + Hero Temp + Condition + Telemetry
+                        // Row 2: Hero Display (Icon + Strong Display Temp + Condition) + Borderless Fluent 2 Pivot
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 12
 
                             FluentWeatherIcon {
-                                implicitWidth: 54; implicitHeight: 54
+                                implicitWidth: 44; implicitHeight: 44
                                 condition: root.weatherDescription
                             }
 
@@ -332,12 +333,18 @@ PanelWindow {
                                 spacing: 2
                                 Text {
                                     text: weatherCard.heroNumber + "°"
-                                    font.family: Theme.font.ui; font.pixelSize: 44; font.weight: Font.Light; color: "#ffffff"
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: 38
+                                    font.weight: Font.DemiBold
+                                    color: Theme.color.onSurface
                                 }
                                 Text {
-                                    anchors.top: parent.top; anchors.topMargin: 10
+                                    anchors.top: parent.top; anchors.topMargin: 8
                                     text: "C"
-                                    font.family: Theme.font.ui; font.pixelSize: 14; color: "#cce4ff"
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: 14
+                                    font.weight: Font.Medium
+                                    color: Theme.color.onSurfaceVariant
                                 }
                             }
 
@@ -347,95 +354,359 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: Theme.translateWeather(root.weatherDescription) || "取得中..."
-                                    font.family: Theme.font.ui; font.pixelSize: 15; font.weight: Font.DemiBold; color: "#ffffff"
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: Theme.type.body
+                                    font.weight: Font.DemiBold
+                                    color: Theme.color.onSurface
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: weatherCard.wd.feelsLike ? ("体感 " + weatherCard.wd.feelsLike + "°C") : "最新の天気情報"
-                                    font.family: Theme.font.ui; font.pixelSize: 12; color: "#cce2fa"
+                                    text: weatherCard.wd.feelsLike ? ("体感 " + weatherCard.wd.feelsLike + "°C") : ""
+                                    visible: text !== ""
+                                    font.family: Theme.font.ui
+                                    font.pixelSize: Theme.type.caption
+                                    color: Theme.color.onSurfaceVariant
                                     elide: Text.ElideRight
                                 }
                             }
 
-                            // Compact right-hand Fluent telemetry metrics
-                            ColumnLayout {
-                                visible: !!(weatherCard.wd.humidity || weatherCard.wd.windKmph)
-                                spacing: 3
-                                Text {
-                                    Layout.alignment: Qt.AlignRight
-                                    text: weatherCard.wd.rainChance !== "" ? ("降水 " + weatherCard.wd.rainChance + "%") : ""
-                                    visible: text !== ""
-                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#90dcff"
-                                }
-                                Text {
-                                    Layout.alignment: Qt.AlignRight
-                                    text: weatherCard.wd.humidity ? ("湿度 " + weatherCard.wd.humidity + "%") : ""
-                                    visible: text !== ""
-                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#d8eaff"
-                                }
-                                Text {
-                                    Layout.alignment: Qt.AlignRight
-                                    text: weatherCard.wd.windKmph ? ("風速 " + weatherCard.wd.windKmph + " km/h") : ""
-                                    visible: text !== ""
-                                    font.family: Theme.font.ui; font.pixelSize: 11; color: "#d8eaff"
-                                }
-                            }
-                        }
+                            // Authentic borderless WinUI 3 Pivot
+                            Row {
+                                Layout.alignment: Qt.AlignBottom
+                                spacing: 4
+                                Repeater {
+                                    model: ["時間別", "3日間", "詳細"]
+                                    delegate: Item {
+                                        required property string modelData
+                                        required property int index
+                                        readonly property bool selected: weatherCard.activeTab === index
+                                        implicitHeight: 28
+                                        implicitWidth: tabTxt.implicitWidth + 14
 
-                        // Row 3: 5-Slot Fluent Hourly Forecast Strip
-                        Rectangle {
-                            visible: weatherCard.wd.hourly && weatherCard.wd.hourly.length > 0
-                            Layout.fillWidth: true
-                            height: 1
-                            color: "#1effffff"
-                        }
-
-                        RowLayout {
-                            visible: weatherCard.wd.hourly && weatherCard.wd.hourly.length > 0
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            Repeater {
-                                model: weatherCard.wd.hourly || []
-                                delegate: Rectangle {
-                                    id: hSlot
-                                    required property var modelData
-                                    required property int index
-                                    Layout.fillWidth: true
-                                    implicitHeight: 74
-                                    radius: Theme.shape.controlRadius
-                                    color: index === 0 ? "#1cffffff" : "#0cffffff"
-                                    border.width: 1
-                                    border.color: index === 0 ? "#2cffffff" : "#12ffffff"
-
-                                    Column {
-                                        anchors.centerIn: parent
-                                        spacing: 3
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: hSlot.modelData.label || ""
-                                            font.family: Theme.font.ui; font.pixelSize: 11
-                                            font.weight: hSlot.index === 0 ? Font.DemiBold : Font.Normal
-                                            color: hSlot.index === 0 ? "#ffffff" : "#cce2fa"
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: Theme.shape.controlRadius
+                                            color: tabM.containsMouse && !selected ? Theme.color.surfaceHover : "transparent"
                                         }
-                                        FluentWeatherIcon {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            implicitWidth: 22; implicitHeight: 22
-                                            condition: hSlot.modelData.desc || ""
-                                        }
+
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: hSlot.modelData.temp || ""
-                                            font.family: Theme.font.ui; font.pixelSize: 13; font.weight: Font.DemiBold; color: "#ffffff"
+                                            id: tabTxt
+                                            anchors.centerIn: parent
+                                            anchors.verticalCenterOffset: -1
+                                            text: modelData
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: Theme.type.caption
+                                            font.weight: selected ? Font.DemiBold : Font.Normal
+                                            color: selected ? Theme.color.onSurface : Theme.color.onSurfaceMuted
                                         }
-                                        Text {
-                                            visible: (hSlot.modelData.rain || 0) > 0
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: hSlot.modelData.rain + "%"
-                                            font.family: Theme.font.ui; font.pixelSize: 10; color: "#80d8ff"
+
+                                        Rectangle {
+                                            visible: selected
+                                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                                            width: 16; height: 3; radius: 2
+                                            color: Theme.color.primary
+                                        }
+
+                                        MouseArea {
+                                            id: tabM
+                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: weatherCard.activeTab = index
                                         }
                                     }
+                                }
+                            }
+                        }
+
+                        // Single hairline divider
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 1
+                            color: Theme.color.divider
+                        }
+
+                        // TAB 0: Borderless 6-Column Hourly Forecast (WinUI 3 GridView style)
+                        ColumnLayout {
+                            visible: weatherCard.activeTab === 0
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            RowLayout {
+                                visible: weatherCard.hourlyList.length > 0
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                Repeater {
+                                    model: weatherCard.hourlyList
+                                    delegate: Rectangle {
+                                        id: hSlot
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool selected: weatherCard.selectedHourIdx === index
+                                        Layout.fillWidth: true
+                                        implicitHeight: 78
+                                        radius: Theme.shape.controlRadius
+                                        color: selected ? Theme.color.surfaceControlHover
+                                            : (hSlotMouse.containsMouse ? Theme.color.surfaceHover : "transparent")
+                                        Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 4
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: hSlot.modelData.label || ""
+                                                font.family: Theme.font.ui
+                                                font.pixelSize: 11
+                                                font.weight: hSlot.selected ? Font.DemiBold : Font.Normal
+                                                color: hSlot.selected ? Theme.color.onSurface : Theme.color.onSurfaceMuted
+                                            }
+                                            FluentWeatherIcon {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                implicitWidth: 22; implicitHeight: 22
+                                                condition: hSlot.modelData.desc || ""
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: hSlot.modelData.temp || ""
+                                                font.family: Theme.font.ui
+                                                font.pixelSize: 13
+                                                font.weight: Font.DemiBold
+                                                color: Theme.color.onSurface
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: (hSlot.modelData.rain || 0) >= 10 ? (hSlot.modelData.rain + "%") : ""
+                                                visible: text !== ""
+                                                font.family: Theme.font.ui
+                                                font.pixelSize: 10
+                                                color: Theme.color.primary
+                                            }
+                                        }
+
+                                        // Subtle bottom selection indicator
+                                        Rectangle {
+                                            visible: hSlot.selected
+                                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
+                                            width: 14; height: 2; radius: 1
+                                            color: Theme.color.primary
+                                        }
+
+                                        MouseArea {
+                                            id: hSlotMouse
+                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: weatherCard.selectedHourIdx = hSlot.index
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Selected hour summary line
+                            RowLayout {
+                                visible: !!weatherCard.selectedSlot
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                Text {
+                                    text: weatherCard.selectedSlot
+                                        ? ((weatherCard.selectedSlot.label || "") + "  " + Theme.translateWeather(weatherCard.selectedSlot.desc || ""))
+                                        : ""
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceVariant
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    visible: !!(weatherCard.selectedSlot && weatherCard.selectedSlot.humidity)
+                                    text: "湿度 " + (weatherCard.selectedSlot ? weatherCard.selectedSlot.humidity : "") + "%"
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted
+                                }
+                                Text {
+                                    visible: !!(weatherCard.selectedSlot && weatherCard.selectedSlot.windKmph)
+                                    text: "風速 " + (weatherCard.selectedSlot ? weatherCard.selectedSlot.windKmph : "") + " km/h"
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceMuted
+                                }
+                            }
+                        }
+
+                        // TAB 1: Clean Borderless WinUI 3 ListView for 3-Day Forecast
+                        ColumnLayout {
+                            visible: weatherCard.activeTab === 1
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Repeater {
+                                model: weatherCard.dailyList
+                                delegate: Rectangle {
+                                    id: dayRow
+                                    required property var modelData
+                                    required property int index
+                                    readonly property real span: Math.max(1, weatherCard.dailyMaxAll - weatherCard.dailyMinAll)
+                                    readonly property real startFrac: (modelData.minNum - weatherCard.dailyMinAll) / span
+                                    readonly property real endFrac: (modelData.maxNum - weatherCard.dailyMinAll) / span
+                                    Layout.fillWidth: true
+                                    implicitHeight: 36
+                                    radius: Theme.shape.controlRadius
+                                    color: dayRowM.containsMouse ? Theme.color.surfaceHover : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.motion.fast } }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 6; anchors.rightMargin: 6
+                                        spacing: 10
+
+                                        Text {
+                                            Layout.preferredWidth: 76
+                                            text: dayRow.modelData.label || ""
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: 13
+                                            font.weight: dayRow.index === 0 ? Font.DemiBold : Font.Normal
+                                            color: Theme.color.onSurface
+                                        }
+
+                                        FluentWeatherIcon {
+                                            implicitWidth: 20; implicitHeight: 20
+                                            condition: dayRow.modelData.desc || ""
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 34
+                                            horizontalAlignment: Text.AlignRight
+                                            text: (dayRow.modelData.rain || 0) >= 10 ? (dayRow.modelData.rain + "%") : ""
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: Theme.type.caption
+                                            color: Theme.color.primary
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 28
+                                            horizontalAlignment: Text.AlignRight
+                                            text: (dayRow.modelData.minTemp || "--") + "°"
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: 13
+                                            color: Theme.color.onSurfaceMuted
+                                        }
+
+                                        // Minimal Fluent 2 range track
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            height: 4; radius: 2
+                                            color: Theme.color.surfaceControlHover
+                                            Rectangle {
+                                                x: parent.width * dayRow.startFrac
+                                                width: Math.max(12, parent.width * Math.max(0.08, dayRow.endFrac - dayRow.startFrac))
+                                                height: parent.height; radius: 2
+                                                color: Theme.color.primary
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 28
+                                            horizontalAlignment: Text.AlignRight
+                                            text: (dayRow.modelData.maxTemp || "--") + "°"
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
+                                            color: Theme.color.onSurface
+                                        }
+                                    }
+
+                                    MouseArea { id: dayRowM; anchors.fill: parent; hoverEnabled: true }
+                                }
+                            }
+                        }
+
+                        // TAB 2: Clean Typography-First Key-Value Metrics + Linear Daylight Track
+                        ColumnLayout {
+                            visible: weatherCard.activeTab === 2
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 3
+                                columnSpacing: 16
+                                rowSpacing: 12
+
+                                Repeater {
+                                    model: [
+                                        { label: "湿度", val: (weatherCard.wd.humidity || "--") + "%" },
+                                        { label: "風", val: (weatherCard.wd.windKmph || "--") + " km/h" + (weatherCard.wd.windDir ? (" " + weatherCard.wd.windDir) : "") },
+                                        { label: "UV 指数", val: (weatherCard.wd.uvIndex || "--") + (weatherCard.uvLevelText(weatherCard.wd.uvIndex) ? (" · " + weatherCard.uvLevelText(weatherCard.wd.uvIndex)) : "") },
+                                        { label: "気圧", val: (weatherCard.wd.pressure || "--") + " hPa" },
+                                        { label: "視程", val: (weatherCard.wd.visibility || "--") + " km" },
+                                        { label: "雲量", val: (weatherCard.wd.cloudcover || "--") + "%" }
+                                    ]
+                                    delegate: ColumnLayout {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        spacing: 2
+
+                                        Text {
+                                            text: modelData.label
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: 11
+                                            color: Theme.color.onSurfaceMuted
+                                        }
+                                        Text {
+                                            text: modelData.val
+                                            font.family: Theme.font.ui
+                                            font.pixelSize: 14
+                                            font.weight: Font.DemiBold
+                                            color: Theme.color.onSurface
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 1
+                                color: Theme.color.divider
+                            }
+
+                            // Clean linear daylight progress bar (Sunrise -> Sunset)
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+
+                                Text {
+                                    text: "日の出 " + (weatherCard.wd.sunrise || "--:--")
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceVariant
+                                }
+
+                                Item {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 12
+
+                                    Rectangle {
+                                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                                        height: 3; radius: 2
+                                        color: Theme.color.surfaceControlHover
+
+                                        Rectangle {
+                                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                                            width: parent.width * weatherCard.dayProgress
+                                            radius: 2
+                                            color: Theme.color.primary
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 8; height: 8; radius: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: Math.max(0, Math.min(parent.width - width, parent.width * weatherCard.dayProgress - width / 2))
+                                        color: Theme.color.onSurface
+                                        border.width: 2
+                                        border.color: Theme.color.primary
+                                    }
+                                }
+
+                                Text {
+                                    text: "日の入り " + (weatherCard.wd.sunset || "--:--")
+                                    font.family: Theme.font.ui; font.pixelSize: Theme.type.caption; color: Theme.color.onSurfaceVariant
                                 }
                             }
                         }

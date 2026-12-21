@@ -1080,7 +1080,7 @@ ShellRoot {
     property string networkLabel: "OFF"
     property string weatherTemp: ""
     property string weatherDescription: ""
-    property var weatherDetails: ({ feelsLike: "", humidity: "", windKmph: "", maxTemp: "", minTemp: "", rainChance: "", hourly: [] })
+    property var weatherDetails: ({ feelsLike: "", humidity: "", windKmph: "", windDir: "", pressure: "", uvIndex: "", visibility: "", cloudcover: "", sunrise: "", sunset: "", sunriseMin: 360, sunsetMin: 1080, maxTemp: "", minTemp: "", rainChance: "", updatedAt: "", hourly: [], daily: [] })
     property var notificationScreen: null
     property bool selectingNotificationScreen: false
     readonly property string weatherIcon: {
@@ -1285,35 +1285,109 @@ ShellRoot {
                     const d = JSON.parse(this.text.trim());
                     const cur = d && d.current_condition && d.current_condition[0] ? d.current_condition[0] : null;
                     const days = d && Array.isArray(d.weather) ? d.weather : [];
+                    const parseAmPm = (raw) => {
+                        const m = String(raw || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+                        if (!m) return { text: String(raw || ""), mins: -1 };
+                        let h = parseInt(m[1], 10);
+                        const min = parseInt(m[2], 10);
+                        const ap = m[3].toUpperCase();
+                        if (ap === "PM" && h < 12) h += 12;
+                        if (ap === "AM" && h === 12) h = 0;
+                        return {
+                            text: String(h).padStart(2, "0") + ":" + String(min).padStart(2, "0"),
+                            mins: h * 60 + min
+                        };
+                    };
+                    const windDirJp = (code) => {
+                        const map = {
+                            N: "北", NNE: "北北東", NE: "北東", ENE: "東北東",
+                            E: "東", ESE: "東南東", SE: "南東", SSE: "南南東",
+                            S: "南", SSW: "南南西", SW: "南西", WSW: "西南西",
+                            W: "西", WNW: "西北西", NW: "北西", NNW: "北北西"
+                        };
+                        return map[String(code || "").toUpperCase()] || String(code || "");
+                    };
+                    const jpDays = ["日", "月", "火", "水", "木", "金", "土"];
                     if (cur) {
                         const tC = cur.temp_C !== undefined ? String(cur.temp_C) : "";
                         root.weatherTemp = tC ? (tC + "°C") : "";
                         root.weatherDescription = (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) ? String(cur.weatherDesc[0].value) : "";
-                        const nowHour = new Date().getHours();
+                        const now = new Date();
+                        const nowHour = now.getHours();
                         const slots = [];
-                        for (let di = 0; di < Math.min(2, days.length) && slots.length < 5; ++di) {
+                        for (let di = 0; di < Math.min(2, days.length) && slots.length < 6; ++di) {
                             const hList = days[di] && Array.isArray(days[di].hourly) ? days[di].hourly : [];
-                            for (let hi = 0; hi < hList.length && slots.length < 5; ++hi) {
+                            for (let hi = 0; hi < hList.length && slots.length < 6; ++hi) {
                                 const h = hList[hi];
                                 const hr = Math.floor((parseInt(h.time, 10) || 0) / 100);
                                 if (di === 0 && hr + 2 < nowHour) continue;
+                                const tempVal = h.tempC !== undefined ? parseInt(h.tempC, 10) : (parseInt(tC, 10) || 0);
                                 slots.push({
                                     label: slots.length === 0 ? "現在" : (hr + "時"),
-                                    temp: (h.tempC !== undefined ? String(h.tempC) : tC) + "°",
+                                    temp: tempVal + "°",
+                                    tempNum: tempVal,
                                     desc: (h.weatherDesc && h.weatherDesc[0] && h.weatherDesc[0].value) ? String(h.weatherDesc[0].value) : root.weatherDescription,
-                                    rain: parseInt(h.chanceofrain, 10) || 0
+                                    rain: parseInt(h.chanceofrain, 10) || 0,
+                                    humidity: h.humidity !== undefined ? String(h.humidity) : "",
+                                    windKmph: h.windspeedKmph !== undefined ? String(h.windspeedKmph) : ""
                                 });
                             }
                         }
+                        const dailyList = [];
+                        for (let di = 0; di < Math.min(3, days.length); ++di) {
+                            const dayObj = days[di] || {};
+                            const hList = Array.isArray(dayObj.hourly) ? dayObj.hourly : [];
+                            let maxRain = 0;
+                            for (let hi = 0; hi < hList.length; ++hi) {
+                                const r = parseInt(hList[hi].chanceofrain, 10) || 0;
+                                if (r > maxRain) maxRain = r;
+                            }
+                            const mid = hList[Math.min(4, Math.max(0, hList.length - 1))] || {};
+                            const dayDesc = (mid.weatherDesc && mid.weatherDesc[0] && mid.weatherDesc[0].value) ? String(mid.weatherDesc[0].value) : root.weatherDescription;
+                            let dayLabel = di === 0 ? "今日" : (di === 1 ? "明日" : "明後日");
+                            if (dayObj.date) {
+                                const parts = String(dayObj.date).split("-");
+                                if (parts.length === 3) {
+                                    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                                    if (!isNaN(dt.getTime())) {
+                                        const wdName = jpDays[dt.getDay()];
+                                        dayLabel = di === 0 ? ("今日 (" + wdName + ")") : (di === 1 ? ("明日 (" + wdName + ")") : (parseInt(parts[1], 10) + "/" + parseInt(parts[2], 10) + " (" + wdName + ")"));
+                                    }
+                                }
+                            }
+                            dailyList.push({
+                                label: dayLabel,
+                                maxNum: parseInt(dayObj.maxtempC, 10) || 0,
+                                minNum: parseInt(dayObj.mintempC, 10) || 0,
+                                maxTemp: dayObj.maxtempC !== undefined ? String(dayObj.maxtempC) : "",
+                                minTemp: dayObj.mintempC !== undefined ? String(dayObj.mintempC) : "",
+                                rain: maxRain,
+                                desc: dayDesc
+                            });
+                        }
                         const today = days[0] || {};
+                        const astro = (today.astronomy && today.astronomy[0]) ? today.astronomy[0] : {};
+                        const sr = parseAmPm(astro.sunrise);
+                        const ss = parseAmPm(astro.sunset);
                         root.weatherDetails = {
                             feelsLike: cur.FeelsLikeC !== undefined ? String(cur.FeelsLikeC) : tC,
                             humidity: cur.humidity !== undefined ? String(cur.humidity) : "",
                             windKmph: cur.windspeedKmph !== undefined ? String(cur.windspeedKmph) : "",
+                            windDir: windDirJp(cur.winddir16Point),
+                            pressure: cur.pressure !== undefined ? String(cur.pressure) : "",
+                            uvIndex: cur.uvIndex !== undefined ? String(cur.uvIndex) : "",
+                            visibility: cur.visibility !== undefined ? String(cur.visibility) : "",
+                            cloudcover: cur.cloudcover !== undefined ? String(cur.cloudcover) : "",
+                            sunrise: sr.text,
+                            sunset: ss.text,
+                            sunriseMin: sr.mins >= 0 ? sr.mins : 360,
+                            sunsetMin: ss.mins >= 0 ? ss.mins : 1080,
                             maxTemp: today.maxtempC !== undefined ? String(today.maxtempC) : "",
                             minTemp: today.mintempC !== undefined ? String(today.mintempC) : "",
                             rainChance: slots.length > 0 ? String(slots[0].rain) : "",
-                            hourly: slots
+                            updatedAt: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"),
+                            hourly: slots,
+                            daily: dailyList
                         };
                     }
                 } catch (_) {}

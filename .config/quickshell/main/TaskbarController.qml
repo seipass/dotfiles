@@ -150,6 +150,23 @@ Scope {
         for (const win of wins.slice()) closeWindow(win);
     }
 
+    function killWindow(win) {
+        if (!win || !win.address) return;
+        const address = win.address.startsWith("0x") ? win.address : "0x" + win.address;
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.window.kill({ window = 'address:" + address + "' })");
+        else Hyprland.dispatch("killwindow address:" + address);
+    }
+
+    function killWindows(entry, monitor, currentMonitorOnly) {
+        if (!entry) return;
+        let wins = entry.windows || [];
+        if (currentMonitorOnly && monitor && monitor.name) {
+            wins = wins.filter(w => w.monitor?.name === monitor.name);
+        }
+        for (const win of wins.slice()) killWindow(win);
+    }
+
     function activate(entry, targetMonitor) {
         if (!entry) return;
         const wins = entry.windows || [];

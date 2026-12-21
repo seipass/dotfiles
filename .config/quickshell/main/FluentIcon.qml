@@ -44,6 +44,8 @@ Item {
         "triangle-up":   "\uEDDB",
         "triangle-down": "\uEDDC",
         "pin":           "\uE718",
+        "unpin":         "\uE77A",
+        "end-task":      "\uF140",
         "copy":          "\uE8C8",
         "cut":           "\uE8C6",
         "delete":        "\uE74D",

@@ -726,7 +726,7 @@ PanelWindow {
         }
     }
 
-    // Windows 11 App Right-Click Jump List Menu (Tight-fitted WinUI 3 upward MenuFlyout unfurl)
+    // Windows 11 App Right-Click Jump List Menu (Authentic Win11 Acrylic Jump List)
     PanelWindow {
         id: contextMenuWindow
         screen: root.screen
@@ -735,7 +735,14 @@ PanelWindow {
         readonly property var entry: active ? root.contextEntry : cachedEntry
         readonly property bool isPinned: !!(entry && root.taskbarController && root.taskbarController.isPinned(entry.id))
         readonly property bool hasWindows: !!(entry && entry.windows && entry.windows.length > 0)
+        readonly property var desktopActions: (entry && entry.desktop && entry.desktop.actions) ? entry.desktop.actions : []
         readonly property real screenW: root.screen ? root.screen.width : 1920
+        readonly property int menuW: 256
+        readonly property int padV: 6
+        readonly property int padH: 4
+        onEntryChanged: {
+            if (active && root.contextEntry) cachedEntry = root.contextEntry;
+        }
         onActiveChanged: {
             if (active) {
                 cachedEntry = root.contextEntry;
@@ -747,11 +754,11 @@ PanelWindow {
         visible: ctxMenuMotion.windowVisible
         anchors { left: true; bottom: true }
         margins {
-            left: Math.max(12, Math.min(screenW - 262 - 12, Math.round(root.contextX - 131)))
-            bottom: Theme.shape.taskbarHeight + 10
+            left: Math.max(12, Math.min(screenW - menuW - 12, Math.round(root.contextX - menuW / 2)))
+            bottom: Theme.shape.taskbarHeight + 12
         }
-        implicitWidth: 262
-        implicitHeight: Math.max(46, ctxCol.implicitHeight + 10)
+        implicitWidth: menuW
+        implicitHeight: Math.max(44, ctxCol.height + padV * 2)
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -781,48 +788,169 @@ PanelWindow {
         }
 
         Rectangle {
-            readonly property real fullH: ctxCol.implicitHeight + 10
+            readonly property real fullH: ctxCol.height + contextMenuWindow.padV * 2
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: Math.max(12, fullH * (0.28 + 0.72 * ctxMenuMotion.progress))
             clip: true
-            radius: Theme.shape.flyoutRadius
-            color: Theme.color.surfaceFlyout
+            radius: 8
+            color: "#80181b20"
             border.width: 1
-            border.color: Theme.color.outline
+            border.color: "#52000000"
+
+            // Subtle inner glass highlight matching Win11 Jump List border
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: 7
+                color: "transparent"
+                border.width: 1
+                border.color: "#16ffffff"
+            }
 
             MouseArea { anchors.fill: parent }
 
-            ColumnLayout {
+            Column {
                 id: ctxCol
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 }
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    bottom: parent.bottom
+                    leftMargin: contextMenuWindow.padH
+                    rightMargin: contextMenuWindow.padH
+                    bottomMargin: contextMenuWindow.padV
+                }
                 spacing: 2
-                transform: Translate { y: (1.0 - ctxMenuMotion.progress) * 10 }
+                transform: Translate { y: (1.0 - ctxMenuMotion.progress) * 8 }
+
+                // "タスク" Section (Desktop Actions from .desktop file, matching Win11 Jump List)
+                Item {
+                    visible: contextMenuWindow.desktopActions.length > 0
+                    width: ctxCol.width
+                    height: 26
+
+                    Text {
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 12; rightMargin: 12 }
+                        text: "タスク"
+                        font.family: Theme.font.ui
+                        font.pixelSize: 12
+                        color: "#a8ffffff"
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Repeater {
+                    model: contextMenuWindow.desktopActions
+                    delegate: Rectangle {
+                        id: actionRow
+                        required property var modelData
+                        width: ctxCol.width
+                        height: 32
+                        radius: 4
+                        color: actionMouse.containsMouse ? "#16ffffff" : "transparent"
+                        border.width: actionMouse.containsMouse ? 1 : 0
+                        border.color: "#0effffff"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 12
+
+                            Item {
+                                implicitWidth: 16
+                                implicitHeight: 16
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    visible: !!(actionRow.modelData && actionRow.modelData.icon)
+                                    source: visible ? Quickshell.iconPath(actionRow.modelData.icon, "") : ""
+                                    implicitSize: 16
+                                }
+                                FluentIcon {
+                                    anchors.centerIn: parent
+                                    visible: !(actionRow.modelData && actionRow.modelData.icon)
+                                    implicitWidth: 14
+                                    implicitHeight: 14
+                                    name: "snip-window"
+                                    tint: "#e6ffffff"
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: actionRow.modelData ? (actionRow.modelData.name || "") : ""
+                                font.family: Theme.font.ui
+                                font.pixelSize: 13
+                                color: "#f5ffffff"
+                                elide: Text.ElideRight
+                            }
+                        }
+                        MouseArea {
+                            id: actionMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (actionRow.modelData) actionRow.modelData.execute();
+                                root.contextEntry = null;
+                            }
+                        }
+                    }
+                }
+
+                // Full-width subtle Win11 Jump List separator
+                Item {
+                    visible: contextMenuWindow.desktopActions.length > 0
+                    width: ctxCol.width
+                    height: 9
+
+                    Rectangle {
+                        x: -contextMenuWindow.padH + 1
+                        width: ctxCol.width + contextMenuWindow.padH * 2 - 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 1
+                        color: "#16ffffff"
+                    }
+                }
 
                 // Open new instance / App entry
                 Rectangle {
                     visible: !!(contextMenuWindow.entry && contextMenuWindow.entry.desktop)
-                    Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: Theme.shape.controlRadius
-                    color: newWinMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    width: ctxCol.width
+                    height: 32
+                    radius: 4
+                    color: newWinMouse.containsMouse ? "#16ffffff" : "transparent"
+                    border.width: newWinMouse.containsMouse ? 1 : 0
+                    border.color: "#0effffff"
 
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        IconImage {
-                            visible: !!contextMenuWindow.entry
-                            source: visible ? Quickshell.iconPath(contextMenuWindow.entry.desktop?.icon || contextMenuWindow.entry.appId, "application-x-executable") : ""
-                            implicitSize: 16
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+
+                        Item {
+                            implicitWidth: 16
+                            implicitHeight: 16
+                            IconImage {
+                                anchors.centerIn: parent
+                                visible: !!contextMenuWindow.entry
+                                source: visible ? Quickshell.iconPath(contextMenuWindow.entry.desktop?.icon || contextMenuWindow.entry.appId, "application-x-executable") : ""
+                                implicitSize: 16
+                            }
                         }
                         Text {
                             Layout.fillWidth: true
                             text: contextMenuWindow.entry ? (contextMenuWindow.entry.desktop?.name || contextMenuWindow.entry.appId) : ""
-                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
+                            font.family: Theme.font.ui
+                            font.pixelSize: 13
+                            color: "#f5ffffff"
                             elide: Text.ElideRight
                         }
                     }
                     MouseArea {
                         id: newWinMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (root.taskbarController && contextMenuWindow.entry) root.taskbarController.launchNew(contextMenuWindow.entry);
                             root.contextEntry = null;
@@ -833,24 +961,96 @@ PanelWindow {
                 // Pin / Unpin from Taskbar
                 Rectangle {
                     visible: !!(contextMenuWindow.entry && contextMenuWindow.entry.desktop)
-                    Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: Theme.shape.controlRadius
-                    color: pinMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    width: ctxCol.width
+                    height: 32
+                    radius: 4
+                    color: pinMouse.containsMouse ? "#16ffffff" : "transparent"
+                    border.width: pinMouse.containsMouse ? 1 : 0
+                    border.color: "#0effffff"
 
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        FluentIcon { implicitWidth: 16; implicitHeight: 16; name: "pin"; tint: Theme.color.onSurface }
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+
+                        Item {
+                            implicitWidth: 16
+                            implicitHeight: 16
+                            FluentIcon {
+                                anchors.centerIn: parent
+                                implicitWidth: 14
+                                implicitHeight: 14
+                                name: contextMenuWindow.isPinned ? "unpin" : "pin"
+                                tint: "#e6ffffff"
+                            }
+                        }
                         Text {
+                            Layout.fillWidth: true
                             text: contextMenuWindow.isPinned ? "タスクバーからピン留めを外す" : "タスクバーにピン留めする"
-                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
+                            font.family: Theme.font.ui
+                            font.pixelSize: 13
+                            color: "#f5ffffff"
+                            elide: Text.ElideRight
                         }
                     }
                     MouseArea {
                         id: pinMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (root.taskbarController && contextMenuWindow.entry) root.taskbarController.togglePin(contextMenuWindow.entry.id);
+                            root.contextEntry = null;
+                        }
+                    }
+                }
+
+                // End Task (Windows 11 Developer Mode style)
+                Rectangle {
+                    visible: contextMenuWindow.hasWindows
+                    width: ctxCol.width
+                    height: 32
+                    radius: 4
+                    color: endTaskMouse.containsMouse ? "#16ffffff" : "transparent"
+                    border.width: endTaskMouse.containsMouse ? 1 : 0
+                    border.color: "#0effffff"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+
+                        Item {
+                            implicitWidth: 16
+                            implicitHeight: 16
+                            FluentIcon {
+                                anchors.centerIn: parent
+                                implicitWidth: 14
+                                implicitHeight: 14
+                                name: "end-task"
+                                tint: "#e6ffffff"
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "タスクを終了する"
+                            font.family: Theme.font.ui
+                            font.pixelSize: 13
+                            color: "#f5ffffff"
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: endTaskMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.taskbarController && contextMenuWindow.entry) {
+                                root.taskbarController.killWindows(contextMenuWindow.entry, root.hyprMonitor, !!(root.shellState && root.shellState.taskbarCurrentMonitorOnly));
+                            }
                             root.contextEntry = null;
                         }
                     }
@@ -859,22 +1059,44 @@ PanelWindow {
                 // Close Window(s)
                 Rectangle {
                     visible: contextMenuWindow.hasWindows
-                    Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: Theme.shape.controlRadius
-                    color: closeAllMouse.containsMouse ? Theme.color.surfaceHover : "transparent"
+                    width: ctxCol.width
+                    height: 32
+                    radius: 4
+                    color: closeAllMouse.containsMouse ? "#16ffffff" : "transparent"
+                    border.width: closeAllMouse.containsMouse ? 1 : 0
+                    border.color: "#0effffff"
 
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                        FluentIcon { implicitWidth: 15; implicitHeight: 15; name: "close"; tint: Theme.color.onSurface }
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+
+                        Item {
+                            implicitWidth: 16
+                            implicitHeight: 16
+                            FluentIcon {
+                                anchors.centerIn: parent
+                                implicitWidth: 12
+                                implicitHeight: 12
+                                name: "close"
+                                tint: "#e6ffffff"
+                            }
+                        }
                         Text {
+                            Layout.fillWidth: true
                             text: (contextMenuWindow.entry && contextMenuWindow.entry.windows.length > 1) ? "すべてのウィンドウを閉じる" : "ウィンドウを閉じる"
-                            font.family: Theme.font.ui; font.pixelSize: Theme.type.body; color: Theme.color.onSurface
+                            font.family: Theme.font.ui
+                            font.pixelSize: 13
+                            color: "#f5ffffff"
+                            elide: Text.ElideRight
                         }
                     }
                     MouseArea {
                         id: closeAllMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (root.taskbarController && contextMenuWindow.entry) {
                                 root.taskbarController.closeWindows(contextMenuWindow.entry, root.hyprMonitor, !!(root.shellState && root.shellState.taskbarCurrentMonitorOnly));
@@ -961,7 +1183,7 @@ PanelWindow {
                         id: tmM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.barMenuOpen = false;
-                            Quickshell.execDetached(["kitty", "--title", "タスク マネージャー", "btop"]);
+                            Quickshell.execDetached(["/home/hasilan/Projects/win11-taskmgr/launch.sh"]);
                         }
                     }
                 }
